@@ -193,7 +193,7 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 ### 4.5 Outillage / chaîne de build
 | Symptôme | Remède |
 |---|---|
-| Incompatibilité avec **TypeScript 7** (plugin ESLint, Drizzle Kit, Vitest, `tsx`) | Repli **TypeScript 6.0.x** : épingler `typescript` dans le `package.json` racine (`overrides`), relancer `npm ci`. Documenté comme risque dans [ARCHITECTURE.md](./ARCHITECTURE.md) |
+| Incompatibilité avec **TypeScript 7** (plugin ESLint, Drizzle Kit, Vitest, `tsx`) — **repli actif : 6.0.3** (`typescript-eslint@8.74.0` exige `typescript <6.1.0`, vérifié le 3/12/2026) | Repli **TypeScript 6.0.x** : épingler `typescript` dans le `package.json` racine (`overrides`), relancer `npm ci`. Documenté comme risque dans [ARCHITECTURE.md](./ARCHITECTURE.md) |
 | Image `mysql:9.7` introuvable | Repli `mysql:8.4` (LTS) en changeant `MYSQL_IMAGE_TAG` (`infra/.env`) ; vérifier les tests d'intégrité (collations, `CHECK`) |
 | `drizzle-kit check` signale une dérive | Soit générer une migration (`npm run db:generate`), soit annuler la modification manuelle de la base ; **jamais** éditer une migration déjà appliquée |
 | Node ≠ 26 | `nvm use` (fichier `.nvmrc`) ; le script `preinstall` vérifie `engines` |

@@ -78,7 +78,9 @@ fjkm-antanetibe/
 │   └── admin/               # React 19 + Vite 8 (back office)
 ├── packages/
 │   ├── contracts/           # Schémas Zod, types, constantes de domaine (modules, actions, rôles), générateur OpenAPI
-│   └── config/              # tsconfig.base.json, eslint.config.base.js, prettier
+│   ├── config/              # tsconfig.base.json, eslint.config.base.js, prettier
+│   ├── design-tokens/       # jetons CSS + miroir TypeScript (voir DESIGN.md)
+│   └── ui/                  # composants React du back office
 ├── infra/
 │   ├── docker-compose.dev.yml   # MySQL (+ MailPit) pour le développement
 │   ├── docker-compose.prod.yml  # api + web + admin + mysql + reverse proxy

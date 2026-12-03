@@ -43,7 +43,7 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 | LP-12 | SEO complet | Titres/descriptions par page, Open Graph, URL canoniques, `sitemap.xml` (via `/public/sitemap`), `robots.txt`, données structurées (organisation, lieu de culte) | M | 🔨 À faire | P3 | PRD §7 |
 | LP-13 | Revalidation à la demande | Publication/dépublication/suppression ⇒ webhook ⇒ pages mises à jour **< 60 s** | M | 🔨 À faire | P3 | RF-3 (6), ADR ISR |
 | LP-14 | Consentement et mesure d'audience | Bandeau de consentement ; GA4 chargé **seulement après accord** ; événements « clic bouton » pour la performance des actions | M | 🔨 À faire | P4 | RF-5, E15 |
-| LP-15 | Accessibilité et mouvement réduit | WCAG 2.1 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | 🔨 À faire | P6 | DESIGN §6 |
+| LP-15 | Accessibilité et mouvement réduit | WCAG 2.2 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | 🔨 À faire | P6 | DESIGN §6 |
 | LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
 | LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | 🔨 À faire | P3 | — |
 | LP-18 | Mesure des performances réelles (RUM) | `web-vitals` + Sentry (front) | S | 🔨 À faire | P5 | ADR monitoring |
@@ -151,9 +151,9 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
 | BO-80 | Mise en page responsive | Tableaux → cartes en mobile (390 px), menu en tiroir, aucun défilement horizontal | M | ✅ Proto | P6 | PRD §7 |
-| BO-81 | Accessibilité | WCAG 2.1 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | 🔨 À faire | P6 | DESIGN §6 |
+| BO-81 | Accessibilité | WCAG 2.2 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | 🔨 À faire | P6 | DESIGN §6 |
 | BO-82 | Système de design et jetons | `packages/design-tokens` + `packages/ui` | M | 🔨 À faire | P0 | DESIGN |
-| BO-83 | Textes dans des fichiers de langue | `i18n/mg.json`, aucune chaîne en dur | M | 🔨 À faire | P0 | DESIGN §5 |
+| BO-83 | Textes dans des fichiers de langue | `locales/mg.ts`, aucune chaîne en dur | M | 🔨 À faire | P0 | DESIGN §5 |
 | BO-84 | Suivi des erreurs front | `@sentry/react` + `web-vitals` ; `requestId` affiché dans les erreurs | M | 🔨 À faire | P5 | ARCH ADR-007 |
 | BO-85 | Thème sombre | — | C | ⛔ Hors v1 | — | DESIGN §2.10 |
 

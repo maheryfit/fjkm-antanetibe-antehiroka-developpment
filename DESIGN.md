@@ -90,7 +90,7 @@ Source unique : `packages/design-tokens/` (CSS custom properties + miroir TypeSc
 
 **Fonds de statut** (teintes dérivées, 12 % d'opacité du jeton de statut, calculées en CSS avec `color-mix`) : `--color-success-bg`, `--color-danger-bg`, `--color-warning-bg`. Cela remplace les **23 `rgba`** épars.
 
-### 2.3 Contrastes (WCAG 2.1 AA — à vérifier par script au build)
+### 2.3 Contrastes (WCAG 2.2 AA — à vérifier par script au build)
 | Paire | Ratio cible |
 |---|---|
 | `--color-text` sur `--color-background` / `--color-surface` | ≥ 7:1 |
@@ -320,11 +320,11 @@ Vide : une phrase qui dit quoi faire (« Mbola tsy misy olona. Ampio ny voalohan
 - Boutons = verbe ; confirmations = même verbe ; **erreurs** : dire ce qui s'est passé **et** comment corriger, sans s'excuser ni dramatiser.
 - Messages d'authentification **génériques** (anti-énumération).
 - Dates `JJ/MM/AAAA` en malgache/français ; nombres avec espace insécable ; fuseau `Indian/Antananarivo`.
-- Les textes vivent dans des fichiers de langue (`i18n/mg.json`), pas dans les composants ; clés stables, aucune concaténation de phrases.
+- Les textes vivent dans des fichiers de langue (`locales/mg.ts`), pas dans les composants ; clés stables, aucune concaténation de phrases.
 
 ---
 
-## 6. Accessibilité (WCAG 2.1 AA — exigence, pas option)
+## 6. Accessibilité (WCAG 2.2 AA — exigence, pas option)
 
 | Domaine | Règle |
 |---|---|

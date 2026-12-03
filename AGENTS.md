@@ -92,7 +92,7 @@ Ne jamais inventer une commande : si elle n'est pas dans [SETUP.md](./SETUP.md#5
 - Chaque composant : états default/hover/focus/active/disabled/loading/error, **focus visible**, clavier, `aria-*` corrects, mouvement réduit respecté.
 - Les statuts ne reposent **jamais sur la couleur seule** (icône + texte).
 - Graphiques : **Chart.js** (pas de SVG construit à la main), couleurs lues des jetons `--chart-*`, **alternative tableau** obligatoire.
-- Textes d'interface dans `i18n/mg.json` ; clés stables ; pas de concaténation de phrases ; le vocabulaire est celui du [PRD.md](./PRD.md) (*olona, mpitandrina, sampana, jobily, toerana, fiainana ≠ fiangonana*).
+- Textes d'interface dans `locales/mg.ts` ; clés stables ; pas de concaténation de phrases ; le vocabulaire est celui du [PRD.md](./PRD.md) (*olona, mpitandrina, sampana, jobily, toerana, fiainana ≠ fiangonana*).
 
 ### 4.6 Dépendances et outillage
 - **Demander avant** d'ajouter une dépendance (justifier : besoin, taille, maintenance, licence, alternatives déjà présentes). Versions exactes via le lockfile ; `npm ci`, jamais `npm install` en CI.
