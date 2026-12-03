@@ -19,6 +19,14 @@ describe('health', () => {
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('NOT_READY');
   });
+  it('journalise la cause d’un refus en avertissement, sans la renvoyer', async () => {
+    const { app, logs } = testApp({ checkDb: () => Promise.reject(new Error('connexion refusée')) });
+    const res = await request(app).get('/api/v1/health/ready');
+    const entry = logs.map((line) => JSON.parse(line) as { level: number; err?: unknown }).find((line) => line.err);
+    expect(entry?.level).toBe(40);
+    expect(JSON.stringify(entry?.err)).toContain('connexion refusée');
+    expect(JSON.stringify(res.body)).not.toContain('connexion refusée');
+  });
   it('ready répond 503 dans un délai borné quand la base ne répond jamais', async () => {
     const { app } = testApp({ env: { READY_TIMEOUT_MS: '50' }, checkDb: () => new Promise<void>(() => {}) });
     const res = await request(app).get('/api/v1/health/ready');

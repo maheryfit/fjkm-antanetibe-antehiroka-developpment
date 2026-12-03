@@ -7,7 +7,7 @@ import { createLogger } from './lib/logger.js';
 const logger = createLogger(config);
 const database = createDb(config.db);
 
-const server = createApp({ config, logger, checkDb: database.ping }).listen(config.http.port, config.http.host, (error) => {
+const server = createApp({ config, logger, checkDb: () => database.ping(config.http.readyTimeoutMs) }).listen(config.http.port, config.http.host, (error) => {
   if (error) {
     logger.fatal({ err: error }, 'écoute impossible');
     process.exit(1);

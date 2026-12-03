@@ -26,8 +26,16 @@ export function createDb(config: Config['db']) {
   const db: Database = drizzle(pool, { schema, mode: 'default', logger: config.logQueries });
   return {
     db,
-    ping: async (): Promise<void> => {
-      await pool.query('SELECT 1');
+    /** Une sonde en échec détruit sa connexion : une base figée ne vide pas le pool. */
+    ping: async (timeoutMs = config.connectTimeoutMs): Promise<void> => {
+      const connection = await pool.getConnection();
+      try {
+        await connection.query({ sql: 'SELECT 1', timeout: timeoutMs });
+        connection.release();
+      } catch (error) {
+        connection.destroy();
+        throw error;
+      }
     },
     close: (): Promise<void> => pool.end(),
   };

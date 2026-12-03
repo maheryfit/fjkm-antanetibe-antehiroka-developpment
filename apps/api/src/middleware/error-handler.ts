@@ -20,7 +20,11 @@ export const errorHandler =
   (error, _req, res, next) => {
     const appError = toAppError(error);
     const requestId = String(res.locals.requestId);
-    if (appError.status >= 500) logger.error({ err: error, requestId, code: appError.code }, 'requête en échec');
+    if (appError.status >= 500) {
+      // une base pas prête est un état attendu, sondé en boucle : avertissement, pas erreur
+      const level = appError.code === 'NOT_READY' ? 'warn' : 'error';
+      logger[level]({ err: error, requestId, code: appError.code }, 'requête en échec');
+    }
     if (res.headersSent) return next(error);
 
     const { detail, errors, details } = appError.options;

@@ -8,8 +8,8 @@ export async function assertReady(checkDb: () => Promise<void>, timeoutMs: numbe
   });
   try {
     await Promise.race([checkDb(), expired]);
-  } catch {
-    throw new AppError('NOT_READY');
+  } catch (cause) {
+    throw new AppError('NOT_READY', { cause });
   } finally {
     clearTimeout(timer);
   }

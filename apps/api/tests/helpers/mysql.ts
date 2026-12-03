@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { MySqlContainer } from '@testcontainers/mysql';
 import type { RowDataPacket } from 'mysql2';
@@ -46,6 +47,9 @@ export async function startTestDb() {
       for (const { name } of tables) await query(`TRUNCATE TABLE \`${name}\``);
       await query('SET FOREIGN_KEY_CHECKS = 1');
     },
+    /** Fige le conteneur jetable (réseau muet), puis le relance. */
+    pause: () => void execFileSync('docker', ['pause', container.getId()]),
+    unpause: () => void execFileSync('docker', ['unpause', container.getId()]),
     /** Arrête le serveur MySQL en gardant le client ouvert (panne simulée). */
     async crash() {
       raw.destroy();

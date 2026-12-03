@@ -4,6 +4,8 @@ interface AppErrorOptions {
   detail?: string;
   errors?: FieldError[];
   details?: Record<string, unknown>;
+  /** Erreur d’origine : journalisée, jamais renvoyée au client. */
+  cause?: unknown;
 }
 
 /** Erreur métier typée : le code stable détermine le statut HTTP. */
@@ -14,7 +16,7 @@ export class AppError extends Error {
     readonly code: ErrorCode,
     readonly options: AppErrorOptions = {},
   ) {
-    super(options.detail ?? code);
+    super(options.detail ?? code, { cause: options.cause });
     this.name = 'AppError';
     this.status = ERROR_CODES[code];
   }
