@@ -133,6 +133,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `CORS_ORIGINS` | `http://localhost:5173` | Liste blanche CORS (développement ; vide en production) |
 | `BODY_LIMIT_BYTES` | `1048576` | Taille max d'un corps JSON |
 | `REQUEST_TIMEOUT_MS` | `30000` | Délai max d'une requête |
+| `READY_TIMEOUT_MS` | `2000` | Délai max de la vérification de base par `/health/ready` |
+| `APP_VERSION` · `APP_COMMIT` · `APP_BUILT_AT` | `dev` · `unknown` · | Renvoyés par `/version` ; injectés au build |
 | `DB_HOST` * · `DB_PORT` * | `localhost` · `3306` | Connexion MySQL |
 | `DB_NAME` * · `DB_USER` * · `DB_PASSWORD` * | | Compte **applicatif** (sans droit DDL) |
 | `DB_MIGRATION_USER` · `DB_MIGRATION_PASSWORD` | | Compte de migration (CLI uniquement) |
@@ -154,13 +156,13 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `PASSWORD_MIN_LENGTH` · `PASSWORD_BREACH_CHECK` | `12` · `false` | |
 | `LOGIN_MAX_ATTEMPTS` · `LOGIN_LOCK_BASE_SECONDS` · `LOGIN_LOCK_MAX_SECONDS` · `LOGIN_ATTEMPT_RESET_MINUTES` | `5` · `30` · `900` · `30` | Verrouillage progressif |
 | `RESET_TOKEN_TTL_MINUTES` · `INVITE_TOKEN_TTL_HOURS` | `30` · `72` | |
-| `RATE_LIMIT_AUTH_MAX` · `RATE_LIMIT_AUTH_WINDOW_SECONDS` | `10` · `900` | idem pour `_PRIVATE_`, `_PUBLIC_`, `_UPLOAD_`, `_ACTIONS_` |
+| `RATE_LIMIT_AUTH_MAX` · `RATE_LIMIT_AUTH_WINDOW_SECONDS` · `RATE_LIMIT_PRIVATE_MAX` · `RATE_LIMIT_PRIVATE_WINDOW_SECONDS` · `RATE_LIMIT_PUBLIC_MAX` · `RATE_LIMIT_PUBLIC_WINDOW_SECONDS` · `RATE_LIMIT_UPLOAD_MAX` · `RATE_LIMIT_UPLOAD_WINDOW_SECONDS` · `RATE_LIMIT_ACTIONS_MAX` · `RATE_LIMIT_ACTIONS_WINDOW_SECONDS` | `10`/`900` · `300`/`60` · `120`/`60` · `30`/`60` · `6`/`3600` | Maximum et fenêtre par groupe de routes ([API.md](./API.md) §1.3) |
 | `SMTP_HOST` * · `SMTP_PORT` * · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASSWORD` | `localhost` · `1025` | Courrier transactionnel (MailPit en local) |
 | `MAIL_FROM` * | `FJKM Antanetibe <no-reply@example.org>` | Expéditeur |
 | `STORAGE_DRIVER` * | `local` | `local` · `s3` |
 | `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias (hors racine web) |
 | `STORAGE_PUBLIC_BASE_URL` * | `http://localhost:4000/media` | URL publique des médias |
-| `STORAGE_S3_ENDPOINT` · `_BUCKET` · `_ACCESS_KEY` · `_SECRET_KEY` · `_REGION` | | Si `s3` |
+| `STORAGE_S3_ENDPOINT` · `STORAGE_S3_BUCKET` · `STORAGE_S3_ACCESS_KEY` · `STORAGE_S3_SECRET_KEY` · `STORAGE_S3_REGION` | | Si `s3` |
 | `UPLOAD_MAX_BYTES` · `UPLOAD_ALLOWED_MIME` | `8388608` · `image/jpeg,image/png,image/webp` | |
 | `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage |
 | `GA4_PROPERTY_ID` | `123456789` | Vide ⇒ tableau de bord en états vides |

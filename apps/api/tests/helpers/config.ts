@@ -1,0 +1,33 @@
+import { loadConfig, type Config } from '../../src/config/env.js';
+
+/** Environnement valide de test ; aucune valeur n'est réelle. */
+export const validEnv: Record<string, string> = {
+  APP_ENV: 'test',
+  NODE_ENV: 'test',
+  API_PORT: '4000',
+  API_BASE_PATH: '/api/v1',
+  API_PUBLIC_URL: 'http://api.test',
+  ADMIN_PUBLIC_URL: 'http://admin.test',
+  WEB_PUBLIC_URL: 'http://web.test',
+  ALLOWED_ORIGINS: 'http://admin.test',
+  DB_HOST: 'db.test',
+  DB_PORT: '3306',
+  DB_NAME: 'fjkm_test',
+  DB_USER: 'fjkm_test',
+  DB_PASSWORD: 'test-only-password',
+  JWT_SECRETS: 'test-only-jwt-secret-of-32-bytes-or-more',
+  JWT_ISSUER: 'fjkm-api',
+  JWT_AUDIENCE: 'fjkm-admin',
+  COOKIE_SECURE: 'false',
+  CSRF_SECRET: 'test-only-csrf-secret-of-32-bytes-or-more',
+  SMTP_HOST: 'smtp.test',
+  SMTP_PORT: '1025',
+  MAIL_FROM: 'FJKM <no-reply@example.org>',
+  STORAGE_DRIVER: 'local',
+  STORAGE_PUBLIC_BASE_URL: 'http://api.test/media',
+  REVALIDATE_URL: 'http://web.test/api/revalidate',
+  REVALIDATE_SECRET: 'test-only-revalidate-secret',
+  LOG_LEVEL: 'silent',
+};
+
+export const testConfig = (overrides: Record<string, string> = {}): Config => loadConfig({ ...validEnv, ...overrides });

@@ -1,0 +1,188 @@
+import { z } from 'zod';
+import { defaults } from './defaults.js';
+
+export class ConfigError extends Error {}
+
+const MIN_SECRET_BYTES = 32;
+const MAX_PORT = 65_535;
+
+const required = z.string().min(1);
+const port = z.coerce.number().int().min(1).max(MAX_PORT);
+const integer = (fallback: number, min: number, max = Number.MAX_SAFE_INTEGER) =>
+  z.coerce.number().int().min(min).max(max).default(fallback);
+const flag = (fallback: 'true' | 'false') =>
+  z
+    .enum(['true', 'false'])
+    .default(fallback)
+    .transform((value) => value === 'true');
+const split = (value: string) =>
+  value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+const url = z.url({ protocol: /^https?$/ });
+const longEnough = (value: string) => Buffer.byteLength(value) >= MIN_SECRET_BYTES;
+const tooShort = `au moins ${MIN_SECRET_BYTES} octets par secret`;
+
+const schema = z.object({
+  APP_ENV: z.enum(['local', 'test', 'staging', 'production']),
+  NODE_ENV: z.enum(['development', 'production', 'test']),
+  API_HOST: z.string().default(defaults.API_HOST),
+  API_PORT: port,
+  API_BASE_PATH: z.string().regex(/^(\/[\w-]+)+$/, 'chemin attendu, sans barre finale'),
+  API_PUBLIC_URL: url,
+  TRUST_PROXY: integer(defaults.TRUST_PROXY, 0),
+  BODY_LIMIT_BYTES: integer(defaults.BODY_LIMIT_BYTES, 1),
+  REQUEST_TIMEOUT_MS: integer(defaults.REQUEST_TIMEOUT_MS, 1),
+  READY_TIMEOUT_MS: integer(defaults.READY_TIMEOUT_MS, 1),
+  APP_VERSION: z.string().default(defaults.APP_VERSION),
+  APP_COMMIT: z.string().default(defaults.APP_COMMIT),
+  APP_BUILT_AT: z.string().default(''),
+  LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default(defaults.LOG_LEVEL),
+  LOG_PRETTY: flag('false'),
+  DB_LOG_QUERIES: flag('false'),
+  ADMIN_PUBLIC_URL: url,
+  WEB_PUBLIC_URL: url,
+  ALLOWED_ORIGINS: required.transform(split).refine((items) => items.length > 0, 'au moins une origine'),
+  CORS_ORIGINS: z.string().default('').transform(split),
+  DB_HOST: required,
+  DB_PORT: port,
+  DB_NAME: required,
+  DB_USER: required,
+  DB_PASSWORD: required,
+  DB_MIGRATION_USER: z.string().optional(),
+  DB_MIGRATION_PASSWORD: z.string().optional(),
+  DB_POOL_MAX: integer(defaults.DB_POOL_MAX, 1),
+  DB_CONNECT_TIMEOUT_MS: integer(defaults.DB_CONNECT_TIMEOUT_MS, 1),
+  DB_SSL: flag('false'),
+  JWT_SECRETS: required
+    .transform(split)
+    .refine((items) => items.length > 0 && items.every(longEnough), tooShort),
+  JWT_ISSUER: required,
+  JWT_AUDIENCE: required,
+  COOKIE_SECURE: flag('true'),
+  CSRF_SECRET: required.refine(longEnough, tooShort),
+  SMTP_HOST: required,
+  SMTP_PORT: port,
+  MAIL_FROM: required,
+  STORAGE_DRIVER: z.enum(['local', 's3']),
+  STORAGE_PUBLIC_BASE_URL: url,
+  REVALIDATE_URL: url,
+  REVALIDATE_SECRET: required,
+  MONITOR_TARGET_WEB_URL: url.optional(),
+  MONITOR_TARGET_API_URL: url.optional(),
+  MONITOR_TARGET_CDN_URL: url.optional(),
+  MONITOR_TARGET_DNS_HOST: z.string().optional(),
+  MONITOR_TIMEOUT_MS: integer(defaults.MONITOR_TIMEOUT_MS, 1),
+  MONITOR_DEFAULT_SLOW_MS: integer(defaults.MONITOR_DEFAULT_SLOW_MS, 100, 10_000),
+  MONITOR_DEFAULT_UPTIME_MIN: z.coerce.number().min(90).max(100).default(defaults.MONITOR_DEFAULT_UPTIME_MIN),
+  MONITOR_DEFAULT_SSL_DAYS: integer(defaults.MONITOR_DEFAULT_SSL_DAYS, 1, 90),
+  SEED_CONTENT: flag('false'),
+  SEED_DEMO: flag('false'),
+});
+
+/** Espaces et retours chariot retirés ; une valeur vide compte comme absente. */
+function clean(env: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(env)
+      .map(([key, value]) => [key, value?.trim() ?? ''] as const)
+      .filter(([, value]) => value !== ''),
+  );
+}
+
+function unsafeValues(env: Record<string, string>): string[] {
+  const problems: string[] = [];
+  if (env.APP_ENV !== 'local') {
+    for (const [key, value] of Object.entries(env)) {
+      if (value.includes('CHANGE_ME')) problems.push(`${key}: valeur d'exemple CHANGE_ME non remplacée`);
+    }
+  }
+  if (env.APP_ENV === 'production') {
+    if (env.COOKIE_SECURE === 'false') problems.push('COOKIE_SECURE: doit valoir true en production');
+    for (const key of ['DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO']) {
+      if (env[key] === 'true') problems.push(`${key}: interdit en production`);
+    }
+  }
+  return problems;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function shape(e: z.output<typeof schema>) {
+  return {
+    app: { env: e.APP_ENV, nodeEnv: e.NODE_ENV },
+    http: {
+      host: e.API_HOST,
+      port: e.API_PORT,
+      basePath: e.API_BASE_PATH,
+      publicUrl: e.API_PUBLIC_URL,
+      trustProxy: e.TRUST_PROXY,
+      bodyLimitBytes: e.BODY_LIMIT_BYTES,
+      requestTimeoutMs: e.REQUEST_TIMEOUT_MS,
+      readyTimeoutMs: e.READY_TIMEOUT_MS,
+    },
+    log: { level: e.LOG_LEVEL, pretty: e.LOG_PRETTY },
+    db: {
+      host: e.DB_HOST,
+      port: e.DB_PORT,
+      name: e.DB_NAME,
+      user: e.DB_USER,
+      password: e.DB_PASSWORD,
+      migrationUser: e.DB_MIGRATION_USER,
+      migrationPassword: e.DB_MIGRATION_PASSWORD,
+      poolMax: e.DB_POOL_MAX,
+      connectTimeoutMs: e.DB_CONNECT_TIMEOUT_MS,
+      ssl: e.DB_SSL,
+      logQueries: e.DB_LOG_QUERIES,
+    },
+    security: {
+      allowedOrigins: e.ALLOWED_ORIGINS,
+      corsOrigins: e.CORS_ORIGINS,
+      jwtSecrets: e.JWT_SECRETS,
+      jwtIssuer: e.JWT_ISSUER,
+      jwtAudience: e.JWT_AUDIENCE,
+      csrfSecret: e.CSRF_SECRET,
+      cookieSecure: e.COOKIE_SECURE,
+    },
+    urls: { admin: e.ADMIN_PUBLIC_URL, web: e.WEB_PUBLIC_URL },
+    mail: { host: e.SMTP_HOST, port: e.SMTP_PORT, from: e.MAIL_FROM },
+    storage: { driver: e.STORAGE_DRIVER, publicBaseUrl: e.STORAGE_PUBLIC_BASE_URL },
+    revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET },
+    monitor: {
+      targets: {
+        web: e.MONITOR_TARGET_WEB_URL,
+        api: e.MONITOR_TARGET_API_URL,
+        cdn: e.MONITOR_TARGET_CDN_URL,
+        dns: e.MONITOR_TARGET_DNS_HOST,
+      },
+      timeoutMs: e.MONITOR_TIMEOUT_MS,
+      slowMs: e.MONITOR_DEFAULT_SLOW_MS,
+      uptimeMin: e.MONITOR_DEFAULT_UPTIME_MIN,
+      sslDays: e.MONITOR_DEFAULT_SSL_DAYS,
+    },
+    seed: { content: e.SEED_CONTENT, demo: e.SEED_DEMO },
+    version: { version: e.APP_VERSION, commit: e.APP_COMMIT, builtAt: e.APP_BUILT_AT },
+  };
+}
+
+export type Config = ReturnType<typeof shape>;
+
+/** Valide l'environnement ; l'erreur nomme toutes les variables fautives sans répéter leurs valeurs. */
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  const cleaned = clean(env);
+  const parsed = schema.safeParse(cleaned);
+  const problems = [
+    ...(parsed.error?.issues.map((issue) => `${String(issue.path[0])}: ${issue.message}`) ?? []),
+    ...unsafeValues(cleaned),
+  ];
+  if (!parsed.success || problems.length > 0) {
+    throw new ConfigError(`Configuration invalide :\n- ${problems.join('\n- ')}`);
+  }
+  return deepFreeze(shape(parsed.data));
+}
