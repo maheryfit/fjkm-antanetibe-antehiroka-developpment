@@ -1,0 +1,224 @@
+# FEATURE — Catalogue des fonctionnalités
+
+Documents liés : [PRD.md](./PRD.md) (exigences RF-1 à RF-8) · [API.md](./API.md) · [DATABASE.md](./DATABASE.md) · [DESIGN.md](./DESIGN.md) · [PLAN.md](./PLAN.md) · [TESTING.md](./TESTING.md)
+
+Ce catalogue est la **liste de référence** de ce qui doit être construit. Chaque fonctionnalité a un identifiant stable utilisable dans les tickets, les commits et les tests.
+
+## Légende
+
+**Identifiants** : `LP-xx` landing · `BO-xx` back office · `API-xx` API et transverse.
+
+**Priorité (MoSCoW)** : **M** obligatoire pour la v1 · **S** souhaitable (v1 si le temps le permet) · **C** possible plus tard · **W** exclu de la v1.
+
+**Statut** :
+| Code | Sens |
+|---|---|
+| ✅ Proto | Existe dans le prototype front-end (données de démonstration en `localStorage`) ; **à refaire** sur la vraie API |
+| 🔨 À faire | À construire |
+| ⛔ Hors v1 | Décidé exclu |
+
+**Phase** : renvoie à [PLAN.md](./PLAN.md) (P0 à P7).
+
+> « ✅ Proto » ne veut **pas** dire « terminé » : le prototype valide le parcours et l'apparence ; la fonctionnalité n'est terminée qu'avec l'API réelle, la base, les droits, les tests et l'accessibilité (définition de « terminé » dans [PLAN.md](./PLAN.md#définition-de-terminé)).
+
+---
+
+## Landing
+
+Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v1/public/*` ; **uniquement** le contenu `published` non supprimé.
+
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| LP-01 | Scène d'ouverture (accueil) | Scène narrative d'entrée (GSAP + Three), contenu lisible **sans** animation, mouvement réduit respecté | M | ✅ Proto | P3 | PRD §5.1 |
+| LP-02 | Frise « Ny fiainan'ny tanàna sy ny fiangonana » (fiainana) | Chronologie par catégories ; triée par année ; pas de photos dans la frise | M | ✅ Proto | P3 | `timelines`, `timeline_entries` |
+| LP-03 | Frise « Ny fiangonana (fanorenana) » (fiangonana) | Chronologie du bâtiment | M | ✅ Proto | P3 | idem |
+| LP-04 | Page de détail d'une entrée de frise | Texte complet, personnes liées, **photos** (ici seulement), précédent/suivant | M | ✅ Proto | P3 | RF-4 |
+| LP-05 | Olona (liste + détail) | Personnes de l'histoire de l'église ; liens vers les entrées de frise | M | ✅ Proto | P3 | `persons` |
+| LP-06 | Mpitandrina (liste + détail) | Pasteurs, dont **un seul** « ankehitriny » | M | ✅ Proto | P3 | `pastors` |
+| LP-07 | Sampana (liste + détail) | Départements de l'église | M | ✅ Proto | P3 | `departments` |
+| LP-08 | Jobily | Jubilés (n = 1 à 999), ordre par numéro | M | ✅ Proto | P3 | `jubilees` |
+| LP-09 | Toerana sy fotoana | Lieu principal publié : adresse, horaires, carte, lien d'itinéraire Google Maps | M | ✅ Proto | P3 | RF-7, `places` |
+| LP-10 | Verset d'envoi / pied de page | Verset, contacts, liens | S | ✅ Proto | P3 | — |
+| LP-11 | Navigation et ancres | Menu, défilement vers les sections, **redirections des anciens liens `#taona-…`** vers les nouvelles URL | M | 🔨 À faire | P3 | DEBUGGING §4.3 |
+| LP-12 | SEO complet | Titres/descriptions par page, Open Graph, URL canoniques, `sitemap.xml` (via `/public/sitemap`), `robots.txt`, données structurées (organisation, lieu de culte) | M | 🔨 À faire | P3 | PRD §7 |
+| LP-13 | Revalidation à la demande | Publication/dépublication/suppression ⇒ webhook ⇒ pages mises à jour **< 60 s** | M | 🔨 À faire | P3 | RF-3 (6), ADR ISR |
+| LP-14 | Consentement et mesure d'audience | Bandeau de consentement ; GA4 chargé **seulement après accord** ; événements « clic bouton » pour la performance des actions | M | 🔨 À faire | P4 | RF-5, E15 |
+| LP-15 | Accessibilité et mouvement réduit | WCAG 2.1 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | 🔨 À faire | P6 | DESIGN §6 |
+| LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
+| LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | 🔨 À faire | P3 | — |
+| LP-18 | Mesure des performances réelles (RUM) | `web-vitals` + Sentry (front) | S | 🔨 À faire | P5 | ADR monitoring |
+| LP-19 | Autres langues (français, anglais) | Interface multilingue | C | ⛔ Hors v1 | — | PRD §11 |
+| LP-20 | Recherche dans le site | Recherche plein texte publique | C | ⛔ Hors v1 | — | — |
+
+---
+
+## Back office
+
+Application `apps/admin` (React + Vite, SPA). Interface en **malgache**. Toutes les actions passent par `/api/v1` avec les droits `module:action`.
+
+### Accès et session
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-01 | Connexion | E-mail + mot de passe, afficher/masquer, alerte Caps Lock, erreur générique, compte à rebours de verrouillage | M | ✅ Proto | P1 | RF-1 |
+| BO-02 | « Tsarovy ahy » | Session prolongée jusqu'à 30 jours (cookie persistant) | M | ✅ Proto | P1 | RF-1 (4) |
+| BO-03 | Déconnexion **multi-onglets** | Hivoaka dans un onglet ⇒ tous les onglets déconnectés < 2 s (BroadcastChannel + 401 `AUTH_SESSION_REVOKED` + focus + pulsation) | M | 🔨 À faire | P1 | RF-1 (6), AUTH §6 |
+| BO-04 | Session et rafraîchissement | Jeton d'accès court, refresh tourné, un seul refresh simultané (Web Locks), aucun jeton dans le stockage | M | 🔨 À faire | P1 | RF-1 (5) |
+| BO-05 | Lien profond après connexion | `?next=` limité à une liste blanche de routes | M | ✅ Proto | P1 | RF-1 (7) |
+| BO-06 | Mot de passe oublié / invitation | Lien à usage unique par e-mail (SMTP) ; politique de mot de passe | M | 🔨 À faire | P1 | AUTH §7 |
+| BO-07 | Profil et changement de mot de passe | Nom, mot de passe ; les autres sessions sont révoquées | S | 🔨 À faire | P1 | AUTH §7 |
+| BO-08 | Authentification à deux facteurs | TOTP | C | ⛔ Hors v1 | — | PRD §11 (question 8) |
+
+### Gestion du contenu
+Même modèle pour chaque ressource : **liste** (recherche insensible aux accents, tri, filtre, pagination) + **tiroir** de création/édition + **statut** brouillon/publié + **suppression avec annulation** + **détection de conflit** (`If-Match`) + trace d'audit.
+
+| ID | Ressource (module) | Particularités | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-10 | Olona (`olona`) | Groupes (`person_groups`), dates, texte, **photos** | M | ✅ Proto | P2 | RF-3, RF-4 |
+| BO-11 | Mpitandrina (`mpitandrina`) | Période, un seul « ankehitriny » publié | M | ✅ Proto | P2 | RF-3 |
+| BO-12 | Fiainana (`fiainana`) | Entrées de la frise de la ville-église ; catégorie ; personnes liées ; année extraite du libellé pour le tri | M | ✅ Proto | P2 | RF-3 |
+| BO-13 | Fiangonana (`fiangonana`) | Entrées de la frise du bâtiment | M | ✅ Proto | P2 | RF-3 |
+| BO-14 | Sampana (`sampana`) | Nom, description, responsables, photo | M | ✅ Proto | P2 | RF-3 |
+| BO-15 | Jobily (`jobily`) | n entier 1–999, **unique** parmi les actifs | M | ✅ Proto | P2 | RF-3 |
+| BO-16 | Photos | Envoi JPEG/PNG/WebP ; ré-encodage `sharp` ; EXIF supprimé ; texte alternatif + légende ; ordre modifiable ; pas de SVG | M | 🔨 À faire | P2 | RF-4, API §5.2 |
+| BO-17 | Suppression avec annulation | Toast 8 s avec « Hanafoana » ; restauration possible 30 jours (`SOFT_DELETE_PURGE_DAYS`) | M | ✅ Proto | P2 | RF-3 (4) |
+| BO-18 | Conflit de modification | Message « quelqu'un a modifié cet élément » (HTTP 412) | M | 🔨 À faire | P2 | RF-3 (5) |
+| BO-19 | Publication | Bouton Hamoaka / Hanala ; déclenche la revalidation de la landing | M | ✅ Proto | P2 | RF-3 (3,6) |
+| BO-20 | Corbeille et restauration | Liste des éléments supprimés, restauration | S | 🔨 À faire | P2 | DATABASE §6 |
+| BO-21 | Historique des modifications d'un élément | Vue de l'audit filtrée par élément | S | 🔨 À faire | P6 | `audit_log` |
+| BO-22 | Import/export CSV du contenu | — | C | ⛔ Hors v1 | — | — |
+| BO-23 | Modération de commentaires | Pas de commentaires publics en v1 | W | ⛔ Hors v1 | — | PRD §11 (question 7) |
+
+### Utilisateurs et droits (« Mpampiasa sy zo »)
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-30 | Liste des utilisateurs | Recherche, filtre rôle/statut, dernière connexion | M | ✅ Proto | P1 | RF-2 |
+| BO-31 | Créer / modifier / désactiver (« Najanona ») / supprimer | Invitation par e-mail ; désactivation = sessions révoquées | M | ✅ Proto | P1 | RF-2 |
+| BO-32 | Protection du dernier administrateur | Suppression, désactivation, rétrogradation refusées ; auto-suppression refusée | M | ✅ Proto | P1 | RF-2 (3,4) |
+| BO-33 | Rôles et **matrice de droits** | Modules × actions (`view, create, edit, delete, publish`) ; dépendances automatiques ; rôle `admin` verrouillé ; rôles personnalisés | M | ✅ Proto | P1 | RF-2 (5) |
+| BO-34 | Rôles par défaut | `admin` (tout), `editor` (« Mpanova » : crée/modifie/publie, ne supprime pas), `viewer` (« Mpamaky » : lecture, ni utilisateurs ni logs) | M | ✅ Proto | P1 | PRD §4.2 |
+| BO-35 | Menu et routes filtrés par droits | Entrée masquée **et** 403 côté API ; page 403 explicite | M | ✅ Proto | P1 | RF-2 (2) |
+| BO-36 | Application immédiate des changements de rôle | Sessions révoquées ⇒ nouveaux droits à la reconnexion | M | 🔨 À faire | P1 | AUTH §4 |
+
+### Tableau de bord (« Tabilao fanaraha-maso »)
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-40 | Scorecards | Visiteurs, **performance des actions** (clics sur boutons), incidents ; comparaison au mois précédent | M | ✅ Proto | P4 | RF-5 |
+| BO-41 | Répartition par pays | Camembert/anneau ; « Hafa » regroupe le reste ; légende ; tableau alternatif | M | ✅ Proto | P4 | RF-5 |
+| BO-42 | Heatmap pages × jours | Échelle d'une teinte ; alternative tableau | M | ✅ Proto | P4 | RF-5 |
+| BO-43 | Histogramme mensuel par année | **Filtre d'années** (couleur stable par année) | M | ✅ Proto | P4 | RF-5, DESIGN §3.10 |
+| BO-44 | Sélecteur de mois | Mois courant par défaut (fuseau `Indian/Antananarivo`) | M | ✅ Proto | P4 | DEBUGGING §5 |
+| BO-45 | Synchronisation GA4 | Tâche nocturne + bouton « Synchroniser » (limité en débit) ; écart ≤ 2 % ; **indicateur de fraîcheur** | M | 🔨 À faire | P4 | ADR-008 |
+| BO-46 | États vide / erreur / donnée obsolète | Messages d'action ; pas de 500 si GA4 non configuré | M | 🔨 À faire | P4 | TESTING §5.6 |
+| BO-47 | Graphiques en Chart.js sur jetons | Couleurs lues des jetons `--chart-*` ; pas de SVG construit à la main | M | ✅ Proto | P4 | DESIGN §2.9 |
+
+### Journaux (« Logs »)
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-50 | Logs fidirana (connexions) | Connexion, échec, déconnexion, verrouillage, refresh rejoué ; filtres période/événement/recherche | M | ✅ Proto | P5 | RF-8 |
+| BO-51 | Logs hadisoana (erreurs) | Erreurs groupées par **empreinte** avec compteur d'occurrences ; état « résolu » | M | ✅ Proto | P5 | RF-8 |
+| BO-52 | Export CSV | Plafonné, échappé | M | ✅ Proto | P5 | RF-8 |
+| BO-53 | Rétention configurable | Purge par tâche planifiée | M | 🔨 À faire | P5 | DATABASE §6 |
+| BO-54 | Journal d'audit des écritures | Qui a fait quoi, quand, sur quoi (valeurs sensibles masquées) | M | 🔨 À faire | P2 | RF-3 (7) |
+| BO-55 | Visualisation de l'audit | Page/filtre dédiés | S | 🔨 À faire | P6 | — |
+
+> Note de droits : l'action `logs:edit` (marquer une erreur « résolue ») n'existe pas dans le prototype, où `logs` n'a que `view`. Décision proposée : ajouter `edit` au module `logs` (voir la note de bas de page de [API.md](./API.md)).
+
+### Supervision (« Fanaraha-maso ny tranonkala »)
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-60 | Vérifications HTTP périodiques | Cibles configurables (landing, API, back office) ; `croner` + `fetch` | M | ✅ Proto | P5 | RF-6 |
+| BO-61 | Disponibilité sur 30 jours | Bande de 30 jours (couleur + glyphe) | M | ✅ Proto | P5 | RF-6 |
+| BO-62 | Temps de réponse | Courbe 24 h / 7 j / 30 j ; p95 ; seuil de lenteur | M | ✅ Proto | P5 | RF-6 |
+| BO-63 | Certificat SSL | Jours restants ; alerte sous le seuil | M | ✅ Proto | P5 | RF-6 |
+| BO-64 | Incidents | Ouverture/fermeture automatiques ; durée | M | ✅ Proto | P5 | RF-6 |
+| BO-65 | Seuils d'alerte | Paramétrables, bornés | M | ✅ Proto | P5 | RF-6 |
+| BO-66 | Alertes e-mail | **Une seule** alerte par incident ; destinataires configurables | M | 🔨 À faire | P5 | RF-6 |
+| BO-67 | Bandeau d'état global | Tsara / Miadana / Tsy mandeha | M | ✅ Proto | P5 | RF-6 |
+| BO-68 | Exécution manuelle d'une vérification | Limitée en débit | S | 🔨 À faire | P5 | API §8 |
+| BO-69 | Page de statut publique | — | C | ⛔ Hors v1 | — | — |
+
+### Lieux (« Toerana (Google Maps) »)
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-70 | CRUD des lieux | Nom, adresse, horaires, lat/lng validés ; statut publié | M | ✅ Proto | P5 | RF-7 |
+| BO-71 | Lieu principal | **Un seul** publié ; changer de principal bascule l'ancien | M | ✅ Proto | P5 | RF-7 (1) |
+| BO-72 | Carte de contrôle | Repère déplaçable + saisie lat/lng (alternative clavier) | M | ✅ Proto | P5 | DESIGN §3.18 |
+| BO-73 | Liens et intégration | Lien Google Maps, `<iframe>` et JSON **copiables** | M | ✅ Proto | P5 | RF-7 (4) |
+| BO-74 | Coordonnées d'exemple signalées | Avertissement tant que les vraies coordonnées de l'église ne sont pas confirmées | M | ✅ Proto | P5 | PRD §11 (question 1) |
+| BO-75 | Droits spécifiques | Création/suppression = `toerana:edit` ; publication = `toerana:publish` | M | ✅ Proto | P5 | modules.js |
+
+### Transversal back office
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-80 | Mise en page responsive | Tableaux → cartes en mobile (390 px), menu en tiroir, aucun défilement horizontal | M | ✅ Proto | P6 | PRD §7 |
+| BO-81 | Accessibilité | WCAG 2.1 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | 🔨 À faire | P6 | DESIGN §6 |
+| BO-82 | Système de design et jetons | `packages/design-tokens` + `packages/ui` | M | 🔨 À faire | P0 | DESIGN |
+| BO-83 | Textes dans des fichiers de langue | `i18n/mg.json`, aucune chaîne en dur | M | 🔨 À faire | P0 | DESIGN §5 |
+| BO-84 | Suivi des erreurs front | `@sentry/react` + `web-vitals` ; `requestId` affiché dans les erreurs | M | 🔨 À faire | P5 | ARCH ADR-007 |
+| BO-85 | Thème sombre | — | C | ⛔ Hors v1 | — | DESIGN §2.10 |
+
+---
+
+## API et transverse
+
+Application `apps/api` + `packages/contracts` + `infra/`.
+
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| API-01 | Socle Express 5 + TypeScript | Structure en couches (route → service → dépôt), validation Zod, enveloppe `{data, meta}`, erreurs RFC 9457, `X-Request-Id` | M | 🔨 À faire | P0 | API §1 |
+| API-02 | Configuration par `.env` + Zod | Aucune valeur en dur ; refus des valeurs `CHANGE_ME` ; règles ESLint | M | 🔨 À faire | P0 | SETUP §2 |
+| API-03 | Base MySQL + Drizzle + migrations + seed | Schéma de [DATABASE.md](./DATABASE.md) ; seed de référence + contenu historique (`SEED_CONTENT`) | M | 🔨 À faire | P0 | DATABASE |
+| API-04 | Authentification par cookies | Deux cookies httpOnly, JWT court, refresh opaque tourné, CSRF, verrouillage progressif, Argon2id | M | 🔨 À faire | P1 | AUTH |
+| API-05 | Autorisation RBAC `module:action` | Middleware `authorize` sur **toute** route privée (test de couverture) | M | 🔨 À faire | P1 | API §2 |
+| API-06 | Limitation de débit | Paliers par route (auth plus stricts) | M | 🔨 À faire | P1 | API §1.3 |
+| API-07 | CRUD générique des ressources de contenu | Pagination, tri autorisé, recherche, `ETag`/`If-Match`, soft delete, audit | M | 🔨 À faire | P2 | API §5 |
+| API-08 | Médias | `sharp`, `file-type`, variantes, nettoyage des orphelins | M | 🔨 À faire | P2 | API §5.2 |
+| API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | 🔨 À faire | P3 | API §9 |
+| API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | 🔨 À faire | P3 | ARCH |
+| API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | 🔨 À faire | P4 | ADR-008 |
+| API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
+| API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | 🔨 À faire | P5 | API §8 |
+| API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | 🔨 À faire | P0/P5 | DEBUGGING §3 |
+| API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | 🔨 À faire | P4/P5 | DATABASE §6 |
+| API-16 | Documentation OpenAPI | Générée depuis `packages/contracts` ; exposée hors production seulement | M | 🔨 À faire | P2 | API §11 |
+| API-17 | En-têtes de sécurité et CSP | API, landing, back office | M | 🔨 À faire | P6 | AUTH §9 |
+| API-18 | Sauvegardes et restauration | Dump quotidien chiffré, rétention, test de restauration trimestriel | M | 🔨 À faire | P7 | SETUP, TESTING §6.4 |
+| API-19 | Intégration continue | lint, types, tests, build, E2E, audit des dépendances, gitleaks | M | 🔨 À faire | P0 | SETUP §6.4 |
+| API-20 | Déploiement | Conteneurs, reverse proxy HTTPS (même origine pour l'API et le back office), variables par environnement | M | 🔨 À faire | P7 | SETUP |
+| API-21 | Alertes de sécurité | Détection de rejeu de refresh, pics d'échecs de connexion | S | 🔨 À faire | P6 | AUTH §14 |
+| API-22 | API publique versionnée `/api/v2` | — | W | ⛔ Hors v1 | — | — |
+
+---
+
+## Traçabilité exigences → fonctionnalités
+
+| Exigence | Fonctionnalités |
+|---|---|
+| RF-1 Authentification | BO-01 à BO-06, API-04, API-06 |
+| RF-2 Droits | BO-30 à BO-36, API-05 |
+| RF-3 Contenu | BO-10 à BO-20, BO-54, LP-13, API-07, API-10 |
+| RF-4 Photos | BO-16, LP-04, API-08 |
+| RF-5 Tableau de bord | BO-40 à BO-47, LP-14, API-11 |
+| RF-6 Monitoring | BO-60 à BO-68, API-13, API-15 |
+| RF-7 Lieux | BO-70 à BO-75, LP-09 |
+| RF-8 Journaux | BO-50 à BO-55, API-12 |
+
+## Volumétrie de contenu initial (seed historique)
+
+| Ressource | Quantité |
+|---|---|
+| Olona | 26 |
+| Mpitandrina | 10 |
+| Entrées « fiainana » | 27 |
+| Entrées « fiangonana » | 22 |
+| Sampana | 12 |
+| Jobily | 7 |
+Tout le contenu importé est publié ; il est chargé par `npm run db:seed` avec `SEED_CONTENT=true` (idempotent).
+
+## Comptage
+
+| Portée | M | S | C / W (hors v1) | Total |
+|---|---|---|---|---|
+| Landing | 16 | 2 | 2 | 20 |
+| Back office | 55 | 5 | 5 | 65 |
+| API | 20 | 1 | 1 | 22 |

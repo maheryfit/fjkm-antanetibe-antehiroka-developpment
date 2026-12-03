@@ -1,0 +1,1 @@
+{"name":"fjkm-antanetibe-backoffice","private":true,"version":"0.1.0","type":"module","scripts":{"dev":"vite","build":"vite build","preview":"vite preview"},"devDependencies":{"vite":"^8.0.0"},"dependencies":{"chart.js":"^4.6.2","chartjs-chart-matrix":"^3.1.0"}}

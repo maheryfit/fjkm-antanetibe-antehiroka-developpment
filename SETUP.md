@@ -1,0 +1,318 @@
+# SETUP — installation, configuration, déploiement
+
+Documents liés : [README.md](./README.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md) · [DEBUGGING.md](./DEBUGGING.md)
+
+---
+
+## 1. Prérequis
+
+| Outil | Version | Vérification |
+|---|---|---|
+| Node.js | **26.x LTS** (`.nvmrc`) | `node -v` |
+| npm | fourni avec Node (≥ 11) | `npm -v` |
+| Docker + Compose | récent | `docker compose version` |
+| MySQL | **9.7 LTS** (via Docker en local) | — |
+| Git | ≥ 2.40 | — |
+
+Repli si un outil n'est pas encore compatible avec **TypeScript 7** : fixer `typescript@6.0.x` dans le `package.json` racine (un seul endroit, les workspaces héritent) et le noter dans `DEBUGGING.md`. Ne jamais mélanger deux versions de TypeScript dans le monorepo.
+
+## 2. Règle de configuration
+
+> **Aucune valeur statique dans le code.** Toute URL, tout port, secret, durée, seuil, taille, nom de cookie, nom d'hôte, identifiant de service ou drapeau de fonctionnalité vient :
+> 1. d'une **variable d'environnement** (`.env`), validée au démarrage ; ou
+> 2. d'un **fichier de configuration versionné** (`config/defaults.ts`) pour les valeurs *métier non sensibles* (seuils de monitoring par défaut, tailles de page, noms de modules), lui-même surchargeable par variable.
+
+| Application | Point d'entrée unique | Mécanisme |
+|---|---|---|
+| API | `apps/api/src/config/index.ts` | `node --env-file=.env` (natif Node 26) + Zod ; **aucune dépendance `dotenv`** |
+| Landing | `apps/web/src/config/env.ts` | Next.js charge `.env.local` ; Zod sépare variables **serveur** et `NEXT_PUBLIC_*` |
+| Back office | `apps/admin/src/config/env.ts` | Vite expose uniquement `VITE_*` ; Zod au démarrage de l'application |
+
+**Garde-fous automatiques (ESLint, bloquants en CI)**
+- `no-restricted-properties` : interdit `process.env` / `import.meta.env` en dehors de `config/`.
+- `no-restricted-syntax` : interdit les littéraux `^https?://`, `localhost`, adresses IP, ports numériques, et les noms de cookies hors `config/` et des tests.
+- Les secrets : `gitleaks` en pré-commit et en CI.
+- Test d'amorçage : l'API **refuse de démarrer** si une variable requise manque, est invalide, ou vaut encore `CHANGE_ME` hors `APP_ENV=local`.
+
+**Textes d'interface** : fichiers de locale (`locales/mg.ts`), jamais dans les composants.
+
+### Où mettre quoi ?
+| Type de valeur | Emplacement |
+|---|---|
+| Secret, mot de passe, clé d'API | `.env` (jamais versionné) |
+| URL/hôte/port/domaine | `.env` |
+| Durée, limite, taille, seuil **d'exploitation** | `.env` (avec défaut dans `config/defaults.ts`) |
+| Seuil **réglable par l'équipe** (lenteur, disponibilité min, jours SSL) | Table `settings` (modifiable dans l'interface) ; défaut dans `config/defaults.ts` |
+| Liste fermée métier (modules, actions) | `packages/contracts` |
+| Texte affiché | `locales/*.ts` |
+
+---
+
+## 3. Installation (développement)
+
+```bash
+git clone <url-du-dépôt> fjkm-antanetibe && cd fjkm-antanetibe
+nvm install && nvm use                  # Node 26 depuis .nvmrc
+npm install                             # installe tous les workspaces
+
+# 1) Fichiers d'environnement
+cp apps/api/.env.example    apps/api/.env
+cp apps/web/.env.example    apps/web/.env.local
+cp apps/admin/.env.example  apps/admin/.env
+cp infra/.env.example       infra/.env
+# Générer les secrets (voir §4.1) et les coller dans apps/api/.env
+
+# 2) Base de données + courrier de test
+docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up -d
+npm run db:migrate -w apps/api
+SEED_CONTENT=true npm run db:seed -w apps/api
+
+# 3) Premier administrateur (mot de passe saisi au terminal, jamais stocké en clair)
+npm run user:create-admin -w apps/api -- --email you@example.org --name "Votre Nom"
+
+# 4) Lancer
+npm run dev                             # api + web + admin
+```
+
+Vérifications : `curl <API_PUBLIC_URL>/api/v1/health/ready` → `{"status":"ok"}` · ouvrir la landing · se connecter au back office · un courriel de test apparaît dans MailPit (`http://localhost:8025` en local).
+
+### 3.1 Docker Compose de développement (`infra/docker-compose.dev.yml`)
+
+```yaml
+services:
+  mysql:
+    image: mysql:${MYSQL_IMAGE_TAG}          # ex. 9.7 (LTS) ; repli : 8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
+    ports: ["${DB_PORT}:3306"]
+    volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      retries: 20
+  mailpit:                                   # boîte mail de test (SMTP + interface web)
+    image: axllent/mailpit
+    ports: ["${MAILPIT_SMTP_PORT}:1025", "${MAILPIT_UI_PORT}:8025"]
+volumes: { mysql_data: {} }
+```
+
+### 3.2 Cookies et HTTPS en local
+Le développement tourne en HTTP. Réglages dans `apps/api/.env` : `COOKIE_SECURE=false`, `COOKIE_ACCESS_NAME=fjkm_at`, `COOKIE_REFRESH_NAME=fjkm_rt`. Le back office appelle `/api/v1` en **même origine** grâce au proxy Vite (`DEV_API_PROXY_TARGET`), donc `SameSite=Strict` fonctionne. Pour tester les préfixes `__Host-` / `__Secure-` : un certificat local (`mkcert`) et `COOKIE_SECURE=true`.
+
+---
+
+## 4. Variables d'environnement
+
+Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vérifie que les deux listes sont identiques). `*` = obligatoire. Les valeurs de la colonne « Exemple » sont des valeurs de **développement**.
+
+### 4.1 `apps/api/.env`
+
+| Variable | Exemple | Description |
+|---|---|---|
+| `APP_ENV` * | `local` | `local` · `test` · `staging` · `production` |
+| `NODE_ENV` * | `development` | `development` · `production` · `test` |
+| `API_HOST` | `0.0.0.0` | Interface d'écoute |
+| `API_PORT` * | `4000` | Port HTTP |
+| `API_BASE_PATH` * | `/api/v1` | Préfixe de version |
+| `API_PUBLIC_URL` * | `http://localhost:4000` | URL publique (liens d'e-mail, OpenAPI) |
+| `TRUST_PROXY` | `0` | Nombre de proxies de confiance (`1` derrière Nginx/Caddy) |
+| `LOG_LEVEL` | `info` | `trace` … `fatal` |
+| `LOG_PRETTY` | `false` | `true` : sortie lisible (`pino-pretty`) en local ; **toujours `false` en production** |
+| `DB_LOG_QUERIES` | `false` | `true` : journalise le SQL Drizzle (local uniquement ; refusé en production) |
+| `API_DEBUG_PORT` | `9229` | Port de l'inspecteur Node (`npm run dev:debug`) ; local uniquement |
+| `TZ` | `UTC` | Fuseau du processus (laisser UTC) |
+| `DISPLAY_TIMEZONE` | `Indian/Antananarivo` | Fuseau d'affichage (exports, e-mails) |
+| `ADMIN_PUBLIC_URL` * | `http://localhost:5173` | Origine du back office (CSRF `Origin`, liens d'e-mail) |
+| `WEB_PUBLIC_URL` * | `http://localhost:3000` | Origine de la landing |
+| `ALLOWED_ORIGINS` * | `http://localhost:5173` | Origines autorisées pour les écritures (liste séparée par virgules) |
+| `CORS_ORIGINS` | `http://localhost:5173` | Liste blanche CORS (développement ; vide en production) |
+| `BODY_LIMIT_BYTES` | `1048576` | Taille max d'un corps JSON |
+| `REQUEST_TIMEOUT_MS` | `30000` | Délai max d'une requête |
+| `DB_HOST` * · `DB_PORT` * | `localhost` · `3306` | Connexion MySQL |
+| `DB_NAME` * · `DB_USER` * · `DB_PASSWORD` * | | Compte **applicatif** (sans droit DDL) |
+| `DB_MIGRATION_USER` · `DB_MIGRATION_PASSWORD` | | Compte de migration (CLI uniquement) |
+| `DB_POOL_MAX` | `10` | Taille du pool |
+| `DB_CONNECT_TIMEOUT_MS` | `10000` | |
+| `DB_SSL` | `false` | `true` si la base est distante |
+| `JWT_SECRETS` * | *(≥ 32 octets, séparés par virgules)* | Le premier signe ; tous vérifient. `openssl rand -base64 48` |
+| `JWT_ISSUER` * · `JWT_AUDIENCE` * | `fjkm-api` · `fjkm-admin` | Revendications `iss` / `aud` |
+| `ACCESS_TOKEN_TTL_SECONDS` | `600` | Durée du JWT d'accès |
+| `SESSION_IDLE_MINUTES` · `SESSION_ABSOLUTE_HOURS` | `120` · `12` | Session sans « Tsarovy ahy » |
+| `REMEMBER_DAYS` · `SESSION_IDLE_DAYS_REMEMBER` | `30` · `14` | Avec « Tsarovy ahy » |
+| `REFRESH_REUSE_GRACE_SECONDS` | `10` | Fenêtre de tolérance de rejeu |
+| `COOKIE_SECURE` * | `false` | **`true` obligatoire en production** |
+| `COOKIE_ACCESS_NAME` · `COOKIE_REFRESH_NAME` | `fjkm_at` · `fjkm_rt` | En production : `__Host-fjkm_at` · `__Secure-fjkm_rt` |
+| `COOKIE_REFRESH_PATH` | `/api/v1/auth` | |
+| `COOKIE_SAMESITE` | `strict` | |
+| `CSRF_SECRET` * | *(≥ 32 octets)* | Signature des jetons CSRF |
+| `ARGON2_MEMORY_KIB` · `ARGON2_TIME_COST` · `ARGON2_PARALLELISM` | `19456` · `2` · `1` | À relever selon la machine |
+| `PASSWORD_MIN_LENGTH` · `PASSWORD_BREACH_CHECK` | `12` · `false` | |
+| `LOGIN_MAX_ATTEMPTS` · `LOGIN_LOCK_BASE_SECONDS` · `LOGIN_LOCK_MAX_SECONDS` · `LOGIN_ATTEMPT_RESET_MINUTES` | `5` · `30` · `900` · `30` | Verrouillage progressif |
+| `RESET_TOKEN_TTL_MINUTES` · `INVITE_TOKEN_TTL_HOURS` | `30` · `72` | |
+| `RATE_LIMIT_AUTH_MAX` · `RATE_LIMIT_AUTH_WINDOW_SECONDS` | `10` · `900` | idem pour `_PRIVATE_`, `_PUBLIC_`, `_UPLOAD_`, `_ACTIONS_` |
+| `SMTP_HOST` * · `SMTP_PORT` * · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASSWORD` | `localhost` · `1025` | Courrier transactionnel (MailPit en local) |
+| `MAIL_FROM` * | `FJKM Antanetibe <no-reply@example.org>` | Expéditeur |
+| `STORAGE_DRIVER` * | `local` | `local` · `s3` |
+| `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias (hors racine web) |
+| `STORAGE_PUBLIC_BASE_URL` * | `http://localhost:4000/media` | URL publique des médias |
+| `STORAGE_S3_ENDPOINT` · `_BUCKET` · `_ACCESS_KEY` · `_SECRET_KEY` · `_REGION` | | Si `s3` |
+| `UPLOAD_MAX_BYTES` · `UPLOAD_ALLOWED_MIME` | `8388608` · `image/jpeg,image/png,image/webp` | |
+| `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage |
+| `GA4_PROPERTY_ID` | `123456789` | Vide ⇒ tableau de bord en états vides |
+| `GA4_SERVICE_ACCOUNT_JSON_B64` | | Clé du compte de service (base64) |
+| `ANALYTICS_SYNC_CRON` | `15 2 * * *` | Synchronisation nocturne (UTC) |
+| `ANALYTICS_BUTTON_EVENT_NAME` · `ANALYTICS_BUTTON_PARAM` | `button_click` · `button_name` | Doit correspondre à la landing |
+| `MONITOR_ENABLED` | `true` | |
+| `MONITOR_INTERVAL_SECONDS` · `MONITOR_TIMEOUT_MS` | `300` · `10000` | |
+| `MONITOR_TARGET_WEB_URL` · `MONITOR_TARGET_API_URL` · `MONITOR_TARGET_CDN_URL` · `MONITOR_TARGET_DNS_HOST` | | Cibles seedées dans `monitor_checks` |
+| `MONITOR_DEFAULT_SLOW_MS` · `MONITOR_DEFAULT_UPTIME_MIN` · `MONITOR_DEFAULT_SSL_DAYS` | `1000` · `99.5` · `14` | Valeurs initiales de `settings` |
+| `MONITOR_RETENTION_DAYS` | `400` | |
+| `LOG_RETENTION_DAYS_CONNECTION` · `LOG_RETENTION_DAYS_ERRORS` · `AUDIT_RETENTION_DAYS` · `SESSION_PURGE_DAYS` · `TOKEN_PURGE_DAYS` · `SOFT_DELETE_PURGE_DAYS` | `90` · `180` · `730` · `30` · `7` · `30` | [DATABASE.md](./DATABASE.md#6-rétention-tâche-purge) |
+| `EXPORT_MAX_ROWS` | `50000` | |
+| `REVALIDATE_URL` * · `REVALIDATE_SECRET` * | `http://localhost:3000/api/revalidate` | Webhook vers la landing |
+| `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
+| `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0.1` | |
+| `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
+| `API_DOCS_ENABLED` | `true` | `false` en production |
+| `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_DEMO` interdit en production |
+
+### 4.2 `apps/web/.env.local`
+
+| Variable | Portée | Exemple | Description |
+|---|---|---|---|
+| `API_INTERNAL_URL` * | serveur | `http://localhost:4000/api/v1` | Appels serveur → API |
+| `REVALIDATE_SECRET` * | serveur | | Même valeur que côté API |
+| `ISR_REVALIDATE_SECONDS` | serveur | `300` | Rafraîchissement de repli |
+| `NEXT_PUBLIC_SITE_URL` * | public | `http://localhost:3000` | URL canonique (sitemap, Open Graph) |
+| `NEXT_PUBLIC_API_MEDIA_HOST` | public | `localhost:4000` | Hôte autorisé pour `next/image` |
+| `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | public | | Vide ⇒ aucun script GA |
+| `NEXT_PUBLIC_CONSENT_REQUIRED` | public | `true` | Bandeau de consentement |
+| `NEXT_PUBLIC_MAPS_EMBED_API_KEY` | public | | Clé Maps Embed, **restreinte par référent** |
+| `NEXT_PUBLIC_SENTRY_DSN` · `SENTRY_DSN` | public / serveur | | |
+| `NEXT_PUBLIC_APP_ENV` · `NEXT_PUBLIC_RELEASE` | public | `local` · `dev` | |
+| `SENTRY_ORG` · `SENTRY_PROJECT` · `SENTRY_AUTH_TOKEN` | **CI uniquement** | | Envoi des sourcemaps |
+| `WEB_PORT` | serveur | `3000` | |
+
+### 4.3 `apps/admin/.env`
+
+| Variable | Exemple | Description |
+|---|---|---|
+| `VITE_API_BASE_PATH` * | `/api/v1` | Chemin relatif (même origine) |
+| `VITE_APP_ENV` · `VITE_RELEASE` | `local` · `dev` | |
+| `VITE_AUTH_CHANNEL_NAME` | `fjkm-auth` | Nom du `BroadcastChannel` |
+| `VITE_AUTH_HEARTBEAT_SECONDS` | `60` | Pulsation anti-session-fantôme |
+| `VITE_QUERY_STALE_SECONDS` | `30` | `staleTime` TanStack Query |
+| `VITE_MAPS_JS_API_KEY` | | Clé Maps JavaScript, restreinte par référent |
+| `VITE_SENTRY_DSN` · `VITE_SENTRY_TRACES_SAMPLE_RATE` | | |
+| `ADMIN_PORT` · `DEV_API_PROXY_TARGET` | `5173` · `http://localhost:4000` | Lus par `vite.config.ts` (développement) |
+
+> `VITE_*` et `NEXT_PUBLIC_*` sont **publics** (visibles dans le navigateur) : jamais de secret.
+
+### 4.4 `infra/.env`
+`MYSQL_IMAGE_TAG`, `DB_ROOT_PASSWORD`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`.
+
+### 4.5 Matrice par environnement
+
+| | local | test (CI) | staging | production |
+|---|---|---|---|---|
+| `COOKIE_SECURE` | false | false | true | **true** |
+| Cookies préfixés | non | non | oui | **oui** |
+| `API_DOCS_ENABLED` | true | true | true | **false** |
+| `SEED_DEMO` | false | true | true | **false** |
+| `SENTRY_TRACES_SAMPLE_RATE` | 0 | 0 | 0.2 | 0.1 |
+| Base | Docker | Testcontainers | dédiée | dédiée + sauvegardes |
+
+---
+
+## 5. Scripts
+
+| Workspace | Commande | Rôle |
+|---|---|---|
+| racine | `npm run dev` / `build` / `lint` / `typecheck` / `test` / `check` | Voir [README.md](./README.md#scripts-racine) |
+| `apps/api` | `npm run dev` | `tsx watch` + `--env-file` |
+| | `npm run build` / `npm start` | `tsc` → `dist/` ; `node --env-file=.env dist/server.js` |
+| | `npm run db:generate` / `db:migrate` / `db:seed` / `db:check` | Drizzle Kit, migrations, seed, dérive de schéma |
+| | `npm run user:create-admin` | Crée le premier administrateur |
+| | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
+| | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
+| | `npm run db:studio` | Drizzle Studio (**local uniquement**) |
+| | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) |
+| | `npm run sessions:revoke-all` | Urgence : déconnecte tout le monde |
+| | `npm run openapi` | Génère `openapi.json` à partir de `contracts` |
+| | `npm run test:unit` · `test:integration` | Vitest |
+| `apps/web` | `npm run dev` · `build` · `start` | Next.js (Turbopack) |
+| `apps/admin` | `npm run dev` · `build` · `preview` | Vite |
+| `packages/contracts` | `npm run build` | ESM + déclarations |
+| `packages/design-tokens` | `npm run build` · `npm run tokens:contrast` | Génère CSS + miroir TS ; **échoue** si un contraste passe sous le seuil ([DESIGN.md](./DESIGN.md#23-contrastes-wcag-21-aa--à-vérifier-par-script-au-build)) |
+
+---
+
+## 6. Déploiement
+
+### 6.1 Topologie (VPS unique)
+
+```
+Internet ──► Reverse proxy (Caddy ou Nginx, TLS automatique)
+              ├─ www.<domaine>    → web   (Next.js, port interne WEB_PORT)
+              ├─ admin.<domaine>  → fichiers statiques du back office
+              │                    └─ /api/v1/*  → api (API_PORT)        ← même origine que l'admin
+              └─ api.<domaine>/api/v1/public/* (optionnel, lecture publique)
+api ──► mysql (réseau Docker interne)      Prometheus ──► api:METRICS_PORT (réseau interne uniquement)
+```
+Les noms d'hôte, ports et en-têtes de sécurité des gabarits `infra/nginx/*.template` sont injectés par `envsubst` à partir de `infra/.env.production` — rien en dur.
+
+### 6.2 Étapes
+1. Serveur : Docker, pare-feu (80/443 seulement), utilisateur non root, mises à jour automatiques de sécurité.
+2. DNS : `www`, `admin` (et `api` si utilisé) vers le serveur.
+3. Créer `infra/.env.production` et `apps/*/.env.production` (secrets générés, jamais dans Git ; coffre de secrets ou fichiers `chmod 600`).
+4. Construire les images (Dockerfiles multi-étapes, utilisateur non root, `NODE_ENV=production`) : `docker compose -f infra/docker-compose.prod.yml build`.
+5. Migrer : `docker compose … run --rm api npm run db:migrate` (compte de migration).
+6. Premier administrateur : `docker compose … run --rm api npm run user:create-admin -- --email … --name …`.
+7. `SEED_CONTENT=true npm run db:seed` une fois (contenu historique) ; `SEED_DEMO` reste `false`.
+8. Démarrer : `docker compose … up -d` ; vérifier `/api/v1/health/ready`, la landing, la connexion.
+9. Brancher la supervision externe (moniteur indépendant sur `www` et `/api/v1/health/ready`) et tester l'envoi d'e-mail d'alerte.
+10. Planifier les sauvegardes (`infra/backup/backup.sh` en cron) et **tester une restauration**.
+
+### 6.3 Mise à jour (release)
+`git tag vX.Y.Z` → CI : `check` + intégration + E2E + audit + build des images → déploiement : sauvegarde de la base → `db:migrate` → remplacement des conteneurs → vérification de santé → surveillance Sentry. Retour arrière : redéployer l'image précédente (migrations rétro-compatibles) ; en cas de migration destructive, restaurer la sauvegarde.
+
+### 6.4 Intégration continue (`.github/workflows/ci.yml`, résumé)
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<sha-épinglé>
+      - uses: actions/setup-node@<sha-épinglé>
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run lint && npm run typecheck && npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx gitleaks detect --no-banner
+  integration:          # Testcontainers lance un MySQL jetable
+    needs: check
+    runs-on: ubuntu-latest
+    steps: [ …, { run: "npm run test:integration -w apps/api" } ]
+  e2e:
+    needs: integration
+    runs-on: ubuntu-latest
+    steps: [ …, { run: "npx playwright install --with-deps chromium firefox webkit" }, { run: "npm run test:e2e" } ]
+```
+Les actions sont **épinglées par SHA** ; Renovate/Dependabot ouvrent les mises à jour. Next.js publie des versions de sécurité planifiées : les appliquer sous 48 h.
+
+---
+
+## 7. Premier jour : checklist développeur
+- [ ] `npm run check` passe sur une copie propre.
+- [ ] Les trois applications démarrent, la connexion fonctionne, un contenu se crée, se publie et apparaît sur la landing.
+- [ ] Le test « multi-onglets » ([TESTING.md](./TESTING.md)) passe en local.
+- [ ] Aucun fichier `.env` n'est suivi par Git (`git ls-files | grep -i '\.env$'` est vide).
+- [ ] Lire [AGENTS.md](./AGENTS.md) et [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md).

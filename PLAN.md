@@ -1,0 +1,238 @@
+# PLAN — Plan de réalisation
+
+Documents liés : [PRD.md](./PRD.md) · [FEATURE.md](./FEATURE.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [TESTING.md](./TESTING.md) · [SETUP.md](./SETUP.md)
+
+## Hypothèses du plan
+
+| Hypothèse | Valeur |
+|---|---|
+| Équipe | **1 à 2 développeurs** (full-stack TypeScript), 1 référent contenu côté église, 1 relecteur malgache pour l'interface |
+| Durée | **≈ 14 semaines** avec 2 développeurs ; **≈ 20 semaines** avec 1 seul (les phases P2/P3 et P5/P6 ne se chevauchent plus) |
+| Date de début | **À fixer** (le plan est exprimé en semaines relatives S1…S14) |
+| Point de départ | Deux prototypes front-end fonctionnels (landing, back office) servent de **spécification visuelle et de parcours** ; ils sont refaits sur la vraie API |
+| Marge | Chaque phase inclut ses tests ; **15 %** de marge globale est répartie dans P6 et P7 |
+| Hors plan | Rédaction de contenu supplémentaire, achat du nom de domaine, choix de l'hébergeur (voir décisions §6) |
+
+Les estimations sont des **ordres de grandeur** : elles servent à séquencer et à repérer les dépendances, pas à engager un contrat. Elles se recalent à la fin de chaque phase.
+
+---
+
+## Vue d'ensemble
+
+```
+Semaine  S1  S2  S3  S4  S5  S6  S7  S8  S9  S10 S11 S12 S13 S14
+P0 Fondations        ████ ████
+P1 Auth/RBAC/Users             ████ ████
+P2 Contenu/Médias/Audit                  ████ ████
+P3 API publique + Landing                          ████ ████
+P4 GA4 + Tableau de bord                                     ████
+P5 Logs, Monitoring, Lieux                                        ████ ████
+P6 Durcissement, E2E, a11y, sécurité                                       ████ ████
+P7 Déploiement, UAT, lancement                                                       ████
+Jalons               J1        J2        J3        J4         J5      J6        J7
+```
+
+| Jalon | Fin de | Contenu démontrable |
+|---|---|---|
+| **J1** | P0 (S2) | `npm run dev` lance tout ; CI verte ; base migrée et seedée ; `/health/ready` OK ; jetons de design publiés |
+| **J2** | P1 (S4) | Connexion complète ; déconnexion multi-onglets ; gestion des utilisateurs et rôles ; tests de sécurité S1–S4 verts |
+| **J3** | P2 (S6) | CRUD des 6 ressources + photos + audit dans le back office réel ; conflits et annulation |
+| **J4** | P3 (S8) | **La landing affiche le contenu réel** de la base ; publier → visible < 60 s ; SEO |
+| **J5** | P4 (S9) | Tableau de bord alimenté par GA4 (données réelles ou bac à sable) |
+| **J6** | P5 (S11) | Logs, supervision avec alertes, lieux ; **fonctionnalités complètes (feature-complete)** |
+| **J7** | P7 (S14) | Mise en production, formation réalisée, sauvegarde/restauration démontrée |
+
+---
+
+## Phases et lots de travail
+
+Chaque lot cite les identifiants de [FEATURE.md](./FEATURE.md). **Sortie** = ce qui doit exister pour fermer la phase.
+
+### P0 — Fondations (S1–S2)
+**Objectif** : tout le monde peut cloner, lancer, tester et déployer un « squelette » vide mais complet.
+
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P0.1 | Monorepo npm workspaces (`apps/api`, `apps/web`, `apps/admin`, `packages/contracts`, `packages/config`, `packages/design-tokens`, `packages/ui`, `infra/`) ; TypeScript, ESLint, Prettier, Stylelint, EditorConfig, hooks de commit | API-19 |
+| P0.2 | **Vérification des chaînes d'outils** : TypeScript 7.0.x avec Vite 8, Next 16, Drizzle Kit, Vitest, tsx, ESLint ; **repli TypeScript 6.0.x** décidé ici si un outil échoue | Risque R1 |
+| P0.3 | Configuration : `.env.example` complets, validation Zod au démarrage, `config/defaults.ts`, règles ESLint (`process.env`, littéraux) | API-02 |
+| P0.4 | Docker Compose de développement : MySQL **9.7** (repli 8.4 si l'étiquette d'image manque), MailPit | Risque R2 |
+| P0.5 | Drizzle : schéma complet de [DATABASE.md](./DATABASE.md), première migration, `drizzle-kit check`, seed référentiel (rôles, permissions, paramètres) | API-03 |
+| P0.6 | Socle API : app Express 5, enveloppe, erreurs RFC 9457, `X-Request-Id`, pino + redaction, `/health/*`, arrêt propre | API-01, API-14 |
+| P0.7 | Squelettes `web` (Next 16) et `admin` (Vite + React Router) ; proxy de dev même origine | — |
+| P0.8 | **Jetons de design** (§9 de [DESIGN.md](./DESIGN.md)) + premiers composants (Button, Field, Card) | BO-82, BO-83 |
+| P0.9 | CI : lint → types → tests → build ; gitleaks ; `npm audit` | API-19 |
+| P0.10 | Test d'intégration de bout en bout minimal (Testcontainers MySQL + Supertest sur `/health/ready`) | [TESTING.md](./TESTING.md) §5 |
+**Sortie** : J1.
+
+### P1 — Authentification, droits, utilisateurs (S3–S4)
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P1.1 | Hachage Argon2id, jetons, cookies (`__Host-fjkm_at`, `__Secure-fjkm_rt`), sessions, rotation + détection de rejeu (grâce 10 s) | API-04 |
+| P1.2 | Verrouillage progressif, journal de connexion, CSRF (HMAC + Origin) | API-04, BO-01 |
+| P1.3 | RBAC : catalogue de permissions, middleware `authorize`, **test de couverture des routes** | API-05 |
+| P1.4 | Limitation de débit | API-06 |
+| P1.5 | Utilisateurs, rôles, matrice de droits, dernier administrateur, invitation, mot de passe oublié (SMTP) | BO-30 à BO-36, BO-06 |
+| P1.6 | Back office : page de connexion, client HTTP (refresh unique via Web Locks), garde de routes, déconnexion **multi-onglets**, menu filtré | BO-01 à BO-05 |
+| P1.7 | Tests : unitaires auth, intégration §5.1/5.2/5.4, sécurité S1–S4, E2E E1–E4, E8–E10 | [TESTING.md](./TESTING.md) |
+**Sortie** : J2. **Porte de décision G2** (§6) : revue de sécurité interne de l'authentification **avant** de bâtir dessus.
+
+### P2 — Contenu, médias, audit (S5–S6)
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P2.1 | Modèle générique de ressource (service + dépôt + schéma) ; pagination, tri autorisé, recherche sans accents, `ETag`/`If-Match`, soft delete, statuts | API-07 |
+| P2.2 | Les 6 ressources : olona, mpitandrina, fiainana, fiangonana, sampana, jobily (+ invariants : un seul « ankehitriny », n unique) | BO-10 à BO-15 |
+| P2.3 | Médias : envoi, `file-type`, `sharp`, variantes, EXIF, ordre, suppression, nettoyage | BO-16, API-08 |
+| P2.4 | Audit des écritures | BO-54 |
+| P2.5 | OpenAPI généré depuis `contracts` ; client typé pour `admin` | API-16 |
+| P2.6 | Back office : composants *ResponsiveTable*, *Sheet*, *Toast/Undo*, formulaires, conflits, corbeille | BO-17 à BO-20 |
+| P2.7 | Seed du contenu historique (26/10/27/22/12/7) | API-03 |
+| P2.8 | Tests : §5.3, §6.1–6.3, E5–E7 | — |
+**Sortie** : J3.
+
+### P3 — API publique et landing (S7–S8)
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P3.1 | `/public/*` (DTO sans champs internes, cache + `ETag`, sitemap) | API-09 |
+| P3.2 | Webhook de revalidation + balises ISR ; test « publier → visible < 60 s » | API-10, LP-13 |
+| P3.3 | Landing : accueil, frises, détails, olona, mpitandrina, sampana, jobily, lieu | LP-01 à LP-10 |
+| P3.4 | Redirections des anciens liens, SEO, pages d'erreur | LP-11, LP-12, LP-17 |
+| P3.5 | Animations GSAP/Three portées, **avec** mouvement réduit | LP-01 |
+| P3.6 | Tests : §5.5, E15, Lighthouse CI (première mesure) | — |
+**Sortie** : J4. **Porte G3** : le référent contenu valide que le site reflète fidèlement l'histoire (relecture du texte).
+
+### P4 — GA4 et tableau de bord (S9)
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P4.1 | Compte de service GA4, propriété de données, **événement « clic bouton »** défini avec la landing | LP-14 |
+| P4.2 | Synchronisation nocturne + manuelle → `analytics_metrics` ; idempotence ; fraîcheur | BO-45, API-11 |
+| P4.3 | Endpoints d'agrégats ; tableau de bord Chart.js (scorecards, pays, heatmap, histogramme + filtre d'années) | BO-40 à BO-47 |
+| P4.4 | Consentement + chargement conditionnel de GA | LP-14 |
+| P4.5 | Tests : §5.6 (analytics), E11 | — |
+**Sortie** : J5. *Dépendance externe* : accès à la propriété GA4 (voir risque R4).
+
+### P5 — Logs, supervision, lieux (S10–S11)
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P5.1 | Journaux de connexion et d'erreurs (empreinte), export CSV, rétention (tâche `purge`) | BO-50 à BO-53, API-12 |
+| P5.2 | Supervision : vérifications, bande 30 j, latence, SSL, incidents, seuils, alertes e-mail dédupliquées | BO-60 à BO-68, API-13 |
+| P5.3 | Lieux : CRUD, lieu principal unique, carte de contrôle, liens/iframe/JSON | BO-70 à BO-75 |
+| P5.4 | Sentry (api, web, admin), métriques Prometheus, `web-vitals` | API-14, BO-84, LP-18 |
+| P5.5 | Planificateur : `job_runs`, verrous, purge médias | API-15 |
+| P5.6 | Tests : §5.6, E12–E14 | — |
+**Sortie** : J6 (**feature-complete**).
+
+### P6 — Durcissement (S12–S13)
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P6.1 | **Accessibilité** : audit axe, parcours clavier, passage avec lecteur d'écran, correction | LP-15, BO-81 |
+| P6.2 | **Sécurité** : en-têtes/CSP, test d'intrusion interne guidé par la check-list de [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md), rotation de secrets répétée à blanc, alertes | API-17, API-21 |
+| P6.3 | **Performance** : budgets, Lighthouse CI, index MySQL (`EXPLAIN` sur gros volumes), cache | LP-16 |
+| P6.4 | **E2E complets** 3 navigateurs + mobile ; stabilisation des tests instables | E1–E16 |
+| P6.5 | **Validation CVD** de la palette de données ; variante texturée | DESIGN §2.9 |
+| P6.6 | Historique d'un élément, visualisation de l'audit | BO-21, BO-55 |
+| P6.7 | Charge : scénario de lecture publique (k6/autocannon) et de connexions simultanées | PRD §7 |
+**Sortie** : aucun défaut bloquant ouvert ; couverture ≥ seuils ; audit npm sans vulnérabilité haute/critique.
+
+### P7 — Déploiement, recette, lancement (S14)
+| Lot | Contenu | Réf. |
+|---|---|---|
+| P7.1 | Environnements `staging` puis `production` ; reverse proxy HTTPS ; variables par environnement ; secrets hors dépôt | API-20 |
+| P7.2 | Sauvegardes chiffrées + **test de restauration** consigné | API-18 |
+| P7.3 | Recette (UAT) avec l'équipe de l'église : scénarios par rôle | PRD §12 |
+| P7.4 | Formation (2 sessions) + guide d'utilisation court en malgache | — |
+| P7.5 | Migration des contenus, bascule DNS, vérification post-déploiement | — |
+| P7.6 | Surveillance renforcée pendant 2 semaines (« hypercare ») | — |
+**Sortie** : J7.
+
+---
+
+## Chemin critique et parallélisation
+
+```
+P0 → P1 → P2 → P3 → (P4 ‖ P5) → P6 → P7
+```
+- **Séquentiel obligatoire** : P0 → P1 → P2 (les droits et le modèle générique précèdent tout).
+- **Parallélisable à 2 développeurs** : dès P2, un développeur sur l'API de contenu, l'autre sur l'UI du back office ; en P3, API publique ‖ landing ; P4 ‖ P5.
+- **Longue traîne externe** : accès GA4, SMTP, nom de domaine, coordonnées GPS (à lancer **dès P0**).
+
+---
+
+## Définition de terminé
+
+Une fonctionnalité est « terminée » quand **toutes** ces cases sont vraies :
+
+- [ ] Critères d'acceptation du PRD vérifiés par des **tests automatisés** ([TESTING.md](./TESTING.md))
+- [ ] Types et schémas dans `packages/contracts` ; OpenAPI à jour
+- [ ] Droits `module:action` posés **et testés** (200 / 403)
+- [ ] Aucune valeur en dur : tout par `.env` ou `config/` (lint vert)
+- [ ] Aucune valeur visuelle en dur : jetons uniquement (stylelint vert)
+- [ ] Accessibilité : axe sans violation grave, clavier vérifié, états `loading`/`empty`/`error` présents
+- [ ] Textes dans les fichiers de langue (malgache relu)
+- [ ] Journalisation, audit et erreurs conformes (pas de secret dans les logs)
+- [ ] Documentation mise à jour (au moins [FEATURE.md](./FEATURE.md) et le document concerné)
+- [ ] Revue de code approuvée ; CI verte ; couverture non dégradée
+- [ ] Démontrée sur `staging`
+
+## Définition de « prêt à démarrer »
+Une tâche est prête quand elle référence un identifiant de [FEATURE.md](./FEATURE.md), a des critères d'acceptation, et que ses dépendances sont terminées.
+
+---
+
+## Registre des risques
+
+| # | Risque | Probabilité | Impact | Mitigation | Responsable |
+|---|---|---|---|---|---|
+| R1 | Outils incompatibles avec **TypeScript 7** (ESLint, Drizzle Kit, Vitest, Next, Vite) | Moyenne | Moyen | Vérification en P0.2 ; **repli 6.0.x** (une ligne dans le `package.json` racine) | Dev lead |
+| R2 | Étiquette Docker `mysql:9.7` indisponible ou fonctionnalité instable | Moyenne | Moyen | Vérifier en P0.4 ; repli **8.4 LTS** ; tests d'intégrité identiques | Dev lead |
+| R3 | Faille d'authentification (cœur du modèle de sécurité) | Faible | **Élevé** | Tests S1–S4 dès P1 ; revue à G2 ; check-list avant production | Dev lead |
+| R4 | Accès GA4 tardif ou chiffres non conformes (< 2 % d'écart) | Moyenne | Moyen | Demander l'accès en P0 ; mode « bac à sable » ; indicateur de fraîcheur ; export de contrôle | Référent église |
+| R5 | Texte historique incomplet ou à valider | Élevée | Moyen | Relecture à G3 ; le contenu est **publiable par lots** | Référent contenu |
+| R6 | Coordonnées GPS réelles non confirmées | Élevée | Faible | Avertissement visible tant que non confirmées ; saisie par un admin | Référent église |
+| R7 | SMTP non fourni (invitations, alertes inopérantes) | Moyenne | Moyen | Choisir un fournisseur en P0 ; MailPit en dev ; création manuelle d'un admin en secours | Dev lead |
+| R8 | Hébergement non décidé / ressources insuffisantes | Moyenne | Élevé | Décision G1 avant P1 ; topologie minimale documentée dans [SETUP.md](./SETUP.md) | Sponsor |
+| R9 | Accessibilité découverte tard | Moyenne | Moyen | Contrôles axe dès P1 en CI ; audit complet en P6 | Dev lead |
+| R10 | Animations lourdes (Three) dégradent mobile | Moyenne | Moyen | Budget de performance dès P3 ; version simplifiée sur appareils modestes | Dev front |
+| R11 | Dérive du périmètre (2FA, multilingue, recherche…) | Moyenne | Moyen | Liste « hors v1 » dans [FEATURE.md](./FEATURE.md) ; tout ajout passe par un arbitrage | Sponsor |
+| R12 | Un seul développeur disponible | Moyenne | Moyen | Durée portée à ≈ 20 semaines ; priorité aux **M** ; reporter les **S** | Sponsor |
+| R13 | Perte de l'unique administrateur | Faible | Élevé | Protection du dernier admin ; commande `admin:create` documentée ([DEBUGGING.md](./DEBUGGING.md) §6.2) | Dev lead |
+| R14 | Dépendance npm compromise | Faible | Élevé | `npm ci`, lockfile, audit en CI, mises à jour revues, pas de scripts d'installation inconnus | Dev lead |
+
+---
+
+## Portes de décision
+
+| Porte | Quand | Décision attendue | Qui |
+|---|---|---|---|
+| **G0** | Avant S1 | Valider le périmètre v1 (liste **M**), l'équipe et la date de début | Sponsor |
+| **G1** | Fin S1 | Hébergement, nom de domaine, fournisseur SMTP, hébergement de Sentry (cloud ou auto-hébergé) | Sponsor + Dev lead |
+| **G2** | Fin P1 | Revue de sécurité de l'authentification ; feu vert pour bâtir le contenu | Dev lead + relecteur |
+| **G3** | Fin P3 | Contenu et rendu de la landing validés par l'église | Référent contenu |
+| **G4** | Fin P5 | *Feature-complete* ; liste finale des correctifs ; **gel du périmètre** | Sponsor |
+| **G5** | Fin P6 | Prêt pour la production (check-list sécurité + a11y + perf + restauration) | Dev lead + Sponsor |
+| **G6** | Fin P7 | Mise en ligne | Sponsor |
+
+Questions ouvertes du [PRD.md](./PRD.md#11-questions-ouvertes-décisions-à-prendre) à fermer **avant** la porte indiquée : coordonnées GPS (G3), domaine et hébergement (G1), SMTP (G1), Sentry (G1), langues (G0), périmètre post-v1 (G0), modération (G0 — exclue par défaut), 2FA (G0 — exclue par défaut).
+
+---
+
+## Cadence de travail
+
+- **Itérations d'une semaine** ; démonstration en fin de chaque phase ; rétrospective courte.
+- **Branches courtes** (`feat/<id>-…`) ; une PR = une fonctionnalité ou un lot ; **Conventional Commits** ; fusion seulement si la CI est verte.
+- **Revue de code obligatoire** ; PR de sécurité (auth, droits, CSRF, upload) revues par deux personnes ou par un second passage dédié.
+- **Tableau de suivi** : colonnes À faire / En cours / En revue / Terminé ; chaque carte porte son identifiant `LP-/BO-/API-`.
+- **Rapport hebdomadaire** : avancement par phase, risques mis à jour, décisions attendues.
+
+## Indicateurs de pilotage
+
+| Indicateur | Cible |
+|---|---|
+| Fonctionnalités **M** terminées / prévues | 100 % à G5 |
+| Couverture de tests | ≥ seuils de [TESTING.md](./TESTING.md#1-stratégie) |
+| Défauts bloquants ouverts | 0 à G5 |
+| Temps de CI (hors E2E) | ≤ 10 min |
+| Écart de planning par phase | ≤ ± 20 % ; au-delà, replanification à la porte suivante |
+
+## Après la v1 (non planifié)
+Authentification à deux facteurs · multilingue (fr/en) · recherche publique · import/export CSV · page de statut publique · thème sombre · API v2. Candidats classés dans [FEATURE.md](./FEATURE.md) (priorités **C** et **W**).

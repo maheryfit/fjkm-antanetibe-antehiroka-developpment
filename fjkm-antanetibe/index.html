@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="mg">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FJKM Antanetibe Fitiavana · Jobily faha 150 taona (1873–2023)</title>
+    <meta name="description" content="Ny tantaran’ny FJKM Antanetibe Fitiavana, Antehiroka, nandritra ny 150 taona (1873–2023)." />
+    <meta name="theme-color" content="#6B4A2F" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%236B4A2F' d='M4 30V14a12 12 0 0 1 24 0v16z'/%3E%3Cpath fill='%23FAF7F0' d='M11 30V16a5 5 0 0 1 10 0v14z'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Open+Sans:wght@400;600&display=swap"
+    />
+    <script>document.documentElement.classList.add("js");</script>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#tantara">Hanao tsipika any amin’ny votoatiny</a>
+
+    <header class="nav" id="nav">
+      <a class="nav__brand" href="#top">FJKM Antanetibe Fitiavana</a>
+      <button class="nav__burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Menio">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav__menu" id="menu" aria-label="Fitetezana">
+        <a href="#tanana">Antanetibe</a>
+        <a href="#frise">Tantara</a>
+        <a href="#tantara">Fiainana</a>
+        <a href="#olona" data-route="olona">Olona</a>
+        <a href="#mpitandrina">Mpitandrina</a>
+        <a href="#sampana">Sampana</a>
+        <a href="#jobily-tantara" data-route="jobily-tantara">Jobily</a>
+        <a href="#carte">Toerana</a>
+      </nav>
+    </header>
+
+    <div id="home">
+    <main id="top">
+      <!-- 1. HERO -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__scene" id="hero-scene" data-scene="hero">
+          <canvas aria-hidden="true"></canvas>
+          <div class="fallback" aria-hidden="true">
+            <svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMax meet">
+              <path fill="#6B4A2F" d="M0,300 V150 A60 60 0 0 1 120,150 V300Z" />
+              <path fill="#2F6B5E" d="M128,300 V84 A36 36 0 0 1 200,84 V300Z" />
+              <path fill="#5C574B" d="M208,300 V170 A76 76 0 0 1 360,170 V300Z" />
+              <path fill="#2C2A24" d="M368,300 V110 A44 44 0 0 1 456,110 V300Z" />
+            </svg>
+          </div>
+        </div>
+        <div class="hero__content">
+          <p class="hero__place in in-1">Antehiroka, Antananarivo</p>
+          <h1 class="hero__title" id="hero-title"><span class="ln"><span>FJKM Antanetibe</span></span><span class="ln"><span>Fitiavana</span></span></h1>
+          <p class="hero__years in in-3"><span class="display">150</span><span class="hero__sub">Jobily faha 150 taona<br />1873 – 2023</span></p>
+          <blockquote class="hero__verse in in-4">
+            <p id="hero-verse"></p>
+            <footer id="hero-verse-ref"></footer>
+          </blockquote>
+          <p class="in in-5"><a class="btn" href="#tanana">Hijery ny tantara</a></p>
+        </div>
+      </section>
+
+      <!-- 2. VILLAGE -->
+      <section class="sec sec--stone" id="tanana" aria-labelledby="t-tanana">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="when">Taona 1790–1800</p>
+            <h2 class="h1" id="t-tanana">Antanetibe sy ny mponina ao aminy</h2>
+            <span class="rule"></span>
+          </header>
+          <div class="village">
+            <div class="village__text prose" id="village-text"></div>
+            <figure class="village__fig">
+              <img src="images/sketch-zozoro-full.jpg" alt="Sary hosodoko ny fiangonana zozoro tany am-boalohany, eo ambany lanitra maintso" loading="lazy" width="1239" height="879" />
+              <figcaption class="caption">Ny fiangonana zozoro voalohany (sary hosodoko ao amin’ny boky)</figcaption>
+            </figure>
+          </div>
+          <ul class="facts" id="village-facts"></ul>
+        </div>
+      </section>
+
+      <!-- 3. FRISE -->
+      <section class="sec frise" id="frise" aria-labelledby="t-frise">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="when">Taona 1865–2023</p>
+            <h2 class="h1" id="t-frise">Ny tantaran’ny fiangonana</h2>
+            <span class="rule"></span>
+          </header>
+        </div>
+        <div class="wrap frise__grid">
+          <div class="frise__scene" id="frise-scene" data-scene="timeline">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"><img src="images/tour-chantier.jpg" alt="" loading="lazy" /></div>
+            <p class="frise__label" aria-live="polite"><strong id="stage-year">1873</strong><span id="stage-label">Trano zozoro</span></p>
+          </div>
+          <ol class="frise__list" id="frise-list"></ol>
+        </div>
+      </section>
+
+      <!-- 3b. TANTARA HAFA (tsy momba ny trano) -->
+      <section class="sec hist" id="tantara" aria-labelledby="t-tantara">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="when">Talohan’ny 1790 – 2023</p>
+            <h2 class="h1" id="t-tantara">Ny fiainan’ny tanàna sy ny fiangonana</h2>
+            <p class="hist__lead">Ny zava-nisy ao Antanetibe tsy momba ny fanorenana na ny fanavaozana ny trano: ny tanàna, ny finoana, ny mpitandrina ary ny fiainam-piangonana.</p>
+            <span class="rule"></span>
+          </header>
+          <p class="hist__more"><a class="dlink" href="#olona" data-route="olona" data-route-key="olona">Jereo ireo olona voalaza ao amin’ny tantara</a></p>
+          <div class="hist__filters" id="hist-filters" role="group" aria-label="Sivana ny tantara"></div>
+          <ol class="hist__list" id="hist-list"></ol>
+        </div>
+      </section>
+
+      <!-- frises ajoutées depuis « Fitantanana » -->
+      <div id="custom-timelines"></div>
+
+      <!-- 4. CHANTIER -->
+      <section class="sec sec--stone" id="chantier" aria-labelledby="t-chantier">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="when">Taona 1957–1962</p>
+            <h2 class="h1" id="t-chantier">Ny fanorenana ny trano fiangonana</h2>
+            <span class="rule"></span>
+          </header>
+          <p class="lead" id="chantier-intro"></p>
+          <div class="figures" id="chantier-figures"></div>
+          <figure class="bell">
+            <blockquote id="chantier-bell"></blockquote>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 5. MPITANDRINA -->
+      <section class="sec" id="mpitandrina" aria-labelledby="t-mpitandrina">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="when">1873 – ankehitriny</p>
+            <h2 class="h1" id="t-mpitandrina">Ireo mpitandrina niasa teto</h2>
+            <span class="rule"></span>
+          </header>
+          <ol class="pastors" id="pastors"></ol>
+        </div>
+      </section>
+
+      <!-- 6. SAMPANA -->
+      <section class="sec sec--stone" id="sampana" aria-labelledby="t-sampana">
+        <div class="wrap">
+          <header class="sec-head">
+            <h2 class="h1" id="t-sampana">Ny sampana</h2>
+            <span class="rule"></span>
+          </header>
+          <ol class="ledger" id="sampana-grid"></ol>
+        </div>
+      </section>
+
+      <!-- 7. FIANGONANA MANODIDINA -->
+      <section class="sec" id="fiangonana" aria-labelledby="t-fiangonana">
+        <div class="wrap">
+          <header class="sec-head">
+            <h2 class="h1" id="t-fiangonana">Fiangonana niorina manodidina</h2>
+            <span class="rule"></span>
+          </header>
+          <p class="lead">“Rehefa tsy manorina isika FJKM dia manorina ny hafa.” Tsy fisaraham-bazana fa fitomboan’ny sehatry ny fitoriana ny filazantsara.</p>
+          <div class="daughters" id="daughters"></div>
+        </div>
+      </section>
+
+      <!-- 8. TOERANA / MAPS -->
+      <section class="sec sec--stone" id="carte" aria-labelledby="t-carte">
+        <div class="wrap">
+          <header class="sec-head">
+            <h2 class="h1" id="t-carte">Ny toeran’ny fiangonana</h2>
+            <span class="rule"></span>
+          </header>
+          <div class="map">
+            <div class="map__info">
+              <p class="lead">Ny FJKM Antanetibe Fitiavana dia any Antanetibe, ao amin’ny kaominina Antehiroka, eo anelanelan’ny Antananarivo sy Ivato.</p>
+              <dl class="map__dl">
+                <div><dt>Fokontany</dt><dd>Antanetibe</dd></div>
+                <div><dt>Kaominina</dt><dd>Antehiroka</dd></div>
+                <div><dt>Distrika</dt><dd>Ambohidratrimo</dd></div>
+                <div><dt>Faritra</dt><dd>Analamanga, Madagasikara</dd></div>
+                <div><dt>Toerana</dt><dd>18,83493° atsimo · 47,46741° atsinanana</dd></div>
+              </dl>
+              <ul class="map__way">
+                <li><strong>Ivato</strong><span>4 km eo ho eo, mianavaratra</span></li>
+                <li><strong>Antananarivo</strong><span>10 km eo ho eo, mianatsimo-atsinanana</span></li>
+              </ul>
+              <p class="map__links">
+                <a class="btn" href="https://www.openstreetmap.org/?mlat=-18.8349336&amp;mlon=47.4674076#map=18/-18.8349336/47.4674076" target="_blank" rel="noopener">Sokafy ao amin’ny OpenStreetMap</a>
+                <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=-18.8349336,47.4674076" target="_blank" rel="noopener">Sokafy ao amin’ny Google Maps</a>
+              </p>
+              <p class="cap">Tonga lafatra ny toeran’ny fiangonana. Ny toeran’ny toerana manodidina dia avy amin’ny OpenStreetMap, ary ny halavirana dia mahitsy, tsy ny lalana.</p>
+            </div>
+            <figure class="map__fig">
+              <svg class="locator" id="locator" viewBox="0 0 640 640" role="img" aria-labelledby="loc-t loc-d">
+                <title id="loc-t">Sarintany manodidina ny FJKM Antanetibe Fitiavana</title>
+                <desc id="loc-d">Ny fiangonana eo afovoany; any avaratra Phô Resto sy Orientis, atsinanana Club Nautique d’Ivato, andrefana Pause Café; Ivato any avaratra ary Antananarivo any atsimo-atsinanana.</desc>
+                <defs>
+                  <pattern id="loc-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#e0d8c6"/></pattern>
+                </defs>
+                <rect x="1" y="1" width="638" height="638" rx="16" fill="#faf7f0" stroke="#e0d8c6" stroke-width="2"/>
+                <rect x="1" y="1" width="638" height="638" rx="16" fill="url(#loc-dots)"/>
+                <g class="loc__rings" fill="none" stroke="#c9bd9f" stroke-width="1.5">
+                  <circle cx="320" cy="320" r="90"/>
+                  <circle cx="320" cy="320" r="180"/>
+                  <circle cx="320" cy="320" r="270"/>
+                </g>
+                <g class="loc__ringlbl" font-size="16" fill="#5c574b" text-anchor="middle">
+                  <text x="320" y="436">200 m</text><text x="320" y="526">400 m</text><text x="320" y="616">600 m</text>
+                </g>
+                <g class="loc__dir" stroke="#2f6b5e" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round">
+                  <line x1="320" y1="320" x2="402" y2="30"/>
+                  <line x1="320" y1="320" x2="553" y2="509"/>
+                </g>
+                <g class="loc__dirlbl" font-size="19" font-weight="600" fill="#2f6b5e">
+                  <text x="414" y="36">Ivato · 4 km</text>
+                  <text x="628" y="532" text-anchor="end">Antananarivo · 10 km</text>
+                </g>
+                <g class="loc__lm" font-size="18" fill="#2c2a24" text-anchor="middle">
+                  <g class="lm"><line x1="320" y1="320" x2="500" y2="320" stroke="#c9bd9f"/><circle cx="500" cy="320" r="6" fill="#6b4a2f"/><text x="500" y="348">Club Nautique d’Ivato</text><text x="500" y="368" class="loc__sm">400 m atsinanana</text></g>
+                  <g class="lm"><line x1="320" y1="320" x2="180" y2="320" stroke="#c9bd9f"/><circle cx="180" cy="320" r="6" fill="#6b4a2f"/><text x="180" y="348">Pause Café</text><text x="180" y="368" class="loc__sm">310 m andrefana</text></g>
+                  <g class="lm"><line x1="320" y1="320" x2="196" y2="196" stroke="#c9bd9f"/><circle cx="196" cy="196" r="6" fill="#6b4a2f"/><text x="196" y="178">Orientis</text><text x="196" y="156" class="loc__sm">390 m avaratra-andrefana</text></g>
+                  <g class="lm"><line x1="320" y1="320" x2="320" y2="46" stroke="#c9bd9f"/><circle cx="320" cy="46" r="6" fill="#6b4a2f"/><text x="306" y="50" text-anchor="end">Phô Resto</text><text x="306" y="72" text-anchor="end" class="loc__sm">610 m avaratra</text></g>
+                </g>
+                <g class="loc__n" transform="translate(590 74)">
+                  <circle r="22" fill="#faf7f0" stroke="#c9bd9f" stroke-width="1.5"/>
+                  <path d="M0 -15 L7 6 L0 2 L-7 6Z" fill="#6b4a2f"/>
+                  <text y="19" font-size="11" font-weight="700" text-anchor="middle" fill="#6b4a2f" dy="-1" transform="translate(0 -33)">N</text>
+                </g>
+                <g class="loc__pin" transform="translate(320 320)">
+                  <circle class="loc__pulse" r="12" fill="none" stroke="#2f6b5e" stroke-width="2"/>
+                  <ellipse cy="2" rx="12" ry="4" fill="#2c2a24" opacity=".18"/>
+                  <g class="loc__drop">
+                    <path d="M0 0 C-10 -14 -17 -21 -17 -31 A17 17 0 1 1 17 -31 C17 -21 10 -14 0 0Z" fill="#2f6b5e"/>
+                    <path d="M0 -40 V-23 M-6 -34 H6" stroke="#faf7f0" stroke-width="3" stroke-linecap="round" fill="none"/>
+                  </g>
+                </g>
+                <text class="loc__name" x="320" y="400" text-anchor="middle" font-size="21" font-weight="700" fill="#6b4a2f">FJKM Antanetibe Fitiavana</text>
+              </svg>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. JOBILY -->
+      <section class="sec sec--night" id="jobily" aria-labelledby="t-jobily">
+        <div class="wrap">
+          <header class="sec-head sec-head--night">
+            <p class="when">17 desambra 2023</p>
+            <h2 class="h1" id="t-jobily">Jobily volamena</h2>
+            <span class="rule"></span>
+          </header>
+          <div class="jub__scene" id="jub-scene" data-scene="jubilee">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"><span class="display">150</span></div>
+          </div>
+          <figure class="jub__msg">
+            <blockquote id="jub-msg"></blockquote>
+            <figcaption id="jub-by"></figcaption>
+          </figure>
+          <div class="jub__photos" id="jub-photos"></div>
+          <p class="jub__more"><a class="dlink dlink--night" href="#jobily-tantara" data-route="jobily-tantara" data-route-key="jobily-tantara">Vakio ny tantaran’ny jobily rehetra (faha 100 hatramin’ny faha 150 taona)</a></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__inner">
+        <div>
+          <p class="foot__name">FJKM Antanetibe Fitiavana</p>
+          <p class="foot__years">1873–2023 · Antehiroka, Antananarivo</p>
+        </div>
+        <blockquote class="foot__verse">
+          <p id="foot-verse"></p>
+          <footer id="foot-ref"></footer>
+        </blockquote>
+        <p class="foot__thanks" id="foot-thanks"></p>
+      </div>
+      <p class="foot__end">Misaotra anao !</p>
+      <p class="foot__credit">© 2026 · Fitahiana Mahery · <a href="#fitantanana" data-route="fitantanana" data-route-key="fitantanana">Fitantanana</a></p>
+    </footer>
+    </div>
+
+    <main id="detail" class="detail" hidden aria-live="polite"></main>
+
+    <dialog id="lightbox" class="lightbox" aria-label="Sary lehibe">
+      <img id="lightbox-img" alt="" />
+      <p id="lightbox-cap" class="cap"></p>
+    </dialog>
+
+    <div class="loader" id="loader" role="status" aria-live="polite" hidden>
+      <div class="loader__stage"><canvas data-lscene="church" aria-hidden="true"></canvas><canvas data-lscene="prayer" aria-hidden="true"></canvas><canvas data-lscene="dove" aria-hidden="true"></canvas></div>
+      <p class="loader__name" id="loader-name">Eo am-panorenana ny tantara…</p>
+      <div class="loader__track" aria-hidden="true"><i id="loader-bar"></i></div>
+      <p class="loader__count cap" id="loader-count"></p>
+    </div>
+  </body>
+</html>

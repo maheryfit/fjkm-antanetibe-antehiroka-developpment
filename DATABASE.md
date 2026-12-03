@@ -1,0 +1,516 @@
+# DATABASE — MySQL 9.7 LTS
+
+Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) (ADR-006) · [API.md](./API.md) · [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md) · [TESTING.md](./TESTING.md)
+
+---
+
+## 1. Conventions
+
+| Sujet | Règle |
+|---|---|
+| Moteur / jeu de caractères | `InnoDB`, `utf8mb4`, collation `utf8mb4_0900_ai_ci` (insensible à la casse et aux accents pour la recherche) |
+| Identifiants | `id CHAR(26)` **ULID** généré par l'application (`ulid`), colonne `ascii_bin` ; triables par date, non devinables, sûrs en URL |
+| Dates | `DATETIME(3)` en **UTC**. Connexion ouverte avec `time_zone = '+00:00'`. L'affichage en `Indian/Antananarivo` (UTC+3) est fait par les fronts. |
+| Noms | tables au pluriel `snake_case`, colonnes `snake_case`, FK `<table_singulier>_id` |
+| Colonnes communes (contenu) | `status ENUM('draft','published')`, `version INT UNSIGNED` (concurrence optimiste), `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at` (suppression logique) |
+| Contraintes | clés étrangères **toujours déclarées**, `CHECK` activés (MySQL les applique), `NOT NULL` par défaut |
+| Texte long | `TEXT` pour les contenus ≤ 64 ko, `MEDIUMTEXT` pour les traces d'erreur |
+| JSON | seulement pour des structures libres lues d'un bloc (`blocks`, `verses`, `facts`, `value` de `settings`) |
+| Secrets | jamais en clair : mots de passe en Argon2id, jetons en SHA-256 |
+| Création du schéma | uniquement par **migrations** (Drizzle Kit) ; aucune modification manuelle en production |
+
+## 2. Diagramme entité-relation
+
+```mermaid
+erDiagram
+  roles ||--o{ users : "attribué à"
+  roles ||--o{ role_permissions : ""
+  permissions ||--o{ role_permissions : ""
+  users ||--o{ sessions : "ouvre"
+  users ||--o{ user_tokens : ""
+  users ||--o{ audit_log : "agit"
+  users ||--o{ connection_logs : "peut référencer"
+  person_groups ||--o{ persons : "regroupe"
+  timelines ||--o{ timeline_categories : ""
+  timelines ||--o{ timeline_entries : ""
+  timeline_categories ||--o{ timeline_entries : ""
+  timeline_entries }o--o{ persons : "timeline_entry_persons"
+  persons ||--o{ media : "photos (owner)"
+  pastors ||--o{ media : ""
+  timeline_entries ||--o{ media : ""
+  departments ||--o{ media : ""
+  jubilees ||--o{ media : ""
+  monitor_checks ||--o{ monitor_results : ""
+  monitor_checks ||--o{ monitor_incidents : ""
+```
+
+Domaines : **accès** (roles, permissions, role_permissions, users, sessions, user_tokens) · **contenu** (person_groups, persons, pastors, timelines, timeline_categories, timeline_entries, timeline_entry_persons, departments, jubilees, media, places) · **exploitation** (connection_logs, error_logs, audit_log, settings, job_runs) · **supervision** (monitor_checks, monitor_results, monitor_incidents) · **analytics** (analytics_metrics).
+
+## 3. Schéma SQL de référence
+
+> **Mots réservés MySQL 9** à éviter comme noms de colonnes/tables sans backticks : `groups`, `lead`, `rank`, `lag`, `row_number`… (d'où `person_groups` et `lead_text`).
+
+> La source de vérité est `apps/api/src/db/schema/*.ts` (Drizzle) ; le SQL ci-dessous est la forme attendue de la migration initiale `0000_init.sql`. Il sert de référence de revue.
+
+### 3.1 Accès
+
+```sql
+CREATE TABLE roles (
+  id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `key`       VARCHAR(40)  NOT NULL,                 -- 'admin', 'editor', 'viewer', ou slug personnalisé
+  name        VARCHAR(80)  NOT NULL,                 -- 'Administratera', …
+  description VARCHAR(255) NULL,
+  is_locked   TINYINT(1)   NOT NULL DEFAULT 0,       -- admin : non modifiable, non supprimable
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_roles_key (`key`),
+  UNIQUE KEY uq_roles_name (name)
+) ENGINE=InnoDB;
+
+-- Catalogue FIXE des permissions (issu de packages/contracts : modules × actions), rempli par le seed.
+CREATE TABLE permissions (
+  id      CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  module  VARCHAR(30) NOT NULL,   -- dashboard, olona, mpitandrina, fiainana, fiangonana, sampana, jobily, logs, mpampiasa, monitor, toerana
+  action  VARCHAR(20) NOT NULL,   -- view, create, edit, delete, publish
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_permissions (module, action),
+  CONSTRAINT ck_permissions_action CHECK (action IN ('view','create','edit','delete','publish'))
+) ENGINE=InnoDB;
+
+CREATE TABLE role_permissions (
+  role_id       CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  permission_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PRIMARY KEY (role_id, permission_id),
+  CONSTRAINT fk_rp_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
+  CONSTRAINT fk_rp_perm FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE users (
+  id                  CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  name                VARCHAR(80)  NOT NULL,
+  email               VARCHAR(190) NOT NULL,          -- stocké en minuscules
+  password_hash       VARCHAR(255) NULL,              -- Argon2id ; NULL tant que l'invitation n'est pas acceptée
+  role_id             CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  status              ENUM('active','disabled') NOT NULL DEFAULT 'active',  -- UI : Mavitrika / Najanona
+  failed_login_count  SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  locked_until        DATETIME(3) NULL,
+  last_login_at       DATETIME(3) NULL,
+  password_changed_at DATETIME(3) NULL,
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+  version             INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at          DATETIME(3) NULL,
+  active_email        VARCHAR(190) GENERATED ALWAYS AS (IF(deleted_at IS NULL, email, NULL)) STORED,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_active_email (active_email),    -- unicité parmi les comptes non supprimés
+  KEY ix_users_role (role_id),
+  CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT,
+  CONSTRAINT ck_users_email CHECK (BINARY email = BINARY LOWER(email))   -- BINARY : la collation ai_ci rendrait la comparaison simple toujours vraie
+) ENGINE=InnoDB;
+
+CREATE TABLE sessions (
+  id                   CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,   -- = claim `sid` du JWT
+  user_id              CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  family_id            CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,   -- chaîne de rotation d'un même login
+  refresh_token_hash   CHAR(64) CHARACTER SET ascii NOT NULL,                     -- SHA-256 du jeton opaque
+  previous_token_hash  CHAR(64) CHARACTER SET ascii NULL,                         -- pour détecter la réutilisation
+  remember             TINYINT(1) NOT NULL DEFAULT 0,
+  user_agent           VARCHAR(255) NULL,
+  ip                   VARCHAR(45)  NULL,
+  created_at           DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  last_used_at         DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  idle_expires_at      DATETIME(3) NOT NULL,
+  absolute_expires_at  DATETIME(3) NOT NULL,
+  revoked_at           DATETIME(3) NULL,
+  revoked_reason       ENUM('logout','logout_all','rotated_reuse','password_changed','user_disabled','role_changed','admin_revoked','expired') NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sessions_refresh (refresh_token_hash),
+  KEY ix_sessions_user (user_id, revoked_at),
+  KEY ix_sessions_family (family_id),
+  KEY ix_sessions_expiry (absolute_expires_at),
+  CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE user_tokens (            -- invitation et réinitialisation de mot de passe
+  id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id     CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  purpose     ENUM('invite','reset') NOT NULL,
+  token_hash  CHAR(64) CHARACTER SET ascii NOT NULL,
+  expires_at  DATETIME(3) NOT NULL,
+  used_at     DATETIME(3) NULL,
+  created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_user_tokens_hash (token_hash),
+  KEY ix_user_tokens_user (user_id, purpose),
+  CONSTRAINT fk_user_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+```
+
+### 3.2 Contenu
+
+```sql
+CREATE TABLE person_groups (         -- groupes de la page « Olona » (GROUPS est un mot réservé MySQL)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  slug VARCHAR(60) NOT NULL, title VARCHAR(160) NOT NULL, sort_order SMALLINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id), UNIQUE KEY uq_groups_slug (slug)
+) ENGINE=InnoDB;
+
+CREATE TABLE persons (               -- Olona
+  id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  slug        VARCHAR(120) NOT NULL,
+  name        VARCHAR(80)  NOT NULL,
+  role_label  VARCHAR(120) NULL,                  -- « Dadabe · maritrano… » (max 120)
+  years_label VARCHAR(40)  NULL,                  -- « 1886 – 1964 »
+  note        VARCHAR(300) NULL,
+  group_id    CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  status      ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  published_at DATETIME(3) NULL,
+  version     INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by  CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  updated_by  CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at  DATETIME(3) NULL,
+  active_slug VARCHAR(120) GENERATED ALWAYS AS (IF(deleted_at IS NULL, slug, NULL)) STORED,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_persons_slug (active_slug),
+  KEY ix_persons_list (status, deleted_at, group_id, name),
+  FULLTEXT KEY ft_persons (name, role_label, note),
+  CONSTRAINT fk_persons_group FOREIGN KEY (group_id) REFERENCES person_groups(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_persons_cb FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_persons_ub FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE pastors (               -- Mpitandrina
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  years_label VARCHAR(40) NULL,                   -- « 1886 – 1888 »
+  start_year SMALLINT UNSIGNED NULL, end_year SMALLINT UNSIGNED NULL,   -- pour le tri chronologique
+  is_current TINYINT(1) NOT NULL DEFAULT 0,
+  current_flag TINYINT(1) GENERATED ALWAYS AS (IF(is_current = 1 AND deleted_at IS NULL AND status = 'published', 1, NULL)) STORED,
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_pastors_one_current (current_flag),         -- au plus UN pasteur « ankehitriny » publié
+  KEY ix_pastors_list (status, deleted_at, start_year),
+  CONSTRAINT ck_pastors_years CHECK (end_year IS NULL OR start_year IS NULL OR end_year >= start_year)
+) ENGINE=InnoDB;
+
+CREATE TABLE timelines (             -- 2 lignes seedées : town-church (module fiainana), building (module fiangonana)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `key` VARCHAR(30) NOT NULL, title VARCHAR(160) NOT NULL,
+  module VARCHAR(30) NOT NULL,                    -- module de droits : fiainana | fiangonana
+  layout ENUM('stage','list') NOT NULL DEFAULT 'list',
+  category_label VARCHAR(40) NOT NULL,            -- « Sokajy » ou « Dingana »
+  PRIMARY KEY (id), UNIQUE KEY uq_timelines_key (`key`)
+) ENGINE=InnoDB;
+
+CREATE TABLE timeline_categories (   -- catégories (tanana, finoana…) ou étapes de construction (s0…s5)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  timeline_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  slug VARCHAR(40) NOT NULL, label VARCHAR(80) NOT NULL, sort_order SMALLINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id), UNIQUE KEY uq_tc (timeline_id, slug),
+  CONSTRAINT fk_tc_timeline FOREIGN KEY (timeline_id) REFERENCES timelines(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE timeline_entries (      -- Fiainana / Fiangonana (entrées de frise)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  timeline_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  category_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  label VARCHAR(30) NOT NULL,                     -- « 1873 », « 1790–1800 », « Fanjakan’Andrianampoinimerina »
+  sort_year SMALLINT NULL,                        -- dérivé de `label` pour trier
+  body TEXT NOT NULL,                             -- max 300 caractères côté API
+  facts JSON NULL,
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL,
+  PRIMARY KEY (id),
+  KEY ix_te_list (timeline_id, status, deleted_at, sort_year),
+  CONSTRAINT fk_te_timeline FOREIGN KEY (timeline_id) REFERENCES timelines(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_te_category FOREIGN KEY (category_id) REFERENCES timeline_categories(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE timeline_entry_persons ( -- « Olona voalaza »
+  entry_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  person_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  sort_order SMALLINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (entry_id, person_id),
+  CONSTRAINT fk_tep_entry FOREIGN KEY (entry_id) REFERENCES timeline_entries(id) ON DELETE CASCADE,
+  CONSTRAINT fk_tep_person FOREIGN KEY (person_id) REFERENCES persons(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE departments (           -- Sampana
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  slug VARCHAR(60) NOT NULL, code VARCHAR(40) NOT NULL, name VARCHAR(80) NULL, title VARCHAR(160) NOT NULL,
+  founded_year SMALLINT UNSIGNED NULL, founded_text VARCHAR(120) NULL,
+  info VARCHAR(300) NULL,
+  blocks JSON NULL,                               -- [{h, p?, kv?, ul?, after?}]
+  verses JSON NULL,                               -- [{text, ref?}]
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL,
+  active_slug VARCHAR(60) GENERATED ALWAYS AS (IF(deleted_at IS NULL, slug, NULL)) STORED,
+  PRIMARY KEY (id), UNIQUE KEY uq_departments_slug (active_slug),
+  KEY ix_departments_list (status, deleted_at, founded_year),
+  CONSTRAINT ck_departments_year CHECK (founded_year IS NULL OR founded_year BETWEEN 1800 AND 2100)
+) ENGINE=InnoDB;
+
+CREATE TABLE jubilees (              -- Jobily
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  n SMALLINT UNSIGNED NOT NULL,                   -- 100, 150…
+  title VARCHAR(80) NOT NULL, when_label VARCHAR(20) NULL, lead_text VARCHAR(300) NULL,   -- `lead` est réservé (fonction de fenêtre)
+  facts JSON NULL,                                -- ["…", "…"]
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL,
+  active_n SMALLINT UNSIGNED GENERATED ALWAYS AS (IF(deleted_at IS NULL, n, NULL)) STORED,
+  PRIMARY KEY (id), UNIQUE KEY uq_jubilees_n (active_n),
+  CONSTRAINT ck_jubilees_n CHECK (n BETWEEN 1 AND 999)
+) ENGINE=InnoDB;
+
+CREATE TABLE media (                 -- photos rattachées à n'importe quel contenu
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  owner_type ENUM('person','pastor','timeline_entry','department','jubilee') NOT NULL,
+  owner_id   CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  storage_key VARCHAR(255) NOT NULL,              -- chemin/clé dans le stockage (jamais d'URL en dur)
+  mime VARCHAR(40) NOT NULL, bytes INT UNSIGNED NOT NULL, width SMALLINT UNSIGNED NOT NULL, height SMALLINT UNSIGNED NOT NULL,
+  alt VARCHAR(200) NULL, caption VARCHAR(300) NULL,
+  sort_order SMALLINT NOT NULL DEFAULT 0,
+  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY ix_media_owner (owner_type, owner_id, sort_order),
+  CONSTRAINT fk_media_cb FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+-- owner_id n'a pas de FK (polymorphe) : l'intégrité est assurée par le service + job de purge des orphelins + test d'intégrité.
+
+CREATE TABLE places (                -- Toerana
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  type ENUM('church','parking','meeting','other') NOT NULL DEFAULT 'other',
+  address VARCHAR(255) NULL,
+  lat DECIMAL(9,6) NOT NULL, lng DECIMAL(9,6) NOT NULL,
+  hours VARCHAR(255) NULL, notes VARCHAR(500) NULL,
+  is_main TINYINT(1) NOT NULL DEFAULT 0,
+  coordinates_confirmed TINYINT(1) NOT NULL DEFAULT 0,      -- 0 tant que la position est un exemple
+  main_flag TINYINT(1) GENERATED ALWAYS AS (IF(is_main = 1 AND status = 'published' AND deleted_at IS NULL, 1, NULL)) STORED,
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_places_one_main (main_flag),               -- au plus UN lieu principal publié
+  CONSTRAINT ck_places_lat CHECK (lat BETWEEN -90 AND 90),
+  CONSTRAINT ck_places_lng CHECK (lng BETWEEN -180 AND 180)
+) ENGINE=InnoDB;
+```
+
+### 3.3 Exploitation
+
+```sql
+CREATE TABLE connection_logs (       -- onglet « Logs fidirana »
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  ts DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  user_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  email VARCHAR(190) NOT NULL,
+  event ENUM('login','failed','logout','locked','refresh_reuse','password_reset','password_changed') NOT NULL,
+  ip VARCHAR(45) NULL, country CHAR(2) NULL, city VARCHAR(80) NULL,
+  user_agent VARCHAR(255) NULL, reason VARCHAR(160) NULL,
+  PRIMARY KEY (id), KEY ix_cl_ts (ts), KEY ix_cl_email (email, ts), KEY ix_cl_event (event, ts), KEY ix_cl_ip (ip, ts),
+  CONSTRAINT fk_cl_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE error_logs (            -- onglet « Logs hadisoana » : une ligne par empreinte
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  fingerprint CHAR(40) CHARACTER SET ascii NOT NULL,        -- SHA-1(source|code|path normalisé|message normalisé)
+  source ENUM('api','web','admin') NOT NULL,
+  level ENUM('warning','error','critical') NOT NULL,
+  code SMALLINT UNSIGNED NOT NULL DEFAULT 0,                -- statut HTTP ou 0 (erreur JS)
+  path VARCHAR(255) NOT NULL, message VARCHAR(500) NOT NULL, stack MEDIUMTEXT NULL,
+  occurrences INT UNSIGNED NOT NULL DEFAULT 1,
+  first_seen_at DATETIME(3) NOT NULL, last_seen_at DATETIME(3) NOT NULL,
+  resolved_at DATETIME(3) NULL, resolved_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  sentry_event_id VARCHAR(40) NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_el_fp (fingerprint),
+  KEY ix_el_seen (last_seen_at), KEY ix_el_open (level, resolved_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE audit_log (             -- qui a modifié quoi
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  ts DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  user_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  action VARCHAR(40) NOT NULL,                              -- create | update | delete | restore | publish | unpublish | role.permissions…
+  entity VARCHAR(40) NOT NULL, entity_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  changes JSON NULL,                                        -- diff {champ: [avant, après]} ; jamais de secret
+  ip VARCHAR(45) NULL, request_id CHAR(26) CHARACTER SET ascii NULL,
+  PRIMARY KEY (id), KEY ix_audit_entity (entity, entity_id, ts), KEY ix_audit_user (user_id, ts), KEY ix_audit_ts (ts)
+) ENGINE=InnoDB;
+
+CREATE TABLE settings (              -- paramètres modifiables dans l'interface
+  `key` VARCHAR(80) NOT NULL, value JSON NOT NULL,
+  updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`key`)
+) ENGINE=InnoDB;
+-- Clés : monitor.thresholds {slowMs, uptimeMin, sslDays}, monitor.alerts {emails[], enabled}
+
+CREATE TABLE job_runs (              -- historique des tâches planifiées (analytics-sync, monitor-run, purge)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  job VARCHAR(40) NOT NULL, started_at DATETIME(3) NOT NULL, finished_at DATETIME(3) NULL,
+  status ENUM('running','ok','failed') NOT NULL, details JSON NULL, error VARCHAR(500) NULL,
+  PRIMARY KEY (id), KEY ix_job_runs (job, started_at)
+) ENGINE=InnoDB;
+```
+
+### 3.4 Supervision
+
+```sql
+CREATE TABLE monitor_checks (        -- cibles surveillées (home, api-olona, api-jobily, cdn, dns…)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `key` VARCHAR(40) NOT NULL, name VARCHAR(80) NOT NULL,
+  kind ENUM('http','dns','ssl') NOT NULL DEFAULT 'http',
+  target VARCHAR(255) NOT NULL,                              -- URL ou nom d'hôte, construit depuis la configuration au seed
+  expected_status SMALLINT UNSIGNED NOT NULL DEFAULT 200,
+  timeout_ms INT UNSIGNED NOT NULL, enabled TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (id), UNIQUE KEY uq_mc_key (`key`)
+) ENGINE=InnoDB;
+
+CREATE TABLE monitor_results (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  check_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  ts DATETIME(3) NOT NULL,
+  status ENUM('ok','degraded','down') NOT NULL,
+  response_ms INT UNSIGNED NULL, http_status SMALLINT UNSIGNED NULL,
+  ssl_days_left SMALLINT NULL, error VARCHAR(255) NULL,
+  PRIMARY KEY (id), KEY ix_mr (check_id, ts), KEY ix_mr_ts (ts),
+  CONSTRAINT fk_mr_check FOREIGN KEY (check_id) REFERENCES monitor_checks(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE monitor_incidents (
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  check_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  started_at DATETIME(3) NOT NULL, ended_at DATETIME(3) NULL,
+  severity ENUM('degraded','down') NOT NULL, summary VARCHAR(255) NOT NULL,
+  alerted_at DATETIME(3) NULL,
+  PRIMARY KEY (id), KEY ix_mi (check_id, started_at), KEY ix_mi_open (ended_at),
+  CONSTRAINT fk_mi_check FOREIGN KEY (check_id) REFERENCES monitor_checks(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+```
+
+### 3.5 Analytics
+
+```sql
+CREATE TABLE analytics_metrics (     -- agrégats journaliers synchronisés depuis GA4
+  metric_date   DATE NOT NULL,
+  metric        ENUM('visitors','visitors_country','page_views','button_clicks') NOT NULL,
+  dimension_key VARCHAR(120) NOT NULL DEFAULT '',            -- '' (total) | code pays | id de page | id de bouton
+  value         BIGINT UNSIGNED NOT NULL,
+  synced_at     DATETIME(3) NOT NULL,
+  PRIMARY KEY (metric, metric_date, dimension_key),
+  KEY ix_am_date (metric_date)
+) ENGINE=InnoDB;
+-- Le tableau de bord s'en sert pour : visiteurs/mois, camembert par pays, heatmap page × jour de semaine
+-- (GROUP BY page_id, DAYOFWEEK(metric_date)), clics par bouton, histogramme mensuel par année.
+```
+
+## 4. Invariants garantis par la base
+
+| Invariant | Mécanisme |
+|---|---|
+| Un seul e-mail actif par compte | colonne générée `active_email` + `UNIQUE` |
+| Un seul pasteur « ankehitriny » publié | colonne générée `current_flag` + `UNIQUE` |
+| Un seul lieu principal publié | colonne générée `main_flag` + `UNIQUE` |
+| Slug unique parmi les éléments non supprimés | colonnes générées `active_slug` |
+| Coordonnées valides | `CHECK` latitude/longitude |
+| Pas de rôle supprimé s'il a des utilisateurs / suppression d'un rôle verrouillé impossible | FK `RESTRICT` + règle de service |
+| Un jeton de refresh n'existe qu'une fois | `UNIQUE (refresh_token_hash)` |
+| Suppression d'un utilisateur ⇒ ses sessions disparaissent | FK `ON DELETE CASCADE` |
+| Suppression d'une personne ⇒ liens frise ↔ personne retirés | `ON DELETE CASCADE` sur la table de liaison |
+
+**Invariants appliqués par le service (dans une transaction avec `SELECT … FOR UPDATE`)** — non exprimables en SQL pur et couverts par des tests d'intégrité ([TESTING.md](./TESTING.md)) :
+- il reste toujours **au moins un administrateur actif** (suppression, désactivation ou changement de rôle refusés sinon) ;
+- un utilisateur ne peut **pas supprimer son propre compte** ;
+- le rôle `admin` (verrouillé) conserve **toutes** les permissions ;
+- cocher une permission d'écriture implique `view` sur le même module (et décocher `view` retire les autres) ;
+- les médias orphelins (propriétaire supprimé définitivement) sont purgés.
+
+## 5. Index et requêtes critiques
+
+| Requête | Index utilisé |
+|---|---|
+| Liste admin d'une ressource (statut, recherche, tri, pagination) | `ix_<table>_list` ; recherche par `FULLTEXT` ou `LIKE 'x%'` |
+| Lecture publique d'une frise | `ix_te_list (timeline_id, status, deleted_at, sort_year)` |
+| Validation de session à chaque requête | `PRIMARY` (sessions.id) |
+| Rotation de refresh | `uq_sessions_refresh` |
+| Logs filtrés par période / événement / e-mail / IP | `ix_cl_*` |
+| Tableau de bord | clé primaire `(metric, metric_date, dimension_key)` |
+| Résultats de monitoring sur 30 jours | `ix_mr (check_id, ts)` |
+
+Règle : toute nouvelle requête de liste doit venir avec son index et un test `EXPLAIN` qui interdit un parcours complet sur les tables volumineuses (`connection_logs`, `monitor_results`, `audit_log`).
+
+## 6. Rétention (tâche `purge`)
+
+| Donnée | Durée (variable d'environnement) | Valeur de départ |
+|---|---|---|
+| `connection_logs` | `LOG_RETENTION_DAYS_CONNECTION` | 90 jours |
+| `error_logs` (résolues) | `LOG_RETENTION_DAYS_ERRORS` | 180 jours |
+| `monitor_results` | `MONITOR_RETENTION_DAYS` | 400 jours |
+| `sessions` révoquées/expirées | `SESSION_PURGE_DAYS` | 30 jours |
+| `user_tokens` expirés | `TOKEN_PURGE_DAYS` | 7 jours |
+| Éléments supprimés logiquement | `SOFT_DELETE_PURGE_DAYS` | 30 jours (puis suppression définitive + médias) |
+| `audit_log` | `AUDIT_RETENTION_DAYS` | 730 jours |
+
+## 7. Migrations
+
+- Générées par `npm run db:generate -w apps/api` (Drizzle Kit) à partir des fichiers `schema/*.ts`, **relues en PR** (pas de `DROP` sans plan), appliquées par `npm run db:migrate`.
+- **Compatibles avec la version précédente** (expand → migrate → contract) : une release peut s'exécuter pendant que la migration est appliquée.
+- Jamais modifier une migration déjà appliquée ; en corriger une = en écrire une nouvelle.
+- Rollback = restauration de sauvegarde (la procédure est répétée à chaque trimestre) ou migration corrective ; pas de « down » automatique.
+- La CI applique **toutes** les migrations sur une base vide, puis vérifie que `drizzle-kit check` ne détecte aucune dérive.
+
+## 8. Seed (`npm run db:seed`)
+
+Idempotent (upsert par clé naturelle : `slug`, `key`, `(module, action)`), trois niveaux :
+1. **Référentiel** (toujours) : permissions (issues de `packages/contracts`), rôles `admin` / `editor` / `viewer` avec leur matrice, timelines et leurs catégories, groupes d'olona, vérifications de monitoring, paramètres par défaut (seuils lus de `config/defaults.ts`).
+2. **Contenu historique** (`SEED_CONTENT=true`) : importe le contenu du livre (26 olona, 10 mpitandrina, 27 entrées « fiainana », 22 entrées « fiangonana », 12 sampana, 7 jobily) depuis `src/db/seed/content/*.json`, tous en `published`, auteur `système`.
+3. **Données de démo** (`SEED_DEMO=true`, interdit en production) : utilisateurs de test, logs, résultats de monitoring.
+
+Aucun compte administrateur n'est créé par le seed : voir `npm run user:create-admin` ([SETUP.md](./SETUP.md)).
+
+### Correspondance prototype → base
+
+| Prototype (`localStorage`) | Table / colonne |
+|---|---|
+| `olona.{name, role, group, when, note, photos}` | `persons.{name, role_label, group_id, years_label, note}` + `media` |
+| `mpitandrina.{name, years, current}` | `pastors.{name, years_label, is_current}` (+ `start_year`/`end_year` dérivés) |
+| `fiainana.{label, category, text, people}` | `timeline_entries` (timeline `town-church`) + `timeline_entry_persons` |
+| `fiangonana.{label, stage, text}` | `timeline_entries` (timeline `building`, catégorie = étape) |
+| `sampana.{code, name, title, year, founded, info, verse, verseRef}` | `departments.{code, name, title, founded_year, founded_text, info, verses[]}` |
+| `jobily.{n, title, when, lead, facts}` | `jubilees.{n, title, when_label, lead_text, facts[]}` |
+| `mpampiasa`, `roles` | `users`, `roles`, `role_permissions` |
+| `places` | `places` |
+| `monitor` (seuils) | `settings['monitor.thresholds']`, `settings['monitor.alerts']` |
+| `status: published|draft` | `status` (contenu) ; `active|disabled` (utilisateurs) |
+
+## 9. Sauvegarde et restauration
+
+- Quotidienne : `mysqldump --single-transaction --routines --triggers` (compressé, chiffré) + copie du dossier médias ; envoi hors serveur ; conservation 30 jours.
+- Tests de restauration trimestriels sur une base vide, avec vérification : nombre de lignes par table, intégrité des FK (`CHECK TABLE`), connexion d'un administrateur.
+- Les identifiants de connexion à la base utilisent un compte applicatif **sans** droit `DROP`/`CREATE USER` ; les migrations utilisent un compte distinct (`DB_MIGRATION_USER`).

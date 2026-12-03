@@ -1,0 +1,347 @@
+# ARCHITECTURE
+
+Documents liés : [PRD.md](./PRD.md) · [DATABASE.md](./DATABASE.md) · [API.md](./API.md) · [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md) · [SETUP.md](./SETUP.md)
+
+---
+
+## 1. Vue d'ensemble
+
+Trois applications TypeScript dans un **monorepo npm workspaces**, une base MySQL, quelques services externes. Les deux fronts ne parlent qu'à l'API ; seul l'API parle à la base.
+
+```mermaid
+flowchart LR
+  V[Visiteur] -->|HTTPS| WEB[apps/web<br/>Next.js 16 · SSR/ISR]
+  T[Équipe de l'église] -->|HTTPS| ADM[apps/admin<br/>React 19 SPA]
+  WEB -->|"GET /api/v1/public/* (serveur → serveur)"| API
+  ADM -->|"/api/v1/* même origine · cookies httpOnly"| API[apps/api<br/>Express 5 · Node 26]
+  API --> DB[(MySQL 9.7 LTS)]
+  API --> FS[(Stockage médias<br/>disque ou S3)]
+  API -->|Data API| GA[Google Analytics 4]
+  API -->|SMTP| MAIL[E-mail transactionnel]
+  API -->|"POST /revalidate (secret)"| WEB
+  WEB -. erreurs/perfs .-> SEN[Sentry]
+  ADM -. erreurs/perfs .-> SEN
+  API -. erreurs/perfs .-> SEN
+  API -->|":9100/metrics (interne)"| PROM[Prometheus / Grafana]
+  V -. gtag après consentement .-> GA
+```
+
+### Principes
+1. **L'API est la seule source de vérité** (contenu, droits, sessions). Les fronts n'ont aucune donnée en dur.
+2. **Contrat unique** : `packages/contracts` (schémas Zod → types TS + OpenAPI). Un changement d'API casse la compilation des fronts avant de casser la production.
+3. **Lecture publique rapide, écriture protégée** : la landing est rendue côté serveur avec ISR ; l'écriture exige cookies + CSRF + permission.
+4. **Zéro valeur en dur** : configuration par variables d'environnement validées au démarrage (voir [SETUP.md](./SETUP.md)).
+5. **Dégradation gracieuse** : si l'API tombe, la landing sert la dernière version rendue.
+6. **Observabilité intégrée dès le jour 1** : logs structurés, erreurs, métriques, vérifications synthétiques.
+
+---
+
+## 2. Versions de référence
+
+Vérifiées le **3 décembre 2026** (`npm view <paquet> version`, pages de versions officielles). À revérifier à l'initialisation du dépôt ; épingler les versions exactes dans `package-lock.json`.
+
+| Composant | Version | Remarque |
+|---|---|---|
+| Node.js | **26.x LTS** (« Lithium ») | Fichier `.nvmrc` + champ `engines`. Node 24 reste LTS en repli. |
+| TypeScript | **7.0.2** | `strict` activé. Repli documenté : 6.0.x si un outil n'est pas encore compatible (voir [DEBUGGING.md](./DEBUGGING.md)). |
+| Express | **5.3.0** | Les erreurs de handlers `async` sont propagées automatiquement. |
+| Next.js | **16.5.0** | App Router, Turbopack, `proxy.ts` (ex-`middleware.ts`). Suivre les versions de sécurité mensuelles. |
+| React / React DOM | **19.3.1** | Même version dans `web` et `admin`. |
+| Vite (admin) | **8.4.1** + `@vitejs/plugin-react` 6.3.1 | |
+| React Router (admin) | **8.5.3** | Mode « bibliothèque » (SPA). |
+| MySQL | **9.7 LTS** (9.7.4) | Dernier LTS (5 ans de support premier). L'Innovation 26.x n'est pas recommandée en production. 8.4 LTS reste supporté. |
+| mysql2 / Drizzle ORM | 3.26.1 / **0.45.4** (+ drizzle-kit 0.31.11) | Drizzle est < 1.0 : version **exacte** épinglée. |
+| Zod | **4.6.7** | |
+| Auth | `argon2` 0.45.2 · `jose` 6.2.19 | |
+| Sécurité HTTP | `helmet` 8.3.0 · `cors` 2.8.6 · `cookie-parser` 1.4.7 · `express-rate-limit` 8.7.5 | |
+| Logs / métriques | `pino` 10.4.0 · `pino-http` 11.0.0 · `prom-client` 15.1.3 | |
+| Monitoring erreurs | `@sentry/node` · `@sentry/nextjs` · `@sentry/react` **11.23.0** | |
+| Données front (admin) | `@tanstack/react-query` 5.108.4 · `chart.js` 4.6.2 · `chartjs-chart-matrix` 3.1.0 | |
+| Planification | `croner` 11.0.1 | |
+| Médias | `multer` 2.5.0 · `sharp` 0.35.6 · `file-type` 22.3.0 | |
+| E-mail | `nodemailer` 10.6.3 | |
+| Identifiants | `ulid` 3.0.2 | |
+| Documentation API | `@asteasolutions/zod-to-openapi` 9.1.0 · `swagger-ui-express` 5.0.1 | |
+| Tests | `vitest` 5.1.2 · `supertest` 7.3.2 · `testcontainers` + `@testcontainers/mysql` 12.2.2 · `@playwright/test` 1.65.2 · `@testing-library/react` 16.3.3 · `msw` 3.0.8 · `@axe-core/playwright` 4.14.1 | |
+| Qualité | `eslint` 10.16.0 · `typescript-eslint` 8.74.0 · `prettier` 3.10.1 · `husky` 9.1.7 · `lint-staged` 17.6.3 · `@commitlint/cli` 21.3.0 | |
+| Landing (scènes) | `gsap` 3.15.1 · `three` 0.187.0 | Repris du prototype, chargés à la demande. |
+
+---
+
+## 3. Structure du dépôt
+
+```
+fjkm-antanetibe/
+├── apps/
+│   ├── api/                 # Express 5 + TypeScript (backend)
+│   ├── web/                 # Next.js 16 (landing publique)
+│   └── admin/               # React 19 + Vite 8 (back office)
+├── packages/
+│   ├── contracts/           # Schémas Zod, types, constantes de domaine (modules, actions, rôles), générateur OpenAPI
+│   └── config/              # tsconfig.base.json, eslint.config.base.js, prettier
+├── infra/
+│   ├── docker-compose.dev.yml   # MySQL (+ MailPit) pour le développement
+│   ├── docker-compose.prod.yml  # api + web + admin + mysql + reverse proxy
+│   ├── nginx/               # gabarits de reverse proxy (en-têtes de sécurité, proxy /api/v1)
+│   └── backup/              # scripts de sauvegarde / restauration
+├── .github/workflows/       # CI (lint, typecheck, tests, build, audit)
+├── .nvmrc  package.json  tsconfig.json
+├── README.md  PRD.md  …     # documents (voir README)
+```
+
+### 3.1 `apps/api`
+```
+apps/api/
+├── src/
+│   ├── server.ts                 # point d'entrée : charge la config, démarre HTTP + tâches
+│   ├── app.ts                    # fabrique Express (testable sans réseau)
+│   ├── config/
+│   │   ├── env.ts                # lecture + validation Zod de process.env (échec immédiat si invalide)
+│   │   ├── index.ts              # objet `config` typé, immuable — SEUL accès à l'environnement
+│   │   └── monitor-checks.ts     # définition des cibles de supervision (URLs issues de `config`)
+│   ├── db/
+│   │   ├── client.ts             # pool mysql2 + Drizzle
+│   │   ├── schema/               # tables Drizzle (une par fichier)
+│   │   ├── migrations/           # SQL généré par drizzle-kit (versionné)
+│   │   └── seed/                 # import du contenu historique, rôles, permissions
+│   ├── modules/                  # un dossier par domaine métier
+│   │   ├── auth/                 # routes, controller, service, repository, schémas
+│   │   ├── users/  roles/  permissions/
+│   │   ├── persons/  pastors/  timelines/  departments/  jubilees/  groups/
+│   │   ├── media/  places/
+│   │   ├── logs/  audit/
+│   │   ├── monitoring/           # checks, résultats, incidents, alertes
+│   │   ├── analytics/            # client GA4, synchronisation, agrégats
+│   │   ├── public/               # lecture publique (DTO réduits, cache HTTP)
+│   │   └── health/
+│   ├── middleware/               # request-id, logger, security, cors, csrf, authenticate, authorize, rate-limit, validate, error-handler
+│   ├── lib/                      # crypto, ids (ULID), time, mailer, storage, sentry, metrics, pagination
+│   ├── jobs/                     # tâches croner : sync GA4, vérifications, purge, alertes
+│   └── cli/                      # create-admin, rotate-secrets-check, purge
+├── tests/                        # unit/ integration/ integrity/ fixtures/ (voir TESTING.md)
+├── drizzle.config.ts  vitest.config.ts  tsconfig.json  .env.example
+```
+
+**Architecture en couches (par module)** — le sens des dépendances ne va que vers le bas :
+
+```
+routes  →  controller  →  service  →  repository  →  db (Drizzle)
+ (HTTP)    (parse/DTO)    (règles)    (SQL typé)
+```
+- *routes* : chemin, méthode, `authorize(module, action)`, `validate(schema)`.
+- *controller* : traduit HTTP ↔ service, jamais de SQL ni de règle métier.
+- *service* : règles métier (dernier admin, publication, verrouillage de compte), transactions, audit.
+- *repository* : requêtes ; aucun accès hors de cette couche.
+
+### 3.2 `apps/web` (Next.js)
+```
+apps/web/
+├── src/
+│   ├── app/                      # App Router
+│   │   ├── layout.tsx            # polices, métadonnées, consentement, Sentry
+│   │   ├── page.tsx              # accueil (frises, verset)
+│   │   ├── fiainana/ fanorenana/ olona/ mpitandrina/ sampana/[slug]/ jobily/ toerana/
+│   │   ├── taona/[id]/page.tsx   # détail d'une entrée de frise
+│   │   ├── api/revalidate/route.ts   # reçoit le webhook de l'API (secret partagé)
+│   │   ├── sitemap.ts  robots.ts  not-found.tsx  error.tsx
+│   ├── components/               # design system (voir DESIGN.md) ; scènes 3D en `dynamic(..., { ssr:false })`
+│   ├── lib/                      # client API serveur (fetch + tags de cache), analytics, consentement
+│   ├── config/env.ts             # validation Zod des variables (publiques et serveur)
+│   └── locales/mg.ts             # textes d'interface
+├── instrumentation.ts  instrumentation-client.ts  sentry.*.config.ts
+├── proxy.ts                      # en-têtes de sécurité / CSP à nonce
+├── next.config.ts  .env.example
+```
+Données : composants serveur qui appellent `API_INTERNAL_URL` ; chaque requête porte des **tags de cache** (`timeline:town-church`, `persons`…) ; le webhook `/api/revalidate` invalide les tags concernés lors d'une publication.
+
+### 3.3 `apps/admin` (React SPA)
+```
+apps/admin/
+├── src/
+│   ├── main.tsx  App.tsx  router.tsx
+│   ├── config/env.ts  defaults.ts    # seule porte d'entrée de la configuration
+│   ├── api/                          # client fetch typé (credentials: 'include', X-CSRF-Token, refresh single-flight)
+│   ├── auth/                         # AuthProvider, useAuth, canDo(), BroadcastChannel, heartbeat, garde de routes
+│   ├── features/
+│   │   ├── dashboard/  resources/  access/  logs/  monitoring/  places/  login/
+│   ├── components/                   # design system (Button, Field, Table, Sheet, Dialog, Toast, Chart…)
+│   ├── styles/                       # tokens.css (voir DESIGN.md), base.css, modules CSS
+│   ├── locales/mg.ts
+│   └── lib/                          # formatage dates (Indian/Antananarivo), a11y, charts (Chart.js)
+├── index.html  vite.config.ts  .env.example
+```
+
+---
+
+## 4. Décisions d'architecture (ADR)
+
+### ADR-001 — Monorepo npm workspaces avec contrat partagé
+**Statut** : Accepté · **Date** : 3 déc. 2026
+
+**Contexte.** Trois applications TypeScript partagent types, constantes de droits (modules, actions) et schémas de validation. Équipe réduite (1–3 personnes).
+
+| Option | Complexité | Cohérence des types | Outillage |
+|---|---|---|---|
+| **A. Monorepo npm workspaces + `packages/contracts`** | Faible | Excellente (un seul schéma) | npm uniquement |
+| B. Trois dépôts + paquet npm publié | Moyenne | Bonne mais versionnage à gérer | Registry privé |
+| C. Monorepo Nx/Turborepo | Moyenne | Excellente | Outil de plus à apprendre |
+
+**Décision** : A. **Compromis** : pas de cache de build distribué (inutile à cette taille). **Conséquences** : un `npm run check` valide tout ; si le build devient lent, Turborepo s'ajoute sans changer la structure. **Actions** : [ ] créer les workspaces ; [ ] `contracts` compilé en ESM + types ; [ ] CI sur `npm run check`.
+
+### ADR-002 — API REST Express 5 + Zod, découpage par modules et couches
+**Contexte.** Besoin d'un backend Node/TypeScript simple, lisible par des contributeurs non spécialistes, avec validation stricte.
+
+| Option | Maturité | Courbe | Remarque |
+|---|---|---|---|
+| **A. Express 5** | Très élevée | Faible | Demandé par le projet ; async natif depuis v5 |
+| B. Fastify | Élevée | Faible | Plus rapide, mais hors cahier des charges |
+| C. NestJS | Élevée | Forte | Trop de cérémonie pour ce périmètre |
+
+**Décision** : A, avec **Zod** comme unique source de validation et de génération OpenAPI ; couches routes → controller → service → repository. **Conséquences** : discipline d'équipe nécessaire (Express ne l'impose pas) ; la règle « pas de SQL hors repository » est vérifiée en revue et par une règle ESLint `no-restricted-imports`. **Actions** : [ ] gabarit de module ; [ ] règle ESLint ; [ ] `app.ts` exporté pour Supertest.
+
+### ADR-003 — Landing en Next.js (SSR + ISR) plutôt que SPA
+**Contexte.** Le prototype est une SPA Vite. Le public a besoin de SEO (recherche d'un nom, d'une date), de partage (Open Graph) et de rapidité sur réseau lent.
+
+| Option | SEO/partage | Perf mobile | Coût |
+|---|---|---|---|
+| **A. Next.js App Router, rendu serveur + ISR** | Excellent | Excellent (HTML pré-rendu) | Migration du prototype |
+| B. Garder la SPA Vite | Faible (contenu injecté en JS) | Moyen | Aucun |
+| C. Génération 100 % statique | Excellent | Excellent | Publication = rebuild complet |
+
+**Décision** : A. Les pages sont rendues côté serveur avec **tags de cache** ; l'API déclenche une **revalidation à la demande** à la publication (`REVALIDATE_URL`). Les scènes GSAP/Three (hero, prière, colombe, jubilé, frise) restent des composants clients chargés à la demande, désactivés si `prefers-reduced-motion`. **Conséquences** : un serveur Node de plus à exploiter ; hydratation à surveiller ; mises à jour de sécurité Next.js à appliquer rapidement. **Actions** : [ ] porter le routage hash (`#taona-<id>`) vers des routes réelles avec redirections ; [ ] sitemap dynamique ; [ ] budgets de performance en CI.
+
+### ADR-004 — Back office en React + Vite (SPA), pas en Next.js
+**Contexte.** Interface privée, derrière login, sans besoin de SEO, très interactive (tableaux, graphiques, formulaires).
+
+**Décision** : SPA React 19 + Vite 8, React Router en mode bibliothèque, TanStack Query pour l'état serveur, Chart.js pour les graphiques. **Alternatives écartées** : Next.js (rendu serveur inutile derrière login, surface d'attaque et d'exploitation accrue) ; Tailwind/shadcn (le design system du prototype repose déjà sur des tokens CSS, voir [DESIGN.md](./DESIGN.md)). **Conséquences** : bundle statique servi par le reverse proxy ; la sécurité repose sur l'API (jamais sur le masquage d'UI). **Actions** : [ ] garde de routes basée sur `canDo()` ; [ ] découpage par route (`lazy`) ; [ ] Chart.js chargé seulement pour tableau de bord et monitoring.
+
+### ADR-005 — Authentification par cookies httpOnly, même origine via reverse proxy
+**Contexte.** Exigence : jetons dans des cookies `httpOnly` + `Secure`, **aucun jeton dans `localStorage`**, déconnexion simultanée de tous les onglets. Détail complet : [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md).
+
+| Option | Sécurité XSS | CSRF | Complexité |
+|---|---|---|---|
+| **A. JWT d'accès court + jeton de refresh opaque rotatif, deux cookies httpOnly, session validée côté serveur** | Jetons invisibles de JS | Maîtrisé (SameSite=Strict + Origin + jeton CSRF en mémoire) | Moyenne |
+| B. Session serveur classique (identifiant opaque unique) | Idem | Idem | Faible, mais état à chaque requête |
+| C. JWT dans `localStorage` | **Exposé au XSS** | Aucun | Faible — **refusé** |
+
+**Décision** : A, servi **sur la même origine** que le back office (`https://admin.<domaine>/api/v1` proxifié vers l'API) : pas de CORS en production, `SameSite=Strict` fonctionnel, préfixes `__Host-`/`__Secure-`. Déconnexion multi-onglets via `BroadcastChannel` + invalidation côté serveur + 401 `AUTH_SESSION_REVOKED`. **Conséquences** : le reverse proxy fait partie de l'architecture ; le développement local utilise le proxy Vite. **Actions** : [ ] table `sessions` ; [ ] middleware `authenticate` ; [ ] client API admin avec refresh *single-flight* (Web Locks).
+
+### ADR-006 — MySQL 9.7 LTS avec Drizzle ORM et migrations versionnées
+**Contexte.** Base relationnelle demandée ; contenu fortement relationnel (frises ↔ personnes, droits), volumétrie faible (milliers de lignes).
+
+| Option | Typage | Migrations | Risque |
+|---|---|---|---|
+| **A. Drizzle ORM + drizzle-kit** | Excellent, SQL explicite | SQL versionné | Version < 1.0 → épingler |
+| B. Prisma | Excellent | Fiables | Moteur supplémentaire, abstraction plus lourde |
+| C. Knex / SQL brut | Moyen | Manuelles | Plus de code à maintenir |
+
+**Décision** : A, pool `mysql2`, **UTC** partout, `utf8mb4`, `InnoDB`, clés `CHAR(26)` ULID. Détail : [DATABASE.md](./DATABASE.md). **Conséquences** : les migrations sont du SQL relu en PR ; pas de modification manuelle de la base en production. **Actions** : [ ] schéma initial ; [ ] seed idempotent ; [ ] job de sauvegarde.
+
+### ADR-007 — Monitoring : Sentry + Prometheus + logs JSON + vérifications synthétiques
+**Contexte.** Exigence : monitoring par paquets côté backend **et** frontend ; le back office doit aussi afficher la santé du site.
+
+| Couche | Outil | Rôle |
+|---|---|---|
+| Erreurs & traces (api/web/admin) | **Sentry SDK** (`@sentry/node`, `@sentry/nextjs`, `@sentry/react`) via `SENTRY_DSN` | Exceptions, performance, release, sourcemaps. Compatible GlitchTip auto-hébergé. |
+| Logs | **pino** + `pino-http` | JSON, `requestId`, redaction des secrets/cookies |
+| Métriques API | **prom-client** sur port interne `METRICS_PORT` | Latence, erreurs, pool MySQL, boucle d'événements, jobs |
+| Web Vitals | Sentry Browser Tracing + `web-vitals` → GA4 | LCP, INP, CLS réels |
+| Disponibilité du site | Module `monitoring` (croner + `fetch` + `tls`) → tables `monitor_*` | Alimente la page « Fanaraha-maso ny tranonkala » et les alertes |
+
+**Décision** : combiner ces outils. **Conséquences** : le DSN, les taux d'échantillonnage et les seuils sont en configuration ; sans DSN, le SDK est inactif (développement). Les vérifications synthétiques ne remplacent pas une surveillance **externe** : prévoir un moniteur indépendant (UptimeRobot, Better Stack…) qui surveille l'API elle-même. **Actions** : [ ] initialiser Sentry en premier import ; [ ] dashboard Grafana de base ; [ ] alertes e-mail.
+
+### ADR-008 — Analytics : GA4 comme source, agrégats mis en cache dans MySQL
+**Contexte.** Le tableau de bord affiche visiteurs, pays, heatmap pages × jours, histogramme mensuel et clics. La Data API de GA4 a des quotas et de la latence.
+
+**Décision** : la landing envoie ses évènements à GA4 (gtag, après consentement, évènement `button_click` avec `button_name`) ; une tâche planifiée de l'API **synchronise chaque nuit** (et à la demande, limitée) les agrégats vers `analytics_metrics` ; le tableau de bord lit **uniquement MySQL**. **Conséquences** : données J-1 (pas de temps réel) ; l'API détient une clé de compte de service (variable d'environnement). **Alternative écartée** : appeler GA4 à chaque ouverture du tableau (lent, quotas). **Actions** : [ ] client Data API ; [ ] job idempotent (upsert par date/métrique/dimension) ; [ ] mode « sans GA4 » avec états vides.
+
+### ADR-009 — Médias : stockage abstrait, ré-encodage serveur
+**Décision** : interface `StorageDriver` (`local` en v1, `s3` possible), fichiers hors du dossier web, noms générés (ULID), types vérifiés par signature (`file-type`), ré-encodage `sharp` (suppression EXIF, WebP + variantes responsives), taille max par configuration. **Conséquences** : sauvegarde des médias au même titre que la base ; CDN optionnel plus tard.
+
+### ADR-010 — Déploiement : conteneurs sur un VPS derrière un reverse proxy
+**Décision** : Docker Compose (`api`, `web`, `admin` statique, `mysql`, `proxy`), TLS automatique (Caddy ou Nginx + certbot), sauvegardes chiffrées hors serveur. **Conséquences** : une seule instance d'API (limiteurs de débit en mémoire acceptables) ; passage à plusieurs instances ⇒ stockage partagé pour rate limiting et planificateur (verrou MySQL `GET_LOCK`) déjà prévu pour les jobs.
+
+---
+
+## 5. Flux principaux
+
+### 5.1 Lecture publique
+```mermaid
+sequenceDiagram
+  participant B as Navigateur
+  participant W as Next.js
+  participant A as API
+  B->>W: GET /olona
+  alt page en cache valide
+    W-->>B: HTML (cache ISR)
+  else expirée / invalidée
+    W->>A: GET /api/v1/public/persons (tags)
+    A-->>W: JSON (published only, Cache-Control)
+    W-->>B: HTML rendu
+  end
+```
+
+### 5.2 Publication → mise à jour du site
+```mermaid
+sequenceDiagram
+  participant E as Éditeur (admin)
+  participant A as API
+  participant D as MySQL
+  participant W as Next.js
+  E->>A: POST /api/v1/persons/{id}/publish (cookie + CSRF)
+  A->>D: status=published, audit_log
+  A->>W: POST /api/revalidate {tags} (REVALIDATE_SECRET)
+  W-->>A: 200
+  A-->>E: 200 {data}
+```
+
+### 5.3 Synchronisation analytics
+`croner` (nuit) → verrou MySQL → GA4 Data API (visiteurs/pays/pages/évènements par jour) → upsert `analytics_metrics` → le tableau de bord interroge `/api/v1/analytics/*`.
+
+### 5.4 Supervision
+`croner` (intervalle configuré) → pour chaque `monitor_checks` : `fetch` avec délai max, mesure du temps, statut `ok | degraded | down` selon seuils → `monitor_results` ; ouverture/fermeture d'`incidents` ; envoi d'alerte si seuil de `settings` franchi ; contrôle d'expiration SSL par `tls.connect`.
+
+---
+
+## 6. Configuration
+
+- **Une seule porte d'entrée** par application : `config/env.ts` valide `process.env` (ou `import.meta.env`) avec Zod **au démarrage** ; l'application refuse de démarrer si une variable manque ou est invalide.
+- Le reste du code importe l'objet `config`, **jamais** `process.env` (règle ESLint `no-restricted-properties`).
+- Pas d'URL, port, durée, seuil, nom de cookie, nom de domaine ou secret littéral dans le code (règle ESLint sur les littéraux `https?://`, exceptions : tests et fichiers de configuration).
+- Valeurs par défaut métier (seuils de monitoring, tailles de pages) : **fichier de configuration versionné** (`config/defaults.ts`) surchargeable par variable.
+- Détail et liste complète : [SETUP.md](./SETUP.md).
+
+## 7. Gestion des erreurs et des journaux
+
+- Un **middleware d'erreur unique** transforme toute exception en réponse `application/problem+json` (RFC 9457) avec `code`, `requestId` ; les erreurs 5xx sont envoyées à Sentry et écrites dans `error_logs` (regroupées par empreinte).
+- Les erreurs front (landing/admin) sont capturées par Sentry ; l'admin n'expose jamais de trace à l'utilisateur.
+- Un `X-Request-Id` est généré (ou repris) à l'entrée, propagé dans les logs, les réponses et les tags Sentry.
+- Redaction : `authorization`, `cookie`, `set-cookie`, `password*`, `token*` ne sont jamais journalisés.
+
+## 8. Performance et cache
+
+| Couche | Stratégie |
+|---|---|
+| Landing | ISR + tags, `next/image`, polices auto-hébergées (`next/font`), scènes 3D différées |
+| API publique | `Cache-Control: public, max-age=…, stale-while-revalidate`, `ETag`, compression |
+| API privée | `Cache-Control: no-store` |
+| MySQL | Index décrits dans [DATABASE.md](./DATABASE.md), pool borné, requêtes paginées |
+| Analytics | Agrégats pré-calculés, aucune requête GA4 à l'ouverture du tableau |
+| Admin | Code-splitting par route, Chart.js à la demande, TanStack Query (`staleTime` configurable) |
+
+## 9. Fiabilité et sauvegarde
+
+- Arrêt propre (`SIGTERM`) : cesser d'accepter, terminer les requêtes, fermer le pool.
+- Migrations appliquées **avant** le démarrage de la nouvelle version ; migrations rétro-compatibles (expand/contract).
+- Sauvegarde quotidienne `mysqldump --single-transaction` + médias, chiffrées, copiées hors serveur ; restauration testée (voir [TESTING.md](./TESTING.md#64-tests-de-restauration)).
+- Health : `GET /api/v1/health/live` (processus) et `/ready` (base joignable).
+
+## 10. Risques d'architecture
+
+| Risque | Impact | Parade |
+|---|---|---|
+| Écosystème très récent (TS 7, Node 26, Vite 8, Next 16) | Incompatibilités d'outils | CI complète, versions épinglées, repli documenté |
+| Drizzle < 1.0 | Changements cassants | Version exacte, tests d'intégrité de schéma |
+| Cookies `Secure` en développement local (Safari) | Connexion impossible en local | Variables `COOKIE_*` adaptées au mode local ([SETUP.md](./SETUP.md)) |
+| Source unique GA4 | Indisponibilité des chiffres | Cache MySQL + états vides explicites |
+| Instance unique | Panne = indisponibilité | Landing en ISR, sauvegardes, supervision externe, runbooks ([DEBUGGING.md](./DEBUGGING.md)) |
