@@ -4,6 +4,8 @@ interface AppErrorOptions {
   detail?: string;
   errors?: FieldError[];
   details?: Record<string, unknown>;
+  /** Attente demandée au client (en-tête Retry-After). */
+  retryAfterSeconds?: number;
   /** Erreur d’origine : journalisée, jamais renvoyée au client. */
   cause?: unknown;
 }

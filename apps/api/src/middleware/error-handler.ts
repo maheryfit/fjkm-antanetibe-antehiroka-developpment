@@ -27,7 +27,8 @@ export const errorHandler =
     }
     if (res.headersSent) return next(error);
 
-    const { detail, errors, details } = appError.options;
+    const { detail, errors, details, retryAfterSeconds } = appError.options;
+    if (retryAfterSeconds !== undefined) res.setHeader('Retry-After', retryAfterSeconds);
     const problem: Problem = {
       type: `${publicUrl.replace(/\/$/, '')}/problems/${slug(appError.code)}`,
       title: TITLES[appError.code],
@@ -37,6 +38,7 @@ export const errorHandler =
       ...(detail && { detail }),
       ...(errors && { errors }),
       ...(details && { details }),
+      ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
     };
     res.status(appError.status).type('application/problem+json').json(problem);
   };
