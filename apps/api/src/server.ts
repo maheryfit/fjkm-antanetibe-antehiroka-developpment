@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { createDb } from './db/client.js';
+import { assertSourceLanguage, SourceLanguageMismatch } from './db/source-language.js';
 import { createLogger } from './lib/logger.js';
 
 const logger = createLogger(config);
@@ -14,6 +15,15 @@ const server = createApp({ config, logger, checkDb: database.ping }).listen(conf
   logger.info({ port: config.http.port }, 'API démarrée');
 });
 server.requestTimeout = config.http.requestTimeoutMs;
+
+// Base injoignable : /health/ready le signale ; langue source incohérente : arrêt.
+assertSourceLanguage(database.db, config.i18n.defaultLocale).catch((error: unknown) => {
+  if (error instanceof SourceLanguageMismatch) {
+    logger.fatal({ err: error }, 'configuration incohérente avec la base');
+    process.exit(1);
+  }
+  logger.warn({ err: error }, 'langue source non vérifiée');
+});
 
 function shutdown(signal: string) {
   logger.info({ signal }, 'arrêt');

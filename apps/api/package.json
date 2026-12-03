@@ -15,7 +15,8 @@
     "db:migrate": "tsx --env-file=.env src/db/migrate-run.ts",
     "db:check": "node scripts/db-check.mjs",
     "db:studio": "node --env-file=.env --import tsx ../../node_modules/drizzle-kit/bin.cjs studio",
-    "test:integration": "vitest run --project integration"
+    "test:integration": "vitest run --project integration",
+    "db:seed": "tsx --env-file=.env src/db/seed/run.ts"
   },
   "dependencies": {
     "@fjkm/contracts": "0.1.0",
