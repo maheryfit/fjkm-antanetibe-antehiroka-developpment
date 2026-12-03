@@ -92,7 +92,7 @@ npm run dev:debug -w apps/api      # idem + --inspect=0.0.0.0:${API_DEBUG_PORT}
 
 ### 2.4 Base de données
 ```bash
-docker compose exec db mysql -u"$DB_USER" -p"$DB_PASSWORD" "$DB_NAME"
+docker compose --env-file infra/.env -f infra/docker-compose.dev.yml exec mysql mysql -u"$DB_USER" -p"$DB_PASSWORD" "$DB_NAME"
 ```
 - Journal des requêtes lentes (dev) : `SET GLOBAL slow_query_log = 1; SET GLOBAL long_query_time = 0.2;`
 - Plan d'exécution : `EXPLAIN ANALYZE SELECT …;` — chercher `type: ALL` (balayage complet) sur les tables volumineuses (`connection_logs`, `monitor_results`, `audit_log`).
@@ -143,13 +143,13 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 |---|---|---|
 | Connexion « réussie » mais retour immédiat à l'écran de connexion (local) | `COOKIE_SECURE=true` en HTTP : le navigateur refuse le cookie `Secure` ; ou préfixe `__Host-` en HTTP | En local : `COOKIE_SECURE=false` et **noms sans préfixe** (voir [SETUP.md](./SETUP.md)). L'API refuse cette combinaison en production |
 | Cookie non envoyé vers l'API | Admin et API sur des origines différentes en dev | Utiliser le **proxy de dev** Vite (`/api` → API) pour rester même origine ; ne pas contourner par CORS + `SameSite=None` |
-| `403 CSRF` sur toutes les écritures après rechargement | Jeton CSRF gardé en mémoire : perdu au rechargement | Normal : le client le redemande via `GET /auth/session` au démarrage ; vérifier que cet appel précède la première écriture |
+| `403 CSRF` sur toutes les écritures après rechargement | Jeton CSRF gardé en mémoire : perdu au rechargement | Normal : le client le redemande via `GET /auth/me` au démarrage ; vérifier que cet appel précède la première écriture |
 | `403 CSRF` seulement derrière le proxy | `Origin`/`Host` réécrits | Aligner `CORS_ORIGINS`/`ALLOWED_ORIGINS`/`ADMIN_PUBLIC_URL` avec l'origine réelle ; le proxy doit conserver `Origin` |
 | Boucle `401 → refresh → 401` | Refresh tourné non pris en compte, ou horloge décalée | Vérifier un **seul** refresh en vol (Web Locks) ; synchroniser l'heure (NTP) : l'écart serveur ↔ base fausse `exp` |
 | `401 AUTH_REFRESH_REUSED` répétés | Deux onglets ont refreshé en même temps hors du verrou, ou un cookie a été copié | Vérifier le verrou `navigator.locks` ; fenêtre de grâce `REFRESH_REUSE_GRACE_SECONDS` ; toute la famille est révoquée par conception → se reconnecter |
 | Déconnexion non propagée aux autres onglets | `BroadcastChannel` indisponible (navigation privée anciennes versions, iframe) | Le filet (retour de focus, pulsation, `401 AUTH_SESSION_REVOKED`) doit couvrir ; vérifier les 3 chemins (E2b de [TESTING.md](./TESTING.md)) |
 | Safari : session perdue | ITP/cookies tiers si domaines différents | Garder admin et API sur le **même domaine** ; `SameSite=Strict` + même site |
-| `423 AUTH_LOCKED` | Verrouillage progressif | Attendre `Retry-After` ; en dev : `npm run user:unlock -w apps/api -- --email <email>` (script local, tracé dans l'audit) |
+| `423 AUTH_ACCOUNT_LOCKED` | Verrouillage progressif | Attendre `Retry-After` ; en dev : `npm run user:unlock -w apps/api -- --email <email>` (script local, tracé dans l'audit) |
 | E-mails (invitation, mot de passe oublié) jamais reçus | SMTP mal configuré / MailPit non lancé | `SMTP_*` ; en local ouvrir MailPit (`MAILPIT_UI_PORT`) ; regarder `job_runs` et journaux |
 
 ### 4.2 API
@@ -186,7 +186,7 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 | Graphique Chart.js qui déborde / ne se redimensionne pas | Conteneur sans taille définie ; `maintainAspectRatio` | Conteneur à hauteur fixe + `responsive: true, maintainAspectRatio: false` ; `ResizeObserver` si masqué dans un onglet |
 | `Canvas is already in use` | Graphique non détruit au démontage | `chart.destroy()` dans le nettoyage de l'effet |
 | Données obsolètes après une écriture | Clés de requête non invalidées | `queryClient.invalidateQueries({ queryKey: [resource] })` après mutation |
-| Menu montre un module interdit | Permissions non rechargées | Recharger `GET /auth/session` à chaque (re)connexion et sur `401/403` |
+| Menu montre un module interdit | Permissions non rechargées | Recharger `GET /auth/me` à chaque (re)connexion et sur `401/403` |
 | Défilement horizontal en mobile | Tableau non converti en cartes | Voir composant *ResponsiveTable* de [DESIGN.md](./DESIGN.md) |
 | Carte (lieux) : repère mal placé | Inversion lat/lng ou projection | Ordre `[lat, lng]` partout dans l'API ; conversion unique dans `features/places/geo` (testée) |
 
@@ -239,14 +239,14 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 ### 6.1 « Le site public ne répond pas »
 1. `GET /api/v1/health/live` puis `/health/ready` (de l'extérieur et depuis le serveur).
 2. Reverse proxy : `docker compose ps`, journaux du proxy (502/504 ?).
-3. `ready` en 503 ⇒ base : `docker compose ps db`, espace disque, connexions saturées (`SHOW PROCESSLIST`).
+3. `ready` en 503 ⇒ base : `docker compose ps mysql`, espace disque, connexions saturées (`SHOW PROCESSLIST`).
 4. Landing seule en panne : relancer `web` ; l'API et le back office doivent rester utilisables.
 5. Ouvrir/mettre à jour l'incident dans **Fanaraha-maso ny tranonkala** ; journaliser la cause.
 
 ### 6.2 « Personne ne peut se connecter »
 1. Voir la dernière heure de `connection_logs` (`failure_reason`).
 2. Beaucoup de `lockout` ⇒ attaque par force brute : vérifier l'IP, le limiteur, éventuellement bloquer en amont.
-3. `AUTH_TOKEN_*` partout ⇒ secret JWT modifié ou horloge dérivée : comparer `JWT_SECRET` entre instances ; NTP.
+3. `AUTH_TOKEN_*` partout ⇒ secret JWT modifié ou horloge dérivée : comparer `JWT_SECRETS` entre instances ; NTP.
 4. Erreurs base ⇒ voir 6.1.
 5. En dernier recours (perte du dernier administrateur) : `npm run user:create-admin -w apps/api` sur le serveur (nécessite l'accès shell ; événement audité).
 

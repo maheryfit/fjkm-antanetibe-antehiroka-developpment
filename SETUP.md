@@ -325,7 +325,8 @@ jobs:
       - run: npm run lint && npm run typecheck && npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
-      - run: npx gitleaks detect --no-banner
+      # image officielle épinglée (le paquet npm « gitleaks » appartient à un tiers) :
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:<tag>@sha256:<empreinte> git /repo --no-banner --redact
   integration:          # Testcontainers lance un MySQL jetable
     needs: check
     runs-on: ubuntu-latest

@@ -29,10 +29,11 @@ npm install                  # workspaces : api, web, admin, contracts
 cp apps/api/.env.example   apps/api/.env      # puis éditer (voir SETUP.md)
 cp apps/web/.env.example   apps/web/.env.local
 cp apps/admin/.env.example apps/admin/.env
-docker compose -f infra/docker-compose.dev.yml up -d mysql
+cp infra/.env.example      infra/.env
+docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up -d
 npm run db:migrate -w apps/api
 npm run db:seed -w apps/api                   # importe le contenu historique
-npm run user:create-admin -w apps/api         # crée le premier administrateur (mot de passe demandé)
+npm run user:create-admin -w apps/api         # premier administrateur : livré en phase P1 (pas encore disponible)
 npm run dev                                   # api + web + admin en parallèle
 ```
 
