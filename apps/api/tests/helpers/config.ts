@@ -29,6 +29,8 @@ export const validEnv: Record<string, string> = {
   REVALIDATE_URL: 'http://web.test/api/revalidate',
   REVALIDATE_SECRET: 'test-only-revalidate-secret',
   LOG_LEVEL: 'silent',
+  // coût minimal pour des tests rapides
+  ARGON2_MEMORY_KIB: '1024',
 };
 
 export const testConfig = (overrides: Record<string, string> = {}): Config => loadConfig({ ...validEnv, ...overrides });

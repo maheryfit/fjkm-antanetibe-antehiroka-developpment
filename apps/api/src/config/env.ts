@@ -22,6 +22,8 @@ const split = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean);
 const url = z.url({ protocol: /^https?$/ });
+const positive = (fallback: number) => integer(fallback, 1);
+const isOrigin = (value: string) => URL.canParse(value) && new URL(value).origin === value;
 const longEnough = (value: string) => Buffer.byteLength(value) >= MIN_SECRET_BYTES;
 const tooShort = `au moins ${MIN_SECRET_BYTES} octets par secret`;
 
@@ -44,7 +46,9 @@ const schema = z.object({
   DB_LOG_QUERIES: flag('false'),
   ADMIN_PUBLIC_URL: url,
   WEB_PUBLIC_URL: url,
-  ALLOWED_ORIGINS: required.transform(split).refine((items) => items.length > 0, 'au moins une origine'),
+  ALLOWED_ORIGINS: required
+    .transform(split)
+    .refine((items) => items.length > 0 && items.every(isOrigin), 'origines exactes attendues (sans chemin ni barre finale)'),
   CORS_ORIGINS: z.string().default('').transform(split),
   DB_HOST: required,
   DB_PORT: port,
@@ -65,8 +69,36 @@ const schema = z.object({
   JWT_AUDIENCE: required,
   COOKIE_SECURE: flag('true'),
   CSRF_SECRET: required.refine(longEnough, tooShort),
+  ACCESS_TOKEN_TTL_SECONDS: positive(defaults.ACCESS_TOKEN_TTL_SECONDS),
+  SESSION_IDLE_MINUTES: positive(defaults.SESSION_IDLE_MINUTES),
+  SESSION_ABSOLUTE_HOURS: positive(defaults.SESSION_ABSOLUTE_HOURS),
+  REMEMBER_DAYS: positive(defaults.REMEMBER_DAYS),
+  SESSION_IDLE_DAYS_REMEMBER: positive(defaults.SESSION_IDLE_DAYS_REMEMBER),
+  REFRESH_REUSE_GRACE_SECONDS: integer(defaults.REFRESH_REUSE_GRACE_SECONDS, 0),
+  COOKIE_ACCESS_NAME: z.string().default(defaults.COOKIE_ACCESS_NAME),
+  COOKIE_REFRESH_NAME: z.string().default(defaults.COOKIE_REFRESH_NAME),
+  COOKIE_REFRESH_PATH: z.string().startsWith('/').default(defaults.COOKIE_REFRESH_PATH),
+  COOKIE_SAMESITE: z.enum(['strict', 'lax']).default('strict'),
+  ARGON2_MEMORY_KIB: integer(defaults.ARGON2_MEMORY_KIB, 1024),
+  ARGON2_TIME_COST: integer(defaults.ARGON2_TIME_COST, 2),
+  ARGON2_PARALLELISM: positive(defaults.ARGON2_PARALLELISM),
+  PASSWORD_MIN_LENGTH: integer(defaults.PASSWORD_MIN_LENGTH, 8, 128),
+  PASSWORD_BREACH_CHECK: flag('false'),
+  LOGIN_MAX_ATTEMPTS: positive(defaults.LOGIN_MAX_ATTEMPTS),
+  LOGIN_LOCK_BASE_SECONDS: positive(defaults.LOGIN_LOCK_BASE_SECONDS),
+  LOGIN_LOCK_MAX_SECONDS: positive(defaults.LOGIN_LOCK_MAX_SECONDS),
+  LOGIN_ATTEMPT_RESET_MINUTES: positive(defaults.LOGIN_ATTEMPT_RESET_MINUTES),
+  RESET_TOKEN_TTL_MINUTES: positive(defaults.RESET_TOKEN_TTL_MINUTES),
+  INVITE_TOKEN_TTL_HOURS: positive(defaults.INVITE_TOKEN_TTL_HOURS),
+  RATE_LIMIT_AUTH_MAX: positive(defaults.RATE_LIMIT_AUTH_MAX),
+  RATE_LIMIT_AUTH_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_AUTH_WINDOW_SECONDS),
+  RATE_LIMIT_PRIVATE_MAX: positive(defaults.RATE_LIMIT_PRIVATE_MAX),
+  RATE_LIMIT_PRIVATE_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_PRIVATE_WINDOW_SECONDS),
   SMTP_HOST: required,
   SMTP_PORT: port,
+  SMTP_SECURE: flag('false'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: required,
   STORAGE_DRIVER: z.enum(['local', 's3']),
   STORAGE_PUBLIC_BASE_URL: url,
@@ -104,7 +136,15 @@ function unsafeValues(env: Record<string, string>): string[] {
   if (env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' && env.APP_ENV !== 'local' && env.APP_ENV !== 'test') {
     problems.push('DB_ALLOW_PUBLIC_KEY_RETRIEVAL: autorisé seulement avec APP_ENV=local ou test');
   }
+  // Les préfixes __Host- et __Secure- sont refusés par le navigateur sans l'attribut Secure.
+  for (const key of ['COOKIE_ACCESS_NAME', 'COOKIE_REFRESH_NAME']) {
+    if (env[key]?.startsWith('__') && env.COOKIE_SECURE === 'false') problems.push(`${key}: préfixe impossible sans COOKIE_SECURE=true`);
+  }
+  if (env.PASSWORD_BREACH_CHECK === 'true') problems.push('PASSWORD_BREACH_CHECK: contrôle pas encore disponible, laisser false');
   if (env.APP_ENV === 'production') {
+    if (!env.COOKIE_ACCESS_NAME?.startsWith('__Host-')) problems.push('COOKIE_ACCESS_NAME: préfixe __Host- obligatoire en production');
+    if (!env.COOKIE_REFRESH_NAME?.startsWith('__Secure-')) problems.push('COOKIE_REFRESH_NAME: préfixe __Secure- obligatoire en production');
+    if (env.COOKIE_SAMESITE && env.COOKIE_SAMESITE !== 'strict') problems.push('COOKIE_SAMESITE: strict obligatoire en production');
     if (env.COOKIE_SECURE === 'false') problems.push('COOKIE_SECURE: doit valoir true en production');
     for (const key of ['DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO']) {
       if (env[key] === 'true') problems.push(`${key}: interdit en production`);
@@ -160,7 +200,43 @@ function shape(e: z.output<typeof schema>) {
       cookieSecure: e.COOKIE_SECURE,
     },
     urls: { admin: e.ADMIN_PUBLIC_URL, web: e.WEB_PUBLIC_URL },
-    mail: { host: e.SMTP_HOST, port: e.SMTP_PORT, from: e.MAIL_FROM },
+    mail: {
+      host: e.SMTP_HOST,
+      port: e.SMTP_PORT,
+      secure: e.SMTP_SECURE,
+      user: e.SMTP_USER,
+      password: e.SMTP_PASSWORD,
+      from: e.MAIL_FROM,
+    },
+    auth: {
+      accessTtlSeconds: e.ACCESS_TOKEN_TTL_SECONDS,
+      idleMinutes: e.SESSION_IDLE_MINUTES,
+      absoluteHours: e.SESSION_ABSOLUTE_HOURS,
+      rememberDays: e.REMEMBER_DAYS,
+      idleDaysRemember: e.SESSION_IDLE_DAYS_REMEMBER,
+      reuseGraceSeconds: e.REFRESH_REUSE_GRACE_SECONDS,
+      cookie: {
+        accessName: e.COOKIE_ACCESS_NAME,
+        refreshName: e.COOKIE_REFRESH_NAME,
+        refreshPath: e.COOKIE_REFRESH_PATH,
+        sameSite: e.COOKIE_SAMESITE,
+        secure: e.COOKIE_SECURE,
+      },
+      argon2: { memoryKib: e.ARGON2_MEMORY_KIB, timeCost: e.ARGON2_TIME_COST, parallelism: e.ARGON2_PARALLELISM },
+      passwordMinLength: e.PASSWORD_MIN_LENGTH,
+      lock: {
+        maxAttempts: e.LOGIN_MAX_ATTEMPTS,
+        baseSeconds: e.LOGIN_LOCK_BASE_SECONDS,
+        maxSeconds: e.LOGIN_LOCK_MAX_SECONDS,
+        resetMinutes: e.LOGIN_ATTEMPT_RESET_MINUTES,
+      },
+      resetTtlMinutes: e.RESET_TOKEN_TTL_MINUTES,
+      inviteTtlHours: e.INVITE_TOKEN_TTL_HOURS,
+    },
+    rate: {
+      auth: { max: e.RATE_LIMIT_AUTH_MAX, windowSeconds: e.RATE_LIMIT_AUTH_WINDOW_SECONDS },
+      private: { max: e.RATE_LIMIT_PRIVATE_MAX, windowSeconds: e.RATE_LIMIT_PRIVATE_WINDOW_SECONDS },
+    },
     storage: { driver: e.STORAGE_DRIVER, publicBaseUrl: e.STORAGE_PUBLIC_BASE_URL },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET },
     monitor: {
