@@ -50,11 +50,12 @@ export async function logConnection(db: Pick<Database, 'insert'>, entry: typeof 
   await db.insert(connectionLogs).values(entry);
 }
 
+/** Dernier échec compté : un essai refusé (verrou, compte désactivé) porte une raison et ne prolonge rien. */
 export async function lastFailureAt(db: Reader, email: string): Promise<Date | undefined> {
   const [row] = await db
     .select({ ts: connectionLogs.ts })
     .from(connectionLogs)
-    .where(and(eq(connectionLogs.email, email), eq(connectionLogs.event, 'failed')))
+    .where(and(eq(connectionLogs.email, email), eq(connectionLogs.event, 'failed'), isNull(connectionLogs.reason)))
     .orderBy(desc(connectionLogs.ts))
     .limit(1);
   return row?.ts;

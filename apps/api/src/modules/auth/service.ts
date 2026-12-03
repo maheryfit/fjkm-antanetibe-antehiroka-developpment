@@ -6,10 +6,18 @@ import { sessions, users } from '../../db/schema/index.js';
 import type { Auth } from '../../http/routes.js';
 import type { Clock } from '../../lib/clock.js';
 import { AppError } from '../../lib/errors.js';
+import { createKeyedQueue } from '../../lib/keyed-queue.js';
 import type { PermissionCache } from '../../middleware/authorize.js';
 import { createGhostLock, isStale, lockSeconds, secondsUntil } from './lockout.js';
 import { hashPassword, needsRehash, verifyDummy, verifyPassword } from './passwords.js';
-import { findProfile, findSession, findUserByEmail, lastFailureAt, logConnection, revokeSessions } from './repository.js';
+import {
+  findProfile,
+  findSession,
+  findUserByEmail,
+  lastFailureAt,
+  logConnection,
+  revokeSessions,
+} from './repository.js';
 import { csrfFor, newOpaqueToken, sha256, signAccess, verifyAccess } from './tokens.js';
 
 export interface AuthDependencies {
@@ -40,6 +48,9 @@ const DAY = 24 * HOUR;
 
 export function createAuthService({ config, db, clock, ids, permissions }: AuthDependencies) {
   const ghosts = createGhostLock(config.auth.lock);
+  // Un seul essai à la fois par e-mail : des essais simultanés ne passent pas sous le verrou.
+  // ponytail: file en mémoire, valable pour une seule instance (ADR-010) ; verrou partagé au-delà.
+  const oneAtATime = createKeyedQueue();
   const locked = (seconds: number) => new AppError('AUTH_ACCOUNT_LOCKED', { retryAfterSeconds: seconds });
 
   const record = (
@@ -87,7 +98,12 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
     };
   }
 
-  async function open(userId: string, sessionId: string, refresh: string | undefined, remember: boolean): Promise<Opened> {
+  async function open(
+    userId: string,
+    sessionId: string,
+    refresh: string | undefined,
+    remember: boolean,
+  ): Promise<Opened> {
     const access = await signAccess(config, { userId, sessionId }, clock());
     return { me: await me({ userId, sessionId }), tokens: { access, remember, ...(refresh && { refresh }) } };
   }
@@ -110,71 +126,77 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
     });
   }
 
-  return {
-    me,
-
-    async login(input: { email: string; password: string; remember: boolean }, client: Client): Promise<Opened> {
-      const now = clock();
-      const user = await findUserByEmail(db, input.email);
-      // Compte invité sans mot de passe : traité comme inconnu.
-      if (!user?.passwordHash) {
-        const who = { email: input.email };
-        const waiting = ghosts.remaining(input.email, now);
-        if (waiting) {
-          await record(db, 'failed', who, client, 'locked');
-          throw locked(waiting);
-        }
-        await verifyDummy(config, input.password);
-        const seconds = ghosts.fail(input.email, now);
-        await record(db, 'failed', who, client);
-        if (seconds) await record(db, 'locked', who, client);
-        throw new AppError('AUTH_INVALID_CREDENTIALS');
-      }
-
-      const who = { email: user.email, userId: user.id };
-      const waiting = secondsUntil(user.lockedUntil, now);
+  async function attempt(
+    input: { email: string; password: string; remember: boolean },
+    client: Client,
+  ): Promise<Opened> {
+    const now = clock();
+    const user = await findUserByEmail(db, input.email);
+    // Compte invité sans mot de passe : traité comme inconnu.
+    if (!user?.passwordHash) {
+      const who = { email: input.email };
+      const waiting = ghosts.remaining(input.email, now);
       if (waiting) {
         await record(db, 'failed', who, client, 'locked');
         throw locked(waiting);
       }
-      if (!(await verifyPassword(user.passwordHash, input.password))) {
-        await fail(user, client);
-        throw new AppError('AUTH_INVALID_CREDENTIALS');
-      }
-      if (user.status !== 'active') {
-        await record(db, 'failed', who, client, 'account_disabled');
-        throw new AppError('AUTH_ACCOUNT_DISABLED');
-      }
+      await verifyDummy(config, input.password);
+      const seconds = ghosts.fail(input.email, now);
+      await record(db, 'failed', who, client);
+      if (seconds) await record(db, 'locked', who, client);
+      throw new AppError('AUTH_INVALID_CREDENTIALS');
+    }
 
-      const sessionId = ids();
-      const refresh = newOpaqueToken();
-      const absolute = new Date(
-        now.getTime() + (input.remember ? config.auth.rememberDays * DAY : config.auth.absoluteHours * HOUR),
-      );
-      const rehashed = needsRehash(config, user.passwordHash) ? await hashPassword(config, input.password) : undefined;
-      await db.transaction(async (tx) => {
-        await tx
-          .update(users)
-          .set({ failedLoginCount: 0, lockedUntil: null, lastLoginAt: now, ...(rehashed && { passwordHash: rehashed }) })
-          .where(eq(users.id, user.id));
-        // Toujours une session neuve : aucune fixation possible.
-        await tx.insert(sessions).values({
-          id: sessionId,
-          userId: user.id,
-          familyId: sessionId,
-          refreshTokenHash: sha256(refresh),
-          remember: input.remember,
-          userAgent: client.userAgent,
-          ip: client.ip,
-          createdAt: now,
-          lastUsedAt: now,
-          idleExpiresAt: idleUntil(input.remember, now, absolute),
-          absoluteExpiresAt: absolute,
-        });
-        await record(tx, 'login', who, client);
+    const who = { email: user.email, userId: user.id };
+    const waiting = secondsUntil(user.lockedUntil, now);
+    if (waiting) {
+      await record(db, 'failed', who, client, 'locked');
+      throw locked(waiting);
+    }
+    if (!(await verifyPassword(user.passwordHash, input.password))) {
+      await fail(user, client);
+      throw new AppError('AUTH_INVALID_CREDENTIALS');
+    }
+    if (user.status !== 'active') {
+      await record(db, 'failed', who, client, 'account_disabled');
+      throw new AppError('AUTH_ACCOUNT_DISABLED');
+    }
+
+    const sessionId = ids();
+    const refresh = newOpaqueToken();
+    const absolute = new Date(
+      now.getTime() + (input.remember ? config.auth.rememberDays * DAY : config.auth.absoluteHours * HOUR),
+    );
+    const rehashed = needsRehash(config, user.passwordHash) ? await hashPassword(config, input.password) : undefined;
+    await db.transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({ failedLoginCount: 0, lockedUntil: null, lastLoginAt: now, ...(rehashed && { passwordHash: rehashed }) })
+        .where(eq(users.id, user.id));
+      // Toujours une session neuve : aucune fixation possible.
+      await tx.insert(sessions).values({
+        id: sessionId,
+        userId: user.id,
+        familyId: sessionId,
+        refreshTokenHash: sha256(refresh),
+        remember: input.remember,
+        userAgent: client.userAgent,
+        ip: client.ip,
+        createdAt: now,
+        lastUsedAt: now,
+        idleExpiresAt: idleUntil(input.remember, now, absolute),
+        absoluteExpiresAt: absolute,
       });
-      return open(user.id, sessionId, refresh, input.remember);
-    },
+      await record(tx, 'login', who, client);
+    });
+    return open(user.id, sessionId, refresh, input.remember);
+  }
+
+  return {
+    me,
+
+    login: (input: { email: string; password: string; remember: boolean }, client: Client): Promise<Opened> =>
+      oneAtATime(input.email, () => attempt(input, client)),
 
     async refresh(token: string | undefined, client: Client): Promise<Opened> {
       if (!token) throw new AppError('AUTH_REQUIRED');
