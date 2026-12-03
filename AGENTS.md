@@ -137,6 +137,7 @@ Ne jamais inventer une commande : si elle n'est pas dans [SETUP.md](./SETUP.md#5
 | Comprendre un problème, un incident | [DEBUGGING.md](./DEBUGGING.md) |
 | Couleurs, composants, accessibilité | [DESIGN.md](./DESIGN.md) |
 | Règles React / Next.js (landing, back office) | [agent_next.md](./agent_next.md) — les documents ci-dessus priment en cas de conflit |
+| Règles backend (sécurité, données, API) | [backend_agent-v4.md](./backend_agent-v4.md) — les documents ci-dessus priment en cas de conflit (langue : [API.md](./API.md), `?lang=`) |
 | Vue d'ensemble, démarrage rapide | [README.md](./README.md) |
 
 **Priorité en cas de conflit** : [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md) > [API.md](./API.md) / [DATABASE.md](./DATABASE.md) > [ARCHITECTURE.md](./ARCHITECTURE.md) > [PRD.md](./PRD.md) > le reste. Si deux documents se contredisent, **corriger le moins prioritaire dans la même PR** et le signaler.
