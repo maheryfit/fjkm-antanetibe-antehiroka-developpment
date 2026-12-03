@@ -1,3 +1,4 @@
+import { LOCALE_CODE } from '@fjkm/contracts';
 import { z } from 'zod';
 import { defaults } from './defaults.js';
 
@@ -55,6 +56,8 @@ const schema = z.object({
   DB_POOL_MAX: integer(defaults.DB_POOL_MAX, 1),
   DB_CONNECT_TIMEOUT_MS: integer(defaults.DB_CONNECT_TIMEOUT_MS, 1),
   DB_SSL: flag('false'),
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: flag('false'),
+  DEFAULT_LOCALE: z.string().regex(LOCALE_CODE, 'code de langue BCP 47 attendu'),
   JWT_SECRETS: required
     .transform(split)
     .refine((items) => items.length > 0 && items.every(longEnough), tooShort),
@@ -97,6 +100,10 @@ function unsafeValues(env: Record<string, string>): string[] {
       if (value.includes('CHANGE_ME')) problems.push(`${key}: valeur d'exemple CHANGE_ME non remplacée`);
     }
   }
+  // Sans TLS, la clé publique du serveur MySQL pourrait être substituée : toléré sur un poste ou en test seulement.
+  if (env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' && env.APP_ENV !== 'local' && env.APP_ENV !== 'test') {
+    problems.push('DB_ALLOW_PUBLIC_KEY_RETRIEVAL: autorisé seulement avec APP_ENV=local ou test');
+  }
   if (env.APP_ENV === 'production') {
     if (env.COOKIE_SECURE === 'false') problems.push('COOKIE_SECURE: doit valoir true en production');
     for (const key of ['DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO']) {
@@ -128,6 +135,7 @@ function shape(e: z.output<typeof schema>) {
       readyTimeoutMs: e.READY_TIMEOUT_MS,
     },
     log: { level: e.LOG_LEVEL, pretty: e.LOG_PRETTY },
+    i18n: { defaultLocale: e.DEFAULT_LOCALE },
     db: {
       host: e.DB_HOST,
       port: e.DB_PORT,
@@ -139,6 +147,7 @@ function shape(e: z.output<typeof schema>) {
       poolMax: e.DB_POOL_MAX,
       connectTimeoutMs: e.DB_CONNECT_TIMEOUT_MS,
       ssl: e.DB_SSL,
+      allowPublicKeyRetrieval: e.DB_ALLOW_PUBLIC_KEY_RETRIEVAL,
       logQueries: e.DB_LOG_QUERIES,
     },
     security: {

@@ -1,4 +1,4 @@
-export const ACTIONS = ['view', 'create', 'edit', 'delete', 'publish'] as const;
+export const ACTIONS = ['view', 'create', 'edit', 'delete', 'publish', 'translate'] as const;
 export type ActionId = (typeof ACTIONS)[number];
 
 export const MODULES = [
@@ -13,6 +13,7 @@ export const MODULES = [
   'mpampiasa',
   'monitor',
   'toerana',
+  'fiteny',
 ] as const;
 export type ModuleId = (typeof MODULES)[number];
 
@@ -25,10 +26,11 @@ export const CONTENT_MODULES: readonly ModuleId[] = [
   'jobily',
 ];
 
+/** `translate` n'existe que sur les modules qui ont des champs traduisibles. */
 export const MODULE_ACTIONS: Record<ModuleId, readonly ActionId[]> = {
   dashboard: ['view'],
   olona: ACTIONS,
-  mpitandrina: ACTIONS,
+  mpitandrina: ['view', 'create', 'edit', 'delete', 'publish'],
   fiainana: ACTIONS,
   fiangonana: ACTIONS,
   sampana: ACTIONS,
@@ -36,7 +38,8 @@ export const MODULE_ACTIONS: Record<ModuleId, readonly ActionId[]> = {
   logs: ['view', 'edit'],
   mpampiasa: ['view', 'create', 'edit', 'delete'],
   monitor: ['view', 'edit'],
-  toerana: ['view', 'edit', 'publish'],
+  toerana: ['view', 'edit', 'publish', 'translate'],
+  fiteny: ['view', 'edit'],
 };
 
 export interface Permission {

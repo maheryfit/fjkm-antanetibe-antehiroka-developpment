@@ -3,6 +3,7 @@ import { loadConfig, type Config } from '../../src/config/env.js';
 /** Environnement valide de test ; aucune valeur n'est réelle. */
 export const validEnv: Record<string, string> = {
   APP_ENV: 'test',
+  DEFAULT_LOCALE: 'mg',
   NODE_ENV: 'test',
   API_PORT: '4000',
   API_BASE_PATH: '/api/v1',
@@ -31,3 +32,6 @@ export const validEnv: Record<string, string> = {
 };
 
 export const testConfig = (overrides: Record<string, string> = {}): Config => loadConfig({ ...validEnv, ...overrides });
+
+/** Image MySQL des tests d'intégration ; repli 8.4 par TEST_MYSQL_IMAGE (risque R2). */
+export const testDbImage = process.env.TEST_MYSQL_IMAGE ?? 'mysql:9.7';

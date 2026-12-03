@@ -53,6 +53,20 @@ describe('configuration', () => {
   it('traite une valeur vide comme absente', () => {
     expect(load({ DB_POOL_MAX: '' }).db.poolMax).toBe(10);
   });
+  it('exige une langue par défaut bien formée', () => {
+    expect(load({}).i18n.defaultLocale).toBe('mg');
+    expect(() => load({ DEFAULT_LOCALE: undefined })).toThrow(/DEFAULT_LOCALE/);
+    expect(() => load({ DEFAULT_LOCALE: 'MG_mg' })).toThrow(/DEFAULT_LOCALE/);
+  });
+  it.each(['staging', 'production'])('refuse la récupération de clé publique MySQL en %s', (env) => {
+    expect(() => load({ APP_ENV: env, COOKIE_SECURE: 'true', DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true' })).toThrow(
+      /DB_ALLOW_PUBLIC_KEY_RETRIEVAL/,
+    );
+  });
+  it('ne l’autorise qu’à la demande en local et en test', () => {
+    expect(load({}).db.allowPublicKeyRetrieval).toBe(false);
+    expect(load({ APP_ENV: 'local', DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true' }).db.allowPublicKeyRetrieval).toBe(true);
+  });
   it('ne répète jamais une valeur fautive', () => {
     expect(errorMessageFor({ JWT_SECRETS: 'secret-value-x' })).not.toContain('secret-value-x');
   });
