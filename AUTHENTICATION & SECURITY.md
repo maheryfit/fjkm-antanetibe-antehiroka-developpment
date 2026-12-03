@@ -200,7 +200,7 @@ useEffect(() => { // 3 + 4
 |---|---|---|---|
 | dashboard | view | view | view |
 | olona, mpitandrina, fiainana, fiangonana, sampana, jobily | tout | view, create, edit, **publish** (pas `delete`) | view |
-| logs | view | — | — |
+| logs | view, edit | — | — |
 | mpampiasa | view, create, edit, delete | — | — |
 | monitor | view, edit | view | view |
 | toerana | view, edit, publish | view, edit | view |

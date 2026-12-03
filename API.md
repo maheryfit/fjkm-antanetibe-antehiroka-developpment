@@ -115,7 +115,7 @@ Chaque route privée déclare `module:action` ; l'API vérifie la permission **�
 | `/monitoring/*` | `monitor` | view | — | edit | — | — |
 | `/analytics/*` | `dashboard` | view | — | — | — | — |
 
-¹ La matrice du prototype ne propose pas `create`/`delete` pour `toerana` : ajouter ou retirer un lieu exige `edit`. ² Marquer une erreur comme résolue exige `logs:edit` (action à ajouter au catalogue si l'équipe le souhaite ; sinon réservé à `admin`). Restaurer un élément supprimé exige `delete` sur le module.
+¹ La matrice du prototype ne propose pas `create`/`delete` pour `toerana` : ajouter ou retirer un lieu exige `edit`. ² Marquer une erreur comme résolue exige `logs:edit`, accordé par défaut à `admin` seul. Restaurer un élément supprimé exige `delete` sur le module.
 
 ---
 
