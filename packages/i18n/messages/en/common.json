@@ -1,0 +1,6 @@
+{
+  "appName": "FJKM Antanetibe Fitiavana",
+  "loading": "Loading…",
+  "notFound": { "title": "Page not found", "back": "Back to the home page" },
+  "error": { "title": "Something went wrong", "retry": "Try again" }
+}

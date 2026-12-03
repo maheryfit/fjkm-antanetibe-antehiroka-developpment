@@ -1,0 +1,6 @@
+{
+  "appName": "FJKM Antanetibe Fitiavana",
+  "loading": "Chargement…",
+  "notFound": { "title": "Page introuvable", "back": "Retour à l’accueil" },
+  "error": { "title": "Une erreur est survenue", "retry": "Réessayer" }
+}

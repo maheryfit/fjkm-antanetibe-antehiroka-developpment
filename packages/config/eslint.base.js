@@ -15,6 +15,9 @@ const restrictedSyntax = [
   { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'HTML brut interdit (AGENTS.md §4.2).' },
 ];
 
+const noLocaleCode = { selector: 'Literal[value=/^(mg|fr|en)$/]', message: 'Lire la langue dans la table languages ou UI_LOCALES (AGENTS.md §4.8).' };
+const noVisibleText = { selector: 'JSXText[value=/[A-Za-z]/]', message: 'Texte d’interface : passer par @fjkm/i18n.' };
+
 export default tseslint.config(
   {
     ignores: [
@@ -32,8 +35,17 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx,js,mjs}'],
     rules: {
       'no-restricted-properties': ['error', { object: 'process', property: 'env', message: fromConfig }],
-      'no-restricted-syntax': ['error', ...restrictedSyntax],
+      'no-restricted-syntax': ['error', ...restrictedSyntax, noLocaleCode],
     },
+  },
+  {
+    files: ['apps/*/src/**/*.tsx', 'packages/ui/src/**/*.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax, noLocaleCode, noVisibleText] },
+  },
+  {
+    // Seuls endroits qui énumèrent des langues : listes de référence et fichiers de messages.
+    files: ['apps/api/src/db/seed/**', 'packages/contracts/src/translations.ts', 'packages/i18n/**'],
+    rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax] },
   },
   {
     files: ['**/*.{js,mjs}'],
