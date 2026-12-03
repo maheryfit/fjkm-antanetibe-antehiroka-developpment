@@ -1,12 +1,12 @@
 import { createApp } from './app.js';
 import { config } from './config/index.js';
+import { createDb } from './db/client.js';
 import { createLogger } from './lib/logger.js';
 
 const logger = createLogger(config);
-// La base est branchée avec le client MySQL (tâche 6 du plan P0).
-const checkDb = () => Promise.reject(new Error('base non configurée'));
+const database = createDb(config.db);
 
-const server = createApp({ config, logger, checkDb }).listen(config.http.port, config.http.host, (error) => {
+const server = createApp({ config, logger, checkDb: database.ping }).listen(config.http.port, config.http.host, (error) => {
   if (error) {
     logger.fatal({ err: error }, 'écoute impossible');
     process.exit(1);
@@ -17,7 +17,7 @@ server.requestTimeout = config.http.requestTimeoutMs;
 
 function shutdown(signal: string) {
   logger.info({ signal }, 'arrêt');
-  server.close(() => process.exit(0));
+  server.close(() => void database.close().finally(() => process.exit(0)));
   server.closeIdleConnections();
 }
 process.once('SIGTERM', shutdown);
