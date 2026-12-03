@@ -29,11 +29,13 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
   const csrf = requireCsrfToken(config);
   const addressLimit = byAddress(config.rate.auth);
   const sessionLimit = bySession(config.rate.private);
+  const publicLimit = byAddress(config.rate.private);
 
   for (const def of definitions) {
     const unsafe = !SAFE_METHODS.has(def.method);
     const chain: RequestHandler[] = [parseCookies];
     if (def.limit === 'auth') chain.push(addressLimit);
+    if (def.limit === 'private' && def.access === 'public') chain.push(publicLimit);
     if (unsafe) chain.push(origin);
     if (def.access !== 'public') {
       chain.push(session);
