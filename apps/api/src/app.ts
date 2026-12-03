@@ -1,0 +1,47 @@
+import express, { Router, type Express } from 'express';
+import helmet from 'helmet';
+import type { Logger } from 'pino';
+import type { Config } from './config/env.js';
+import { AppError } from './lib/errors.js';
+import { errorHandler } from './middleware/error-handler.js';
+import { jsonBody } from './middleware/json-body.js';
+import { requestId } from './middleware/request-id.js';
+import { requestLog } from './middleware/request-log.js';
+import { healthRoutes } from './modules/health/routes.js';
+
+interface AppDependencies {
+  config: Config;
+  logger: Logger;
+  checkDb: () => Promise<void>;
+  /** Routes montées sous la base de l'API, après la santé. */
+  routes?: (router: Router) => void;
+}
+
+export function createApp({ config, logger, checkDb, routes }: AppDependencies): Express {
+  const app = express();
+  app.set('trust proxy', config.http.trustProxy);
+
+  app.use(requestId, requestLog(logger));
+  app.use(
+    helmet({
+      contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    }),
+  );
+  app.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+    next();
+  });
+
+  const api = Router();
+  api.use(...jsonBody(config.http.bodyLimitBytes));
+  api.use(healthRoutes(config, checkDb));
+  routes?.(api);
+  app.use(config.http.basePath, api);
+
+  app.use(() => {
+    throw new AppError('NOT_FOUND');
+  });
+  app.use(errorHandler(config.http.publicUrl, logger));
+  return app;
+}

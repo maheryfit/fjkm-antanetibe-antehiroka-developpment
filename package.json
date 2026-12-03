@@ -12,7 +12,7 @@
   },
   "scripts": {
     "prepare": "husky && npm run build:packages",
-    "dev": "node scripts/dev.mjs",
+    "dev": "npm run build:packages && node scripts/dev.mjs",
     "build": "npm run build --workspaces --if-present",
     "build:packages": "npm run build --workspace=packages --if-present",
     "lint": "eslint . && stylelint \"{apps,packages}/**/*.css\" --allow-empty-input",
