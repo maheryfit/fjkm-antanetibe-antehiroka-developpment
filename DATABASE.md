@@ -18,6 +18,8 @@ Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) (ADR-006) · [API.md](./A
 | JSON | seulement pour des structures libres lues d'un bloc (`blocks`, `verses`, `facts`, `value` de `settings`) |
 | Secrets | jamais en clair : mots de passe en Argon2id, jetons en SHA-256 |
 | Création du schéma | uniquement par **migrations** (Drizzle Kit) ; aucune modification manuelle en production |
+| **Langues du contenu** | Le **malgache (`mg`) est la langue source** : il reste dans les colonnes des tables de contenu ci-dessous. Les autres langues vivent dans `content_translations` (une ligne par fiche × langue) ; les langues disponibles sont des **lignes** de `languages`. Voir §3.3. |
+| Codes de langue | BCP 47, minuscules pour la langue (`mg`, `fr`, `en`, `zh-Hans`), `VARCHAR(12)` `ascii_bin` |
 
 ## 2. Diagramme entité-relation
 
@@ -30,6 +32,14 @@ erDiagram
   users ||--o{ user_tokens : ""
   users ||--o{ audit_log : "agit"
   users ||--o{ connection_logs : "peut référencer"
+  languages ||--o{ content_translations : "locale"
+  languages ||--o{ glossary_translations : "locale"
+  languages ||--o{ users : "ui_locale"
+  languages |o--o{ languages : "fallback_code"
+  glossary_terms ||--o{ glossary_translations : ""
+  persons ||--o{ content_translations : "entity (polymorphe)"
+  timeline_entries ||--o{ content_translations : "entity (polymorphe)"
+  departments ||--o{ content_translations : "entity (polymorphe)"
   person_groups ||--o{ persons : "regroupe"
   timelines ||--o{ timeline_categories : ""
   timelines ||--o{ timeline_entries : ""
@@ -44,7 +54,7 @@ erDiagram
   monitor_checks ||--o{ monitor_incidents : ""
 ```
 
-Domaines : **accès** (roles, permissions, role_permissions, users, sessions, user_tokens) · **contenu** (person_groups, persons, pastors, timelines, timeline_categories, timeline_entries, timeline_entry_persons, departments, jubilees, media, places) · **exploitation** (connection_logs, error_logs, audit_log, settings, job_runs) · **supervision** (monitor_checks, monitor_results, monitor_incidents) · **analytics** (analytics_metrics).
+Domaines : **accès** (roles, permissions, role_permissions, users, sessions, user_tokens) · **langues et traductions** (languages, content_translations, glossary_terms, glossary_translations) · **contenu** (person_groups, persons, pastors, timelines, timeline_categories, timeline_entries, timeline_entry_persons, departments, jubilees, media, places) · **exploitation** (connection_logs, error_logs, audit_log, settings, job_runs) · **supervision** (monitor_checks, monitor_results, monitor_incidents) · **analytics** (analytics_metrics).
 
 ## 3. Schéma SQL de référence
 
@@ -71,11 +81,11 @@ CREATE TABLE roles (
 -- Catalogue FIXE des permissions (issu de packages/contracts : modules × actions), rempli par le seed.
 CREATE TABLE permissions (
   id      CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  module  VARCHAR(30) NOT NULL,   -- dashboard, olona, mpitandrina, fiainana, fiangonana, sampana, jobily, logs, mpampiasa, monitor, toerana
-  action  VARCHAR(20) NOT NULL,   -- view, create, edit, delete, publish
+  module  VARCHAR(30) NOT NULL,   -- dashboard, olona, mpitandrina, fiainana, fiangonana, sampana, jobily, logs, mpampiasa, monitor, toerana, fiteny
+  action  VARCHAR(20) NOT NULL,   -- view, create, edit, delete, publish, translate
   PRIMARY KEY (id),
   UNIQUE KEY uq_permissions (module, action),
-  CONSTRAINT ck_permissions_action CHECK (action IN ('view','create','edit','delete','publish'))
+  CONSTRAINT ck_permissions_action CHECK (action IN ('view','create','edit','delete','publish','translate'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE role_permissions (
@@ -98,6 +108,7 @@ CREATE TABLE users (
   last_login_at       DATETIME(3) NULL,
   password_changed_at DATETIME(3) NULL,
   must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+  ui_locale           VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NULL,   -- langue de l'interface et des e-mails ; NULL = langue par défaut ; FK ajoutée en §3.3
   version             INT UNSIGNED NOT NULL DEFAULT 1,
   created_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
@@ -107,7 +118,7 @@ CREATE TABLE users (
   UNIQUE KEY uq_users_active_email (active_email),    -- unicité parmi les comptes non supprimés
   KEY ix_users_role (role_id),
   CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT,
-  CONSTRAINT ck_users_email CHECK (BINARY email = BINARY LOWER(email))   -- BINARY : la collation ai_ci rendrait la comparaison simple toujours vraie
+  CONSTRAINT ck_users_email CHECK (CAST(email AS BINARY) = CAST(LOWER(email) AS BINARY))   -- CAST : la collation ai_ci rendrait la comparaison simple toujours vraie
 ) ENGINE=InnoDB;
 
 CREATE TABLE sessions (
@@ -322,7 +333,111 @@ CREATE TABLE places (                -- Toerana
 ) ENGINE=InnoDB;
 ```
 
-### 3.3 Exploitation
+### 3.3 Langues et traductions
+
+Principe : la **langue source (`mg`)** est stockée dans les colonnes des tables de §3.2 ; chaque autre langue est une ligne de `content_translations`. Ajouter une langue = `INSERT` dans `languages` (aucune migration). Ajouter un type de contenu traduisible = l'ajouter au **registre** de `packages/contracts` (aucune migration non plus).
+
+```sql
+CREATE TABLE languages (
+  code VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,            -- BCP 47 : mg, fr, en, plus tard sw, de…
+  name_native VARCHAR(60) NOT NULL,                                           -- « Malagasy », « Français », « English »
+  name_en VARCHAR(60) NOT NULL,
+  direction ENUM('ltr','rtl') NOT NULL DEFAULT 'ltr',
+  is_source TINYINT(1) NOT NULL DEFAULT 0,                                    -- langue d'origine du contenu : exactement une (mg)
+  source_flag TINYINT(1) GENERATED ALWAYS AS (IF(is_source = 1, 1, NULL)) STORED,
+  fallback_code VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NULL,       -- langue de repli ; NULL ⇒ langue source
+  translation_enabled TINYINT(1) NOT NULL DEFAULT 1,                          -- accepte des traductions dans le back office
+  public_enabled TINYINT(1) NOT NULL DEFAULT 0,                               -- visible sur la landing (exige un fichier d'interface : vérifié par le service)
+  sort_order SMALLINT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (code),
+  UNIQUE KEY uq_languages_one_source (source_flag),                           -- une seule langue source
+  CONSTRAINT fk_lang_fallback FOREIGN KEY (fallback_code) REFERENCES languages(code) ON DELETE RESTRICT,
+  CONSTRAINT ck_lang_code CHECK (code REGEXP '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'),
+  CONSTRAINT ck_lang_no_self_fallback CHECK (fallback_code IS NULL OR fallback_code <> code),
+  CONSTRAINT ck_lang_source CHECK (is_source = 0 OR (public_enabled = 1 AND translation_enabled = 0 AND fallback_code IS NULL))
+) ENGINE=InnoDB;
+
+ALTER TABLE users ADD CONSTRAINT fk_users_ui_locale FOREIGN KEY (ui_locale) REFERENCES languages(code) ON DELETE SET NULL;
+
+CREATE TABLE content_translations (   -- une ligne par (fiche, langue non source)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  entity_type VARCHAR(30) CHARACTER SET ascii NOT NULL,                       -- person | person_group | timeline | timeline_category | timeline_entry | department | jubilee | place | media (registre `contracts`)
+  entity_id   CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,        -- polymorphe : pas de FK (voir invariants)
+  locale      VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  fields      JSON NOT NULL,                                                  -- { "roleLabel": "…", "note": "…" } : uniquement les champs traduisibles du registre
+  review_status ENUM('draft','machine','approved') NOT NULL DEFAULT 'draft',  -- UI : Brouillon / Machine / Approuvé (« Manque » = pas de ligne)
+  origin ENUM('human','machine','mixed') NOT NULL DEFAULT 'human',           -- mixed : proposition machine corrigée par un humain
+  mt_provider VARCHAR(30) NULL, mt_model VARCHAR(80) NULL, mt_at DATETIME(3) NULL,
+  mt_warnings JSON NULL,                                                      -- ex. termes « à ne pas traduire » altérés
+  source_hash CHAR(64) CHARACTER SET ascii NOT NULL,                          -- SHA-256 des champs source traduisibles (JSON canonique) au moment de la traduction
+  is_outdated TINYINT(1) NOT NULL DEFAULT 0,                                  -- 1 quand la source a changé depuis (UI : Périmé)
+  approved_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  approved_at DATETIME(3) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_ct_entity_locale (entity_type, entity_id, locale),            -- une traduction par fiche et par langue
+  KEY ix_ct_queue (locale, review_status, entity_type),                       -- file « à relire », couverture
+  KEY ix_ct_outdated (locale, is_outdated),
+  CONSTRAINT fk_ct_locale FOREIGN KEY (locale) REFERENCES languages(code) ON DELETE RESTRICT,
+  CONSTRAINT fk_ct_ab FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ct_cb FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ct_ub FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT ck_ct_fields CHECK (JSON_TYPE(fields) = 'OBJECT'),
+  CONSTRAINT ck_ct_approved CHECK ((review_status = 'approved') = (approved_at IS NOT NULL)),
+  CONSTRAINT ck_ct_machine CHECK (review_status <> 'machine' OR origin = 'machine'),   -- « Machine » = proposition non relue
+  CONSTRAINT ck_ct_mt CHECK (origin = 'human' OR mt_provider IS NOT NULL)
+) ENGINE=InnoDB;
+
+CREATE TABLE glossary_terms (          -- Rakibolana : termes de référence (écrits en malgache)
+  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  term VARCHAR(120) COLLATE utf8mb4_0900_as_cs NOT NULL,                      -- sensible à la casse et aux accents
+  do_not_translate TINYINT(1) NOT NULL DEFAULT 0,                             -- noms propres, sigles : conservés tels quels dans toutes les langues
+  notes VARCHAR(300) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id), UNIQUE KEY uq_glossary_term (term)
+) ENGINE=InnoDB;
+
+CREATE TABLE glossary_translations (   -- équivalents d'un terme, par langue (vide si do_not_translate = 1)
+  term_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  locale VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  target_term VARCHAR(120) NOT NULL,
+  PRIMARY KEY (term_id, locale),
+  CONSTRAINT fk_gt_term FOREIGN KEY (term_id) REFERENCES glossary_terms(id) ON DELETE CASCADE,
+  CONSTRAINT fk_gt_locale FOREIGN KEY (locale) REFERENCES languages(code) ON DELETE CASCADE
+) ENGINE=InnoDB;
+```
+
+**Champs traduisibles (registre `TRANSLATABLE_FIELDS` dans `packages/contracts`)** — le service refuse toute clé hors registre.
+
+| `entity_type` | Table source | Champs traduisibles (clés de `fields`) | Non traduits (partagés) | Traduction automatique interdite |
+|---|---|---|---|---|
+| `person` | `persons` | `roleLabel`, `note` | `name`, `yearsLabel`, `groupId`, `slug` | — |
+| `person_group` | `person_groups` | `title` | `slug`, `sortOrder` | — |
+| `timeline` | `timelines` | `title`, `categoryLabel` | `key`, `module`, `layout` | — |
+| `timeline_category` | `timeline_categories` | `label` | `slug`, `sortOrder` | — |
+| `timeline_entry` | `timeline_entries` | `label`, `body`, `facts[]` | `sortYear`, `categoryId`, liens vers les personnes | — |
+| `department` | `departments` | `name`, `title`, `foundedText`, `info`, `blocks[]` (`h`, `p`, `kv`, `ul`, `after`), `verses[].text` | `code`, `foundedYear`, `verses[].ref` | **`verses[].text`** (versets) |
+| `jubilee` | `jubilees` | `title`, `whenLabel`, `leadText`, `facts[]` | `n` | — |
+| `place` | `places` | `name`, `address`, `hours`, `notes` | `type`, `lat`, `lng`, `isMain`, `coordinatesConfirmed` | — |
+| `media` | `media` | `alt`, `caption` | fichier, dimensions, ordre | — |
+| *(pastors)* | `pastors` | *aucun* (nom et période seulement) | tout | — |
+
+**Règles de lecture et d'écriture**
+- **Repli à la lecture** : `locale` demandée → `languages.fallback_code` → langue source. Une traduction n'est utilisée que si `review_status = 'approved'` **et** `languages.public_enabled = 1` **et** la fiche source est `published` et non supprimée. Le service de lecture publique prend la valeur traduite champ par champ **uniquement si** la traduction est approuvée ; il ne mélange jamais deux langues dans une même fiche.
+- **Péremption** : à chaque modification des champs source traduisibles d'une fiche, le service recalcule `source_hash` et, dans la **même transaction**, met `is_outdated = 1` sur les traductions dont l'empreinte diffère. Une traduction périmée **reste servie** si `TRANSLATION_SERVE_OUTDATED=true`, sinon elle est traitée comme absente.
+- **Approbation** : refusée si un champ non vide de la source n'a pas de valeur non vide dans `fields` ; fixe `approved_by`, `approved_at` ; recalcule `source_hash` et remet `is_outdated = 0`.
+- **Longueurs** : une valeur traduite peut dépasser sa limite source de `TRANSLATION_LENGTH_TOLERANCE` (1,25 par défaut) ; au-delà, `422`.
+- **Calcul de l'empreinte** : SHA-256 du JSON canonique (clés triées, texte normalisé NFC) des seules valeurs source traduisibles de la fiche.
+- **Aucune ligne** pour la langue source (`languages.is_source = 1`) : le service refuse, un test d'intégrité le vérifie.
+
+### 3.4 Exploitation
 
 ```sql
 CREATE TABLE connection_logs (       -- onglet « Logs fidirana »
@@ -379,7 +494,7 @@ CREATE TABLE job_runs (              -- historique des tâches planifiées (anal
 ) ENGINE=InnoDB;
 ```
 
-### 3.4 Supervision
+### 3.5 Supervision
 
 ```sql
 CREATE TABLE monitor_checks (        -- cibles surveillées (home, api-olona, api-jobily, cdn, dns…)
@@ -414,7 +529,7 @@ CREATE TABLE monitor_incidents (
 ) ENGINE=InnoDB;
 ```
 
-### 3.5 Analytics
+### 3.6 Analytics
 
 ```sql
 CREATE TABLE analytics_metrics (     -- agrégats journaliers synchronisés depuis GA4
@@ -443,13 +558,20 @@ CREATE TABLE analytics_metrics (     -- agrégats journaliers synchronisés depu
 | Un jeton de refresh n'existe qu'une fois | `UNIQUE (refresh_token_hash)` |
 | Suppression d'un utilisateur ⇒ ses sessions disparaissent | FK `ON DELETE CASCADE` |
 | Suppression d'une personne ⇒ liens frise ↔ personne retirés | `ON DELETE CASCADE` sur la table de liaison |
+| Une seule langue source | colonne générée `source_flag` + `UNIQUE` |
+| Une traduction par fiche et par langue | `UNIQUE (entity_type, entity_id, locale)` |
+| Une traduction pointe une langue existante ; une langue utilisée ne peut pas être supprimée | FK `RESTRICT` |
+| Code de langue valide, pas de repli sur soi-même, langue source toujours publique et non traduisible | `CHECK` |
+| `approved` ⇔ `approved_at` renseigné ; « Machine » ⇒ origine machine ; origine machine ⇒ fournisseur renseigné | `CHECK` |
 
 **Invariants appliqués par le service (dans une transaction avec `SELECT … FOR UPDATE`)** — non exprimables en SQL pur et couverts par des tests d'intégrité ([TESTING.md](./TESTING.md)) :
 - il reste toujours **au moins un administrateur actif** (suppression, désactivation ou changement de rôle refusés sinon) ;
 - un utilisateur ne peut **pas supprimer son propre compte** ;
 - le rôle `admin` (verrouillé) conserve **toutes** les permissions ;
 - cocher une permission d'écriture implique `view` sur le même module (et décocher `view` retire les autres) ;
-- les médias orphelins (propriétaire supprimé définitivement) sont purgés.
+- les médias orphelins (propriétaire supprimé définitivement) sont purgés ;
+- **traductions** : aucune ligne pour la langue source ; clés de `fields` ⊆ registre ; `entity_id` désigne une fiche existante du type indiqué (pas de FK car polymorphe : service + purge + test) ; l'approbation exige la complétude ; la péremption est posée dans la transaction qui modifie la source ; supprimer une fiche (logique, restauration, purge) applique la même action à ses traductions ;
+- **langues** : la langue source ne peut être ni désactivée ni supprimée ; `public_enabled` n'est accepté que si un fichier d'interface existe pour cette langue (liste `UI_LOCALES` de `contracts`) ; ajouter une langue crée les équivalents de glossaire manquants à compléter (jamais de valeur inventée).
 
 ## 5. Index et requêtes critiques
 
@@ -462,6 +584,9 @@ CREATE TABLE analytics_metrics (     -- agrégats journaliers synchronisés depu
 | Logs filtrés par période / événement / e-mail / IP | `ix_cl_*` |
 | Tableau de bord | clé primaire `(metric, metric_date, dimension_key)` |
 | Résultats de monitoring sur 30 jours | `ix_mr (check_id, ts)` |
+| Traduction d'une fiche dans une langue (lecture publique, éditeur) | `uq_ct_entity_locale` |
+| File « à relire » et couverture par langue et par type | `ix_ct_queue (locale, review_status, entity_type)` |
+| Traductions périmées d'une langue | `ix_ct_outdated` |
 
 Règle : toute nouvelle requête de liste doit venir avec son index et un test `EXPLAIN` qui interdit un parcours complet sur les tables volumineuses (`connection_logs`, `monitor_results`, `audit_log`).
 
@@ -476,6 +601,7 @@ Règle : toute nouvelle requête de liste doit venir avec son index et un test `
 | `user_tokens` expirés | `TOKEN_PURGE_DAYS` | 7 jours |
 | Éléments supprimés logiquement | `SOFT_DELETE_PURGE_DAYS` | 30 jours (puis suppression définitive + médias) |
 | `audit_log` | `AUDIT_RETENTION_DAYS` | 730 jours |
+| `content_translations` d'une fiche purgée | suit `SOFT_DELETE_PURGE_DAYS` | supprimées avec la fiche (jamais avant) |
 
 ## 7. Migrations
 
@@ -488,9 +614,13 @@ Règle : toute nouvelle requête de liste doit venir avec son index et un test `
 ## 8. Seed (`npm run db:seed`)
 
 Idempotent (upsert par clé naturelle : `slug`, `key`, `(module, action)`), trois niveaux :
-1. **Référentiel** (toujours) : permissions (issues de `packages/contracts`), rôles `admin` / `editor` / `viewer` avec leur matrice, timelines et leurs catégories, groupes d'olona, vérifications de monitoring, paramètres par défaut (seuils lus de `config/defaults.ts`).
+1. **Référentiel** (toujours) : permissions (issues de `packages/contracts`), rôles `admin` / `editor` / `translator` / `viewer` avec leur matrice, **langues** (`mg` source et publique ; `fr` et `en` traduisibles, **non publiques** tant que l'équipe ne les active pas), **glossaire de départ** (voir ci-dessous), timelines et leurs catégories, groupes d'olona, vérifications de monitoring, paramètres par défaut (seuils lus de `config/defaults.ts`).
 2. **Contenu historique** (`SEED_CONTENT=true`) : importe le contenu du livre (26 olona, 10 mpitandrina, 27 entrées « fiainana », 22 entrées « fiangonana », 12 sampana, 7 jobily) depuis `src/db/seed/content/*.json`, tous en `published`, auteur `système`.
 3. **Données de démo** (`SEED_DEMO=true`, interdit en production) : utilisateurs de test, logs, résultats de monitoring.
+
+**Glossaire de départ** (à valider par le relecteur) : *ne pas traduire* — `FJKM`, `Antanetibe Fitiavana`, `Antehiroka` ; *équivalents* — `mpitandrina` → pasteur / pastor, `sampana` → département / department, `jobily` → jubilé / jubilee, `fiangonana` → église / church.
+
+Le contenu historique est chargé **en malgache uniquement** ; le seed ne crée **aucune** ligne de `content_translations`.
 
 Aucun compte administrateur n'est créé par le seed : voir `npm run user:create-admin` ([SETUP.md](./SETUP.md)).
 
@@ -506,6 +636,8 @@ Aucun compte administrateur n'est créé par le seed : voir `npm run user:create
 | `jobily.{n, title, when, lead, facts}` | `jubilees.{n, title, when_label, lead_text, facts[]}` |
 | `mpampiasa`, `roles` | `users`, `roles`, `role_permissions` |
 | `places` | `places` |
+| *(nouveau)* langues d'interface | `languages` + `users.ui_locale` ; textes fixes dans `i18n/<code>.json` (pas en base) |
+| *(nouveau)* versions fr / en | `content_translations` |
 | `monitor` (seuils) | `settings['monitor.thresholds']`, `settings['monitor.alerts']` |
 | `status: published|draft` | `status` (contenu) ; `active|disabled` (utilisateurs) |
 

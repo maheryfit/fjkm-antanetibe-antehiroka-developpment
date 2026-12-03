@@ -26,6 +26,7 @@ Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) · [DATABASE.md](./DATABA
 | Suppression | logique (`deleted_at`) ; `POST /…/{id}/restore` pendant `SOFT_DELETE_PURGE_DAYS` |
 | Cache | public : `Cache-Control: public, max-age=60, stale-while-revalidate=300` + `ETag` ; privé : `no-store` |
 | Limites | corps JSON ≤ `BODY_LIMIT_BYTES` ; téléversements ≤ `UPLOAD_MAX_BYTES` |
+| **Langues** | Contenu public : paramètre **`?lang=<code>`** (`mg` par défaut) — une URL par langue, donc cache sans `Vary`. L'API ne lit **pas** `Accept-Language` pour le contenu (c'est la landing qui l'interprète pour rediriger). Back office : le contenu est toujours lu/écrit dans une langue **explicite** (`/translations/…/{locale}`) ; la langue source (`mg`) est portée par les routes de contenu habituelles. `uiLocale` de l'utilisateur ne sert qu'aux e-mails et à l'interface. |
 | Versionnage | ajouts rétro-compatibles dans `v1` ; rupture ⇒ `/api/v2` + en-têtes `Deprecation` et `Sunset` sur `v1` pendant ≥ 6 mois |
 
 ### 1.1 Enveloppe de succès
@@ -49,12 +50,12 @@ Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) · [DATABASE.md](./DATABA
   "detail": "2 champs sont invalides.",
   "requestId": "01JEXAMPLEREQUESTIDXXXXXX",
   "errors": [
-    { "field": "name", "code": "required", "message": "Tsy maintsy fenoina ity saha ity." },
-    { "field": "note", "code": "too_long", "message": "Ela loatra (max 300)." }
+    { "field": "name", "code": "required", "message": "This field is required." },
+    { "field": "note", "code": "too_long", "message": "Value is too long (max 300)." }
   ]
 }
 ```
-Les messages affichés à l'utilisateur sont **traduits côté front** à partir de `code` (le serveur ne renvoie pas de texte d'interface comme seule information).
+Les champs `title`, `detail` et `errors[].message` sont **en anglais** (diagnostic technique, jamais affichés tels quels) ; les messages destinés à l'utilisateur sont **produits côté front** dans sa langue (`mg`, `fr`, `en`, …) à partir de `code` et de `errors[].code` (clés `errors.<code>` des fichiers de langue ; paramètres ICU : `max`, `field`…). Le serveur ne renvoie jamais un texte d'interface comme seule information.
 
 | HTTP | `code` | Signification |
 |---|---|---|
@@ -78,7 +79,16 @@ Les messages affichés à l'utilisateur sont **traduits côté front** à partir
 | 422 | `VALIDATION_ERROR` | Données invalides (liste `errors[]`) |
 | 423 | `AUTH_ACCOUNT_LOCKED` | Compte verrouillé temporairement (`retryAfterSeconds`, en-tête `Retry-After`) |
 | 428 | `PRECONDITION_REQUIRED` | `If-Match` manquant |
+| 422 | `LOCALE_NOT_ENABLED` | Langue inconnue ou non traduisible (`translation_enabled = 0`) |
+| 422 | `LOCALE_IS_SOURCE` | Tentative de traduire vers la langue source |
+| 422 | `TRANSLATION_INCOMPLETE` | Approbation refusée : champs source non vides sans traduction (`errors[]` = champs manquants) |
+| 422 | `TRANSLATION_FIELD_UNKNOWN` | Clé hors du registre des champs traduisibles |
+| 422 | `UI_LOCALE_UNAVAILABLE` | Activation publique refusée : pas de fichier d'interface pour cette langue |
+| 409 | `LANGUAGE_IN_USE` / `LANGUAGE_IS_SOURCE` | Suppression d'une langue qui a des traductions / désactivation ou suppression de la langue source |
+| 409 | `TRANSLATION_PROVIDER_DISABLED` | Suggestion demandée alors que `TRANSLATION_PROVIDER=none` |
+| 429 | `TRANSLATION_QUOTA_EXCEEDED` | Plafond quotidien de caractères atteint (`TRANSLATION_DAILY_CHAR_LIMIT`) |
 | 429 | `RATE_LIMITED` | Trop de requêtes (`Retry-After`) |
+| 503 | `TRANSLATION_PROVIDER_UNAVAILABLE` | Le fournisseur de traduction ne répond pas (la saisie manuelle reste possible) |
 | 500 | `INTERNAL_ERROR` | Erreur serveur (détail jamais exposé ; voir `requestId`) |
 | 503 | `NOT_READY` | Base indisponible (`/health/ready`) |
 
@@ -91,6 +101,7 @@ Les messages affichés à l'utilisateur sont **traduits côté front** à partir
 | `/public/*` | 120 req / min / IP | `RATE_LIMIT_PUBLIC_*` |
 | `/media` (écriture) | 30 req / min / utilisateur | `RATE_LIMIT_UPLOAD_*` |
 | `/analytics/sync`, `/monitoring/checks/*/run` | 6 req / heure / utilisateur | `RATE_LIMIT_ACTIONS_*` |
+| `/translations/**/suggest`, `/translations/batch-suggest` | 20 req / min / utilisateur (en plus du plafond quotidien de caractères) | `RATE_LIMIT_TRANSLATE_*`, `TRANSLATION_DAILY_CHAR_LIMIT` |
 
 En-têtes : `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`.
 
@@ -110,12 +121,14 @@ Chaque route privée déclare `module:action` ; l'API vérifie la permission **�
 | `/jubilees` | `jobily` | view | create | edit | delete | publish |
 | `/places` | `toerana` | view | **edit** ¹ | edit | **edit** ¹ | publish |
 | `/media` | module du propriétaire | view | edit | edit | edit | — |
+| `/translations/**` (écriture, suggestion) | module de la fiche | view | **translate** ³ | **translate** ³ | **translate** ³ | **publish** ³ (approuver) |
+| `/languages`, `/glossary` | `fiteny` | view | edit | edit | edit | — |
 | `/users`, `/roles`, `/permissions` | `mpampiasa` | view | create | edit | delete | — |
 | `/logs/*`, `/audit` | `logs` | view | — | edit ² | — | — |
 | `/monitoring/*` | `monitor` | view | — | edit | — | — |
 | `/analytics/*` | `dashboard` | view | — | — | — | — |
 
-¹ La matrice du prototype ne propose pas `create`/`delete` pour `toerana` : ajouter ou retirer un lieu exige `edit`. ² Marquer une erreur comme résolue exige `logs:edit`, accordé par défaut à `admin` seul. Restaurer un élément supprimé exige `delete` sur le module.
+¹ La matrice du prototype ne propose pas `create`/`delete` pour `toerana` : ajouter ou retirer un lieu exige `edit`. ² Marquer une erreur comme résolue exige `logs:edit`, accordé par défaut à `admin` seul. Restaurer un élément supprimé exige `delete` sur le module. ³ **Traduire** (créer, modifier, supprimer une traduction, demander une suggestion) exige `translate` sur le module de la fiche ; **approuver** exige `publish` ; **lire** les traductions exige `view`. Un traducteur ne peut ni modifier la source ni approuver. `pastors` n'a aucun champ traduisible, donc pas de `translate` sur `mpitandrina`.
 
 ---
 
@@ -134,6 +147,7 @@ Chaque route privée déclare `module:action` ; l'API vérifie la permission **�
 | `POST /auth/password/reset` | jeton e-mail | `{ token, password }` → révoque toutes les sessions |
 | `POST /auth/password/change` | session + CSRF | `{ currentPassword, newPassword }` |
 | `POST /auth/invitations/accept` | jeton e-mail | `{ token, password }` active le compte invité |
+| `PATCH /auth/me/preferences` | session + CSRF | `{ uiLocale }` : langue de l'interface et des e-mails (`mg`, `fr`, `en`… parmi les langues d'interface disponibles) |
 
 **Exemple — connexion**
 ```http
@@ -181,7 +195,7 @@ Aucun jeton n'est présent dans le corps : seul `csrfToken` (inutilisable sans l
 | `DELETE /roles/{id}` | delete | `409 ROLE_IN_USE` ou `ROLE_LOCKED` selon le cas |
 | `GET /permissions/catalog` | view | Modules (id, libellé, actions possibles) |
 
-Champs et limites : `name` ≤ 80 (requis) · `email` ≤ 120, format valide, **unique** · `roleId` requis.
+Champs et limites : `name` ≤ 80 (requis) · `email` ≤ 120, format valide, **unique** · `roleId` requis · `uiLocale` (optionnel, parmi les langues d'interface disponibles ; l'invitation est envoyée dans cette langue, sinon la langue par défaut).
 
 ---
 
@@ -200,6 +214,8 @@ Toutes ces ressources partagent le même schéma de routes, illustré avec `pers
 | `POST /persons/{id}/publish` | publish | `draft → published` ; déclenche la revalidation du site |
 | `POST /persons/{id}/unpublish` | publish | `published → draft` ; déclenche la revalidation |
 
+**Statut de traduction dans les réponses** : chaque ligne de liste et chaque détail d'une ressource traduisible porte `translations: { "fr": "approved", "en": "missing" }` (valeurs `missing | draft | machine | approved`, plus `outdated: true` si périmée) pour les langues où `translation_enabled = 1`. Filtre de liste : `?filter[translation]=fr:missing` (langue : état).
+
 ### 5.1 Ressources et champs
 
 | Ressource | Champs (limites) | Tri autorisé |
@@ -211,6 +227,8 @@ Toutes ces ressources partagent le même schéma de routes, illustré avec `pers
 | `departments` | `code` (≤40, requis), `name` (≤80), `foundedYear` (1800–2100), `foundedText` (≤120), `info` (≤300), `verses[{text ≤300, ref ≤40}]`, `blocks[]` | `foundedYear`, `code` |
 | `jubilees` | `n` (1–999, requis, unique), `title` (≤80, requis), `whenLabel` (≤20), `leadText` (≤300), `facts[]` (≤600 car. au total) | `n` |
 | `places` | `name` (≤120, requis), `type` (`church\|parking\|meeting\|other`), `address`, `lat` [-90,90], `lng` [-180,180], `hours`, `notes`, `isMain`, `coordinatesConfirmed` | `name` |
+
+Ces champs sont ceux de la **langue source (malgache)**. Les champs traduisibles et ceux qui sont communs à toutes les langues sont listés dans [DATABASE.md](./DATABASE.md#33-langues-et-traductions) (registre `TRANSLATABLE_FIELDS`).
 
 `timelines/{key}` : `key ∈ { town-church, building }` ; `GET /timelines` liste les deux frises avec leurs catégories (`GET /timelines/{key}/categories`).
 
@@ -237,6 +255,57 @@ Content-Type: application/json
 | `DELETE /media/{id}` | edit | Supprime le fichier et ses variantes |
 
 Réponse : `{ id, url, variants: [{ width, url }], width, height, alt, caption, sortOrder }`. Contrôles : types `image/jpeg|png|webp` (par signature), taille ≤ `UPLOAD_MAX_BYTES`, ré-encodage, suppression des métadonnées EXIF.
+
+### 5.3 Traductions
+
+Une **traduction** = les champs traduisibles d'une fiche dans une langue non source. Même modèle pour toutes les ressources (`entityType` ∈ `person | person_group | timeline | timeline_category | timeline_entry | department | jubilee | place | media`).
+
+| Méthode & chemin | Permission | Description |
+|---|---|---|
+| `GET /translations/{entityType}/{entityId}` | view | Source (malgache) + une entrée par langue : `{ locale, reviewStatus, origin, isOutdated, fields, mtWarnings, approvedBy, approvedAt, updatedAt }` ; langues absentes = `missing` |
+| `PUT /translations/{entityType}/{entityId}/{locale}` | translate | Crée ou remplace `fields` (`If-Match` si existante). État → `draft`, origine → `human` ou `mixed` si on corrige une proposition machine. Refuse `LOCALE_IS_SOURCE`, clés hors registre, valeurs trop longues |
+| `POST /translations/{entityType}/{entityId}/{locale}/suggest` | translate | Demande une proposition au fournisseur (`TRANSLATION_PROVIDER`). Corps : `{ fields?: string[], save?: boolean }`. Renvoie `{ fields, warnings[] }` ; avec `save: true`, l'enregistre en état `machine` (**jamais** approuvé). Ignore les champs interdits (versets). Voir ci-dessous |
+| `POST /translations/{entityType}/{entityId}/{locale}/approve` | **publish** | `machine\|draft → approved` si complet, sinon `422 TRANSLATION_INCOMPLETE` ; renseigne `approvedBy/At` ; déclenche la revalidation de la landing pour cette langue |
+| `POST /translations/{entityType}/{entityId}/{locale}/unapprove` | publish | `approved → draft` ; revalidation |
+| `DELETE /translations/{entityType}/{entityId}/{locale}` | translate | Supprime la traduction (la fiche source n'est pas touchée) |
+| `GET /translations` | view | File de travail : `locale` (requis), `status=missing\|draft\|machine\|approved`, `outdated=true`, `entityType`, `q`, pagination |
+| `GET /translations/coverage` | view | `[{ locale, entityType, total, approved, machine, draft, missing, outdated }]` (fiches **publiées** seulement) |
+| `POST /translations/batch-suggest` | translate | `202` — `{ locale, entityType?, onlyMissing?: true, limit?: n }` : propose les traductions manquantes en état `machine`, dans la limite du plafond ; reprise possible ; suivi par `job_runs` |
+
+**Exemple — suggestion pour une personne, en français**
+```http
+POST /api/v1/translations/person/01J…/fr/suggest
+X-CSRF-Token: <csrfToken>
+Content-Type: application/json
+
+{ "save": true }
+```
+```json
+{ "data": {
+    "locale": "fr", "reviewStatus": "machine", "origin": "machine", "isOutdated": false,
+    "fields": { "roleLabel": "…", "note": "…" },
+    "warnings": [ { "code": "GLOSSARY_TERM_ALTERED", "field": "note", "term": "Antanetibe Fitiavana" } ],
+    "provider": { "name": "<TRANSLATION_PROVIDER>", "model": "<TRANSLATION_MODEL>" } } }
+```
+
+**Contrat de suggestion (côté serveur)**
+- Le fournisseur reçoit : texte source, langue source et cible, **extrait du glossaire** pertinent (termes présents dans le texte), contexte minimal (type de fiche, champ), consigne de **conserver** noms propres, dates, nombres et mise en forme. Il ne reçoit **ni** données d'utilisateurs **ni** identifiants.
+- Après réponse, le serveur **vérifie** : termes « ne pas traduire » intacts, nombres et années identiques, longueur dans la tolérance, absence de texte parasite ; chaque écart devient un `warning` (la proposition reste modifiable).
+- Les champs marqués « traduction automatique interdite » (versets) sont **renvoyés vides** et listés dans `skipped[]`.
+- Si `TRANSLATION_PROVIDER=none` → `409 TRANSLATION_PROVIDER_DISABLED` ; fournisseur injoignable ou délai dépassé (`TRANSLATION_TIMEOUT_MS`) → `503 TRANSLATION_PROVIDER_UNAVAILABLE` ; plafond atteint → `429 TRANSLATION_QUOTA_EXCEEDED`.
+- Les traductions « Machine » ne sont **jamais** renvoyées par `/public/*`.
+
+### 5.4 Langues et glossaire (`fiteny`)
+
+| Méthode & chemin | Permission | Description |
+|---|---|---|
+| `GET /languages` | view (ou tout utilisateur connecté en lecture seule) | Langues : `{ code, nameNative, nameEn, direction, isSource, fallbackCode, translationEnabled, publicEnabled, uiAvailable }` ; `uiAvailable` = un fichier d'interface existe |
+| `POST /languages` | edit | Ajoute une langue (`code` BCP 47, noms, `direction`, `fallbackCode?`) ; crée les lignes de glossaire à compléter ; **aucune migration** |
+| `PATCH /languages/{code}` | edit | `translationEnabled`, `publicEnabled` (`422 UI_LOCALE_UNAVAILABLE` si pas de fichier d'interface), `fallbackCode`, `sortOrder`, noms. Interdit de désactiver la langue source (`409 LANGUAGE_IS_SOURCE`) |
+| `DELETE /languages/{code}` | edit | Seulement si aucune traduction (`409 LANGUAGE_IN_USE`) ; jamais la source |
+| `GET /glossary` | view | Termes : `{ id, term, doNotTranslate, notes, translations: { fr, en } }` ; filtres `q`, `doNotTranslate` |
+| `POST /glossary`, `PATCH /glossary/{id}`, `DELETE /glossary/{id}` | edit | Gestion du glossaire (`term` ≤ 120 unique, `translations[locale]` ≤ 120 ; vide si `doNotTranslate`) |
+| `GET /translations/provider` | view | `{ provider, model, enabled, dailyCharLimit, usedToday }` — jamais de clé |
 
 ---
 
@@ -285,7 +354,7 @@ Les chiffres viennent de `analytics_metrics` (MySQL) ; la synchronisation GA4 es
 
 ## 9. API publique (landing) — `/public/*`
 
-Lecture seule, **sans authentification**, ne renvoie que le contenu `published` non supprimé, avec des DTO réduits (jamais d'`updatedBy`, d'e-mails, de statuts internes). Appelée **par le serveur Next.js** (`API_INTERNAL_URL`), mise en cache avec des tags.
+Lecture seule, **sans authentification**, ne renvoie que le contenu `published` non supprimé, avec des DTO réduits (jamais d'`updatedBy`, d'e-mails, de statuts internes, ni d'état de traduction). Appelée **par le serveur Next.js** (`API_INTERNAL_URL`), mise en cache avec des tags.
 
 | Chemin | Réponse |
 |---|---|
@@ -299,9 +368,18 @@ Lecture seule, **sans authentification**, ne renvoie que le contenu `published` 
 | `GET /public/departments`, `GET /public/departments/{slug}` | Sampana |
 | `GET /public/jubilees` | Jobily |
 | `GET /public/places`, `GET /public/places/main` | Lieux ; lieu principal publié (coordonnées confirmées ou non) |
-| `GET /public/sitemap` | Liste `{ path, lastModified }` pour `sitemap.xml` |
+| `GET /public/sitemap` | Liste `{ path, lastModified, languages: [codes avec traduction approuvée] }` pour `sitemap.xml` et les `hreflang` |
+| `GET /public/languages` | Langues `public_enabled` : `{ code, nameNative, direction, isSource, fallbackCode }` pour le sélecteur de langue |
 
-**Webhook de revalidation** (API → landing) : `POST {REVALIDATE_URL}` avec `Authorization: Bearer <REVALIDATE_SECRET>` et `{ "tags": ["persons", "timeline:town-church"] }`. Échec = journalisé (les pages se rafraîchissent à l'expiration ISR de toute façon).
+**Langue** : toutes les routes ci-dessus acceptent `?lang=<code>` (défaut `mg`). Une langue inconnue ou non publique → `400 LOCALE_NOT_ENABLED`. Le contenu est composé ainsi : fiche `published` + traduction `approved` (et non périmée si `TRANSLATION_SERVE_OUTDATED=false`) pour la langue demandée, sinon repli sur `fallbackCode` puis sur le malgache. La réponse l'indique :
+```json
+{ "data": { "id": "…", "slug": "rakotomanga-i-1886-1964", "name": "RAKOTOMANGA I",
+            "roleLabel": "…", "note": "…", "locale": "fr", "fallback": false },
+  "meta": { "requestedLocale": "fr", "locale": "fr", "fallback": false, "availableLocales": ["mg", "fr"] } }
+```
+Pour une **liste**, chaque élément porte son propre `locale` / `fallback` (un même écran peut mêler des fiches traduites et des fiches en repli, jamais deux langues **dans** une fiche). `Content-Language` est renvoyé pour les détails. `availableLocales` alimente les `hreflang` et le sélecteur (seules les langues approuvées pour cette page).
+
+**Webhook de revalidation** (API → landing) : `POST {REVALIDATE_URL}` avec `Authorization: Bearer <REVALIDATE_SECRET>` et `{ "tags": ["persons", "timeline:town-church", "persons:fr"] }`. Échec = journalisé (les pages se rafraîchissent à l'expiration ISR de toute façon).
 
 ---
 

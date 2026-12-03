@@ -3,7 +3,7 @@
 Site de l'église FJKM Antanetibe Fitiavana (Antehiroka, Antananarivo) : une vitrine publique qui raconte 150 ans d'histoire (1873–2023) et un back office pour que l'équipe de l'église maintienne ce contenu elle-même.
 
 > **Statut** : deux prototypes front-end existent (landing page en Vite + GSAP/Three, back office en Vite + Chart.js, données démo en `localStorage`). Ces documents décrivent le **produit à développer** : une vraie API, une vraie base MySQL, une authentification par cookies httpOnly.
-> Langue : interface en **malgache**, code et identifiants en **anglais**, documentation en **français**.
+> Langues : contenu source en **malgache** ; site public et back office en **malgache, français et anglais** (traductions relues par des humains avant publication ; d'autres langues pourront s'ajouter sans refonte) ; code et identifiants en **anglais**, documentation en **français**.
 
 ## Les trois applications
 
@@ -13,7 +13,7 @@ Site de l'église FJKM Antanetibe Fitiavana (Antehiroka, Antananarivo) : une vit
 | **Landing page** | `apps/web` | Site public, SEO, rendu serveur + ISR | Next.js 16 · React 19 · TypeScript 7 |
 | **Back office** | `apps/admin` | Gestion du contenu, des utilisateurs, du monitoring | React 19 · Vite 8 · TypeScript 7 |
 
-Un paquet partagé `packages/contracts` contient les schémas Zod et les types de l'API (une seule définition pour le serveur et les deux fronts).
+Un paquet partagé `packages/contracts` contient les schémas Zod et les types de l'API (une seule définition pour le serveur et les deux fronts). Un paquet `packages/i18n` contient les messages d'interface (ICU) par langue.
 
 ```
 Visiteur ──► apps/web (Next.js) ──► /api/v1/public/*  ┐
@@ -48,12 +48,12 @@ Guide complet : [SETUP.md](./SETUP.md).
 
 | Document | Contenu |
 |---|---|
-| [PRD.md](./PRD.md) | Vision, utilisateurs, périmètre, exigences, critères d'acceptation |
+| [PRD.md](./PRD.md) | Vision, utilisateurs, périmètre, exigences, critères d'acceptation, **langues et traduction assistée (§8)** |
 | [FEATURE.md](./FEATURE.md) | Catalogue des fonctionnalités (ID, priorité, statut prototype/à construire) |
 | [PLAN.md](./PLAN.md) | Phases, lots de travail, jalons, risques |
 | [DESIGN.md](./DESIGN.md) | Design system : tokens, composants, accessibilité, patterns |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Architecture, décisions (ADR), structure du code, monitoring |
-| [DATABASE.md](./DATABASE.md) | Schéma MySQL, contraintes, index, migrations, rétention |
+| [DATABASE.md](./DATABASE.md) | Schéma MySQL (dont langues et traductions), contraintes, index, migrations, rétention |
 | [API.md](./API.md) | Contrat REST `/api/v1`, conventions, endpoints, droits |
 | [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md) | Login, cookies httpOnly, déconnexion multi-onglets, RBAC, durcissement |
 | [SETUP.md](./SETUP.md) | Installation, variables d'environnement, déploiement |
@@ -71,6 +71,7 @@ Guide complet : [SETUP.md](./SETUP.md).
 | `npm test` | Tests unitaires (Vitest) de tous les workspaces |
 | `npm run test:integration -w apps/api` | Tests d'intégration + intégrité (MySQL jetable via Testcontainers) |
 | `npm run test:e2e` | Playwright (API + front réels) |
+| `npm run i18n:check` | Messages d'interface : mêmes clés dans toutes les langues, syntaxe ICU, clés inutilisées (inclus dans `lint`) |
 | `npm run check` | `lint` + `typecheck` + `test` : ce qui doit passer avant toute PR |
 
 ## Règles d'or
@@ -78,7 +79,8 @@ Guide complet : [SETUP.md](./SETUP.md).
 1. **Aucune valeur en dur** (URL, port, secret, durée, seuil, nom de cookie…) : tout vient d'un `.env` validé au démarrage ou d'un fichier de configuration versionné. Voir [SETUP.md](./SETUP.md#2-règle-de-configuration).
 2. **Aucun jeton dans `localStorage`/`sessionStorage`.** Les jetons vivent dans des cookies `httpOnly` + `Secure`. Voir [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md).
 3. **Toute route de l'API est sous `/api/v1`** et déclare la permission qu'elle exige.
-4. **Interface en malgache**, textes dans les fichiers de locale, jamais dans la logique.
+4. **Interface en malgache, français et anglais**, textes dans les fichiers de messages (`packages/i18n`), jamais dans la logique ; **aucun code de langue en dur** (ajouter une langue = une ligne dans `languages`).
+5. **Aucune traduction non relue n'est publique** : la traduction automatique n'est qu'une suggestion, approuvée par un humain ([PRD.md](./PRD.md#8-données-et-contenu)).
 
 ## Licence et contacts
 

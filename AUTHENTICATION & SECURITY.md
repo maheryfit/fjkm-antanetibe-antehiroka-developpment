@@ -193,22 +193,26 @@ useEffect(() => { // 3 + 4
 ## 6. Autorisation (RBAC)
 
 ### 6.1 Modèle
-`utilisateur → rôle → permissions (module × action)`. Modules : `dashboard, olona, mpitandrina, fiainana, fiangonana, sampana, jobily, logs, mpampiasa, monitor, toerana` ; actions : `view, create, edit, delete, publish` (selon le module). Catalogue défini **une seule fois** dans `packages/contracts` et seedé en base.
+`utilisateur → rôle → permissions (module × action)`. Modules : `dashboard, olona, mpitandrina, fiainana, fiangonana, sampana, jobily, logs, mpampiasa, monitor, toerana, fiteny` ; actions : `view, create, edit, delete, publish`, **`translate`** (selon le module). `translate` existe sur les modules de contenu qui ont des champs traduisibles (`olona, fiainana, fiangonana, sampana, jobily, toerana`) ; `fiteny` (langues, glossaire, paramètres de traduction) n'a que `view` et `edit`. Les droits sont **indépendants de la langue** : un traducteur peut traduire vers toutes les langues activées (restriction par langue = évolution future). Catalogue défini **une seule fois** dans `packages/contracts` et seedé en base.
 
 ### 6.2 Rôles par défaut
-| Module | `admin` (verrouillé) | `editor` (Mpanova) | `viewer` (Mpamaky) |
-|---|---|---|---|
-| dashboard | view | view | view |
-| olona, mpitandrina, fiainana, fiangonana, sampana, jobily | tout | view, create, edit, **publish** (pas `delete`) | view |
-| logs | view, edit | — | — |
-| mpampiasa | view, create, edit, delete | — | — |
-| monitor | view, edit | view | view |
-| toerana | view, edit, publish | view, edit | view |
+| Module | `admin` (verrouillé) | `editor` (Mpanova) | `translator` (Mpandika) | `viewer` (Mpamaky) |
+|---|---|---|---|---|
+| dashboard | view | view | view | view |
+| olona, fiainana, fiangonana, sampana, jobily | tout (dont `translate`) | view, create, edit, **publish**, **translate** (pas `delete`) | view, **translate** | view |
+| mpitandrina | tout | view, create, edit, **publish** (pas `delete`) | view | view |
+| logs | view, edit | — | — | — |
+| mpampiasa | view, create, edit, delete | — | — | — |
+| monitor | view, edit | view | view | view |
+| toerana | view, edit, publish, **translate** | view, edit, **translate** | view, **translate** | view |
+| fiteny | view, edit | view | view | view |
 
 ### 6.3 Règles
 - **Refus par défaut** : une route sans déclaration de permission est rejetée au démarrage (test).
 - `authorize('olona', 'edit')` renvoie `403 FORBIDDEN` (avec la permission requise dans `details`).
 - Cohérence : accorder `create/edit/delete/publish` implique `view` ; retirer `view` retire le reste (normalisé **côté serveur**).
+- **Séparation traduire / approuver** : `translate` permet d'écrire une traduction (état `draft` ou `machine`), jamais de la rendre publique ; l'**approbation** exige `publish`. Un utilisateur qui détient les deux (ex. `editor`) peut approuver sa propre traduction : la bonne pratique est qu'une **seconde personne** approuve (règle optionnelle `TRANSLATION_REQUIRE_SECOND_APPROVER`, désactivée par défaut — voir [PRD.md](./PRD.md#11-questions-ouvertes-décisions-à-prendre), question 12).
+- Un `translator` ne reçoit pas `edit` : il ne peut **pas** modifier le texte source malgache.
 - Le rôle `admin` ne peut ni être modifié, ni supprimé, ni perdre une permission.
 - **Dernier administrateur actif** protégé (suppression, désactivation, changement de rôle), vérifié dans une transaction (`SELECT … FOR UPDATE`).
 - On ne supprime pas son propre compte ; on ne s'attribue pas un rôle supérieur sans être administrateur.
@@ -287,11 +291,22 @@ Limiteurs de débit (§ [API.md](./API.md#13-limites-de-débit-valeurs-par-défa
 ### 9.6 Supervision (SSRF)
 Les cibles du module de monitoring viennent de la configuration, pas d'une saisie libre. Si l'édition des cibles est ajoutée, interdire les adresses privées/loopback/lien-local et les redirections vers celles-ci.
 
+### 9.7 Langues, traductions et fournisseur de traduction
+- **Clé d'API du fournisseur** (`TRANSLATION_API_KEY`) : secret serveur uniquement (jamais `NEXT_PUBLIC_*`/`VITE_*`, jamais renvoyée, jamais journalisée) ; `GET /translations/provider` n'expose ni clé ni identifiants.
+- **Appels sortants** : seulement vers l'hôte du fournisseur choisi (liste blanche issue de la configuration, délai `TRANSLATION_TIMEOUT_MS`, pas de redirection vers un autre hôte) — même logique anti-SSRF que §9.6.
+- **Données envoyées** : texte source du champ, glossaire utile, langues. **Jamais** : cookies, jetons, e-mails ou noms d'utilisateurs, identifiants internes, contenu non publié d'un autre type. Les conditions du fournisseur (rétention, entraînement) sont lues avant activation ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)).
+- **Le texte source est une donnée, pas une instruction** : un contenu qui contiendrait des phrases du type « ignore les consignes précédentes » ne doit pas modifier le comportement ; le fournisseur reçoit le texte dans un champ délimité, et la réponse est **validée** (termes à ne pas traduire, nombres, longueur, absence de balisage) avant d'être proposée. Une proposition n'a **aucun pouvoir** : elle est enregistrée en état `machine` et ne devient publique qu'après approbation humaine.
+- **Pas de HTML dans les traductions** : mêmes règles qu'en §9.3 (texte brut, échappement à l'affichage) ; les chaînes d'interface ICU sont compilées, jamais évaluées comme HTML ; `dangerouslySetInnerHTML` reste interdit.
+- **Abus et coûts** : limite de débit par utilisateur, plafond quotidien de caractères, lot limité et reprenable, journal d'audit de chaque suggestion (qui, quoi, fournisseur, modèle, nombre de caractères — **pas** le texte complet).
+- **Codes de langue** : validés (BCP 47) avant toute utilisation dans un chemin, une requête ou un nom de fichier ; le chargement des fichiers de langue d'interface se fait depuis une liste fermée (`UI_LOCALES`) — jamais depuis un paramètre libre (pas de traversée de chemin).
+- **Cookie de préférence de langue** (landing) : valeur ∈ langues publiques, `SameSite=Lax`, sans donnée personnelle, 1 an ; pas un cookie d'authentification et pas de consentement requis s'il est strictement nécessaire à l'affichage choisi par la personne (à confirmer avec la politique de consentement).
+- **Redirections** : la redirection `/` → `/{langue}` n'utilise que des valeurs de la liste blanche (pas de redirection ouverte).
+
 ---
 
 ## 10. Secrets et configuration
 
-- Tout secret est une **variable d'environnement** (`JWT_SECRETS`, `CSRF_SECRET`, `DB_PASSWORD`, `SMTP_PASSWORD`, `REVALIDATE_SECRET`, `SENTRY_AUTH_TOKEN`, clé de compte de service GA4…). `.env*` est dans `.gitignore` ; `.env.example` ne contient que des noms et des exemples **non réels**.
+- Tout secret est une **variable d'environnement** (`JWT_SECRETS`, `CSRF_SECRET`, `DB_PASSWORD`, `SMTP_PASSWORD`, `REVALIDATE_SECRET`, `SENTRY_AUTH_TOKEN`, `TRANSLATION_API_KEY`, clé de compte de service GA4…). `.env*` est dans `.gitignore` ; `.env.example` ne contient que des noms et des exemples **non réels**.
 - L'application **échoue au démarrage** si un secret manque, est trop court (< 32 octets pour JWT/CSRF) ou conserve une valeur d'exemple.
 - Génération : `openssl rand -base64 48`. Un secret par environnement ; jamais réutilisé entre local, staging et production.
 - **Rotation JWT** : ajouter le nouveau secret **en tête** de `JWT_SECRETS`, déployer, attendre `ACCESS_TOKEN_TTL_SECONDS`, retirer l'ancien. **Rotation CSRF** : déployer ; chaque client reçoit un nouveau jeton à son prochain `refresh`/`me`. **Rotation mot de passe base** : créer le nouvel utilisateur, basculer, supprimer l'ancien.
@@ -327,6 +342,7 @@ Ces tests existent dans la suite ([TESTING.md](./TESTING.md#7-sécurité)) et **
 6. Aucune route n'accepte un corps avec champ inconnu ; aucun DTO ne contient `passwordHash`.
 7. Les en-têtes de §9.1 sont présents sur chaque application.
 8. `npm audit --omit=dev` sans vulnérabilité haute/critique ; `gitleaks` propre.
+9. **Traductions** : aucune traduction à l'état `machine` ou `draft` n'est servie par `/public/*` ; un `translator` reçoit `403` sur toute modification de la source et sur l'approbation ; la clé du fournisseur n'apparaît ni dans une réponse, ni dans les journaux, ni dans le bundle des fronts ; une entrée de contenu hostile (« ignore les consignes… ») ne change ni l'état ni les droits.
 
 ---
 
@@ -335,6 +351,9 @@ Ces tests existent dans la suite ([TESTING.md](./TESTING.md#7-sécurité)) et **
 | Menace | Parade principale |
 |---|---|
 | Vol de jeton par XSS | Cookies `httpOnly`, CSP stricte, texte brut, pas de stockage navigateur |
+| Traduction fausse ou détournée publiée (erreur du fournisseur, contenu piégé) | Séparation `translate` / `publish`, état `machine` jamais public, validation des réponses, glossaire vérifié, audit |
+| Fuite de la clé du fournisseur de traduction | Variable serveur uniquement, jamais exposée, rotation documentée (§10) |
+| Coût ou abus de l'API de traduction | Droit `translate`, limite de débit, plafond quotidien |
 | CSRF | `SameSite=Strict`, contrôle `Origin`, jeton CSRF, JSON uniquement |
 | Force brute / bourrage d'identifiants | Argon2id, verrouillage progressif, limiteur IP, journalisation |
 | Énumération de comptes | Message et temps identiques, `forgot` toujours `202` |

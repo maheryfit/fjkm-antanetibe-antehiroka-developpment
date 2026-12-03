@@ -34,7 +34,7 @@ Repli si un outil n'est pas encore compatible avec **TypeScript 7** : fixer `typ
 - Les secrets : `gitleaks` en pré-commit et en CI.
 - Test d'amorçage : l'API **refuse de démarrer** si une variable requise manque, est invalide, ou vaut encore `CHANGE_ME` hors `APP_ENV=local`.
 
-**Textes d'interface** : fichiers de locale (`locales/mg.ts`), jamais dans les composants.
+**Textes d'interface** : fichiers de messages ICU `packages/i18n/messages/<langue>/<espace>.json` (`mg`, `fr`, `en`), jamais dans les composants ni concaténés. **Codes de langue** : jamais écrits en dur dans la logique (`'fr'`, `'en'`) ; on lit la table `languages` (contenu) ou la liste `UI_LOCALES` (interface). `npm run i18n:check` (inclus dans `lint`) échoue si une clé manque dans une langue, si la syntaxe ICU est invalide ou si une clé n'est plus utilisée.
 
 ### Où mettre quoi ?
 | Type de valeur | Emplacement |
@@ -44,7 +44,9 @@ Repli si un outil n'est pas encore compatible avec **TypeScript 7** : fixer `typ
 | Durée, limite, taille, seuil **d'exploitation** | `.env` (avec défaut dans `config/defaults.ts`) |
 | Seuil **réglable par l'équipe** (lenteur, disponibilité min, jours SSL) | Table `settings` (modifiable dans l'interface) ; défaut dans `config/defaults.ts` |
 | Liste fermée métier (modules, actions) | `packages/contracts` |
-| Texte affiché | `locales/*.ts` |
+| Texte d'interface (boutons, titres fixes, erreurs, e-mails) | `packages/i18n/messages/<langue>/*.json` |
+| Langues disponibles pour le **contenu** et leur visibilité publique | Table `languages` (modifiable dans « Fiteny ») |
+| Glossaire de traduction | Tables `glossary_*` (modifiable dans « Fiteny ») |
 
 ---
 
@@ -141,6 +143,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `DB_POOL_MAX` | `10` | Taille du pool |
 | `DB_CONNECT_TIMEOUT_MS` | `10000` | |
 | `DB_SSL` | `false` | `true` si la base est distante |
+| `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | `false` | `true` seulement avec `APP_ENV=local` ou `test` (MySQL local sans TLS) ; refusé en `staging` et `production`, qui exigent `DB_SSL=true` ou un compte déjà authentifié |
 | `JWT_SECRETS` * | *(≥ 32 octets, séparés par virgules)* | Le premier signe ; tous vérifient. `openssl rand -base64 48` |
 | `JWT_ISSUER` * · `JWT_AUDIENCE` * | `fjkm-api` · `fjkm-admin` | Revendications `iss` / `aud` |
 | `ACCESS_TOKEN_TTL_SECONDS` | `600` | Durée du JWT d'accès |
@@ -182,6 +185,18 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
 | `API_DOCS_ENABLED` | `true` | `false` en production |
 | `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_DEMO` interdit en production |
+| `DEFAULT_LOCALE` * | `mg` | Langue **source** et langue par défaut (doit exister dans `languages` avec `is_source = 1` ; vérifié au démarrage ; ne se change pas une fois du contenu saisi) |
+| `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |
+| `TRANSLATION_API_KEY` | | **Secret** du fournisseur choisi (vide avec `none`) ; refusé s'il vaut `CHANGE_ME` hors local |
+| `TRANSLATION_ENDPOINT` | | Hôte du fournisseur (obligatoire pour `nllb`, optionnel sinon) ; seul hôte autorisé en sortie |
+| `TRANSLATION_MODEL` | | Modèle ou variante du fournisseur (ex. modèle de LLM) |
+| `TRANSLATION_TIMEOUT_MS` | `30000` | Délai par suggestion |
+| `TRANSLATION_DAILY_CHAR_LIMIT` | `100000` | Plafond quotidien de caractères envoyés au fournisseur |
+| `TRANSLATION_BATCH_MAX` | `50` | Fiches maximum par lot « suggérer les manquantes » |
+| `RATE_LIMIT_TRANSLATE_MAX` · `RATE_LIMIT_TRANSLATE_WINDOW_SECONDS` | `20` · `60` | Limite par utilisateur sur les suggestions |
+| `TRANSLATION_SERVE_OUTDATED` | `true` | Sert une traduction approuvée mais périmée (sinon traitée comme absente) |
+| `TRANSLATION_LENGTH_TOLERANCE` | `1.25` | Dépassement admis des limites de longueur de la source pour une traduction |
+| `TRANSLATION_REQUIRE_SECOND_APPROVER` | `false` | Si `true`, l'approbateur doit être différent de l'auteur de la traduction |
 
 ### 4.2 `apps/web/.env.local`
 
@@ -197,6 +212,10 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `NEXT_PUBLIC_MAPS_EMBED_API_KEY` | public | | Clé Maps Embed, **restreinte par référent** |
 | `NEXT_PUBLIC_SENTRY_DSN` · `SENTRY_DSN` | public / serveur | | |
 | `NEXT_PUBLIC_APP_ENV` · `NEXT_PUBLIC_RELEASE` | public | `local` · `dev` | |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` * | public | `mg` | Langue de repli et langue de `x-default` ; égale à `DEFAULT_LOCALE` de l'API |
+| `NEXT_PUBLIC_LOCALE_DETECTION` | public | `true` | `true` : `/` choisit la langue par cookie puis `Accept-Language` ; `false` : toujours la langue par défaut |
+| `NEXT_PUBLIC_LOCALE_COOKIE_NAME` · `NEXT_PUBLIC_LOCALE_COOKIE_DAYS` | public | `fjkm_locale` · `365` | Cookie de préférence de langue (`SameSite=Lax`, sans donnée personnelle) |
+| `LANGUAGES_REVALIDATE_SECONDS` | serveur | `300` | Rafraîchissement de la liste des langues publiques (tag `languages`) |
 | `SENTRY_ORG` · `SENTRY_PROJECT` · `SENTRY_AUTH_TOKEN` | **CI uniquement** | | Envoi des sourcemaps |
 | `WEB_PORT` | serveur | `3000` | |
 
@@ -208,6 +227,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `VITE_APP_ENV` · `VITE_RELEASE` | `local` · `dev` | |
 | `VITE_AUTH_CHANNEL_NAME` | `fjkm-auth` | Nom du `BroadcastChannel` |
 | `VITE_AUTH_HEARTBEAT_SECONDS` | `60` | Pulsation anti-session-fantôme |
+| `VITE_DEFAULT_LOCALE` * | `mg` | Langue d'interface par défaut (profil → navigateur → cette valeur) |
+| `VITE_LOCALE_STORAGE` | `profile` | Choix de langue conservé dans le **profil serveur** (`uiLocale`) ; aucune donnée sensible hors du serveur |
 | `VITE_QUERY_STALE_SECONDS` | `30` | `staleTime` TanStack Query |
 | `VITE_MAPS_JS_API_KEY` | | Clé Maps JavaScript, restreinte par référent |
 | `VITE_SENTRY_DSN` · `VITE_SENTRY_TRACES_SAMPLE_RATE` | | |
@@ -227,6 +248,9 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `API_DOCS_ENABLED` | true | true | true | **false** |
 | `SEED_DEMO` | false | true | true | **false** |
 | `SENTRY_TRACES_SAMPLE_RATE` | 0 | 0 | 0.2 | 0.1 |
+| `TRANSLATION_PROVIDER` | `none` | `none` (fournisseur simulé dans les tests) | selon le pilote | selon le pilote |
+| `TRANSLATION_API_KEY` | vide | vide | **secret** dédié | **secret** dédié |
+| `TRANSLATION_DAILY_CHAR_LIMIT` | 10000 | 10000 | 100000 | 100000 |
 | Base | Docker | Testcontainers | dédiée | dédiée + sauvegardes |
 
 ---
@@ -246,10 +270,13 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) |
 | | `npm run sessions:revoke-all` | Urgence : déconnecte tout le monde |
 | | `npm run openapi` | Génère `openapi.json` à partir de `contracts` |
+| | `npm run translations:report -- --locale fr` | Couverture et file de relecture d'une langue (lecture seule) |
+| | `npm run translations:suggest-missing -- --locale fr --type person --limit 50` | Lot de suggestions `machine` (respecte plafonds, jamais d'approbation) |
 | | `npm run test:unit` · `test:integration` | Vitest |
 | `apps/web` | `npm run dev` · `build` · `start` | Next.js (Turbopack) |
 | `apps/admin` | `npm run dev` · `build` · `preview` | Vite |
 | `packages/contracts` | `npm run build` | ESM + déclarations |
+| `packages/i18n` | `npm run i18n:check` · `npm run i18n:extract` | Parité des clés entre langues, syntaxe ICU, clés inutilisées ; extraction des clés utilisées |
 | `packages/design-tokens` | `npm run build` · `npm run tokens:contrast` | Génère CSS + miroir TS ; **échoue** si un contraste passe sous le seuil ([DESIGN.md](./DESIGN.md#23-contrastes-wcag-21-aa--à-vérifier-par-script-au-build)) |
 
 ---
@@ -316,5 +343,6 @@ Les actions sont **épinglées par SHA** ; Renovate/Dependabot ouvrent les mises
 - [ ] `npm run check` passe sur une copie propre.
 - [ ] Les trois applications démarrent, la connexion fonctionne, un contenu se crée, se publie et apparaît sur la landing.
 - [ ] Le test « multi-onglets » ([TESTING.md](./TESTING.md)) passe en local.
+- [ ] `npm run i18n:check` passe ; la landing s'affiche sous `/mg`, `/fr` et `/en` (repli signalé tant que les traductions n'existent pas).
 - [ ] Aucun fichier `.env` n'est suivi par Git (`git ls-files | grep -i '\.env$'` est vide).
 - [ ] Lire [AGENTS.md](./AGENTS.md) et [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md).

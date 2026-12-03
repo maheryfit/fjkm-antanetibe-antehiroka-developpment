@@ -120,7 +120,7 @@ Source unique : `packages/design-tokens/` (CSS custom properties + miroir TypeSc
 | `--text-2xl` | 2 | 1.2 | Valeur de scorecard |
 | `--text-hero` | clamp(2.25, 5vw, 3.75) | 1.1 | Landing uniquement |
 
-Règles : longueur de ligne ≤ 70 caractères pour le texte long ; Lora donne un interligne plus généreux (1,7) pour les récits historiques ; pas de tout-majuscules pour les libellés (lisibilité du malgache) ; polices **auto-hébergées** (`font-display: swap`, sous-ensemble latin + latin étendu), jamais depuis un CDN tiers.
+Règles : longueur de ligne ≤ 70 caractères pour le texte long ; Lora donne un interligne plus généreux (1,7) pour les récits historiques ; pas de tout-majuscules pour les libellés (lisibilité du malgache, du français et de l'anglais) ; polices **auto-hébergées** (`font-display: swap`, sous-ensemble latin + latin étendu — couvre `mg`, `fr` et `en`, y compris les accents et « œ »), jamais depuis un CDN tiers. **Langue ajoutée = vérifier la couverture des glyphes** de Lora et Open Sans avant d'activer la langue (sinon ajouter un sous-ensemble ou une police de repli, déclaré par langue dans `languages`/jetons) ; l'écriture, la hauteur de ligne et l'interlettrage ne sont jamais codés pour une seule langue.
 
 ### 2.5 Espacement
 Grille de 4 px. Jetons : `--space-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 24 · `-6` 32 · `-7` 48 · `-8` 96 (sections de landing).
@@ -185,6 +185,15 @@ Règles :
 
 ---
 
+### 2.11 Langues : mise en page logique, longueur du texte et direction
+- **Propriétés CSS logiques** partout (`margin-inline-start`, `padding-inline`, `inset-inline-end`, `text-align: start`) ; interdit : `left`/`right` pour la mise en page (Stylelint `liberty/use-logical-spec`). Les icônes directionnelles (flèches, chevrons) se retournent selon `dir`.
+- **`dir` et `lang`** : posés sur `<html>` par la route `[locale]` / le fournisseur d'i18n, à partir de `languages.direction` ; fragment dans une autre langue ⇒ `lang` local (ex. un nom de lieu en malgache dans une page anglaise).
+- **Longueur** : le français est ≈ 15–25 % plus long que l'anglais, le malgache souvent plus long que le français pour les libellés d'action. Aucun composant ne fixe une largeur en `px` sur un texte ; les boutons, onglets, pastilles et en-têtes de tableau **s'adaptent ou passent à la ligne** ; `text-overflow: ellipsis` interdit sur un libellé d'action. Vérifié par **pseudo-localisation** (texte ×1,4 avec accents) en test visuel et en P6.
+- **Pluriels, dates, nombres** : toujours via ICU/`Intl` (jamais de concaténation) ; fuseau `Indian/Antananarivo` quelle que soit la langue.
+- **Tri et recherche** : `Intl.Collator` de la langue d'interface pour l'ordre d'affichage ; recherche insensible aux accents.
+- **Pas de texte dans les images** (logos, bannières, graphiques) : sinon non traduisible ; le texte des graphiques Chart.js vient des fichiers de messages.
+- **Langue d'une langue** : le nom d'une langue s'affiche toujours dans **sa propre langue** (`name_native`) dans le sélecteur — « Malagasy » ne doit pas apparaître dans une interface en anglais comme seul libellé.
+
 ## 3. Composants
 
 Format : description · variantes · états · accessibilité · à éviter. Tous les composants vivent dans `packages/ui` (React) ; la landing en réutilise les jetons mais pas forcément les composants.
@@ -230,6 +239,14 @@ Structure : libellé visible **au-dessus** (jamais seulement un *placeholder*) �
 | `ok` | success | Tsara | cercle plein |
 | `degraded` | warning | Miadana | triangle |
 | `down` | danger | Tsy mandeha | croix |
+Statuts de **traduction** (même composant, variantes supplémentaires — voir §3.22) :
+| Variante | Couleur | Libellé (mg / fr / en) | Icône |
+|---|---|---|---|
+| `missing` | muted | Tsy voadika / Manquante / Missing | cercle vide |
+| `draft` | muted | Rakitra / Brouillon / Draft | crayon |
+| `machine` | warning | Navadika ho azy / Machine / Machine | engrenage |
+| `approved` | success | Nankatoavina / Approuvée / Approved | coche |
+| `outdated` | warning | Efa lany andro / Périmée / Outdated | horloge |
 Toujours **icône + texte** (jamais la couleur seule). Rayon `--radius-pill`.
 
 ### 3.5 Card et Scorecard
@@ -297,7 +314,29 @@ Aperçu cartographique avec repère déplaçable **et** champs latitude/longitud
 Vide : une phrase qui dit quoi faire (« Mbola tsy misy olona. Ampio ny voalohany. ») + action ; jamais d'humour ni d'excuses. Squelettes pour les listes > 300 ms ; spinner seulement pour les actions courtes.
 
 ### 3.20 Composants de la landing
-`SectionHeading`, `Timeline` (fiainana / fiangonana), `PersonCard`, `PastorCard`, `DepartmentCard`, `JubileeCard`, `MapBlock`, `Footer`. Animations (GSAP/Three) **additives** : le contenu doit rester lisible sans elles, et `prefers-reduced-motion` désactive tout ce qui bouge. Détail dans [FEATURE.md](./FEATURE.md#landing).
+`SectionHeading`, `Timeline` (fiainana / fiangonana), `PersonCard`, `PastorCard`, `DepartmentCard`, `JubileeCard`, `MapBlock`, `Footer`, `LanguageSwitcher` (§3.21), `FallbackNotice` (§3.21). Animations (GSAP/Three) **additives** : le contenu doit rester lisible sans elles, et `prefers-reduced-motion` désactive tout ce qui bouge. Détail dans [FEATURE.md](./FEATURE.md#landing).
+
+### 3.21 LanguageSwitcher et FallbackNotice (landing)
+**LanguageSwitcher** — dans l'en-tête et le pied de page. Liste des langues `public_enabled` (lue depuis `GET /public/languages`, jamais codée en dur), chacune écrite dans **sa propre langue** (« Malagasy / Français / English ») avec `lang` sur chaque entrée.
+- Implémentation : **liens** (`<a href="/fr/…" hreflang="fr" lang="fr">`) dans une `<nav aria-label>` — pas un `<select>` ; fonctionne sans JavaScript et reste indexable.
+- Conserve la **page courante** ; si la page n'existe pas dans la langue cible, mène à l'accueil de cette langue.
+- Langue courante : `aria-current="true"`, texte + marque (pas la couleur seule). Une seule langue publique ⇒ le sélecteur **n'est pas rendu**.
+- Choix mémorisé dans un cookie de préférence (aucune donnée personnelle) ; clavier : Tab / Entrée, cible ≥ 44 px ; sur mobile, ligne de liens dans le menu.
+**FallbackNotice** — bandeau discret (`Banner` info, §3.13) affiché quand le contenu servi est en **repli** : « Mbola tsy voadika amin'ny teny frantsay ity pejy ity — aseho amin'ny teny malagasy. » (équivalents fr/en dans les messages). Rôle `status` (pas `alert`) ; ne masque jamais le contenu ; lien vers la version dans la langue d'origine. La page porte `noindex` et un canonique vers `mg` (voir [FEATURE.md](./FEATURE.md#landing)).
+
+### 3.22 Composants de traduction (back office)
+Utilisés dans l'onglet **Fitenin-teny** des fiches et dans la page **Fiteny** ([FEATURE.md](./FEATURE.md#langues-et-traductions--fiteny-)).
+| Composant | Rôle et règles |
+|---|---|
+| `LocaleTabs` | `Tabs` (§3.9) : un onglet par langue **traduisible et activée** ; chaque onglet porte la pastille d'état (§3.4). Pas d'onglet pour la langue source. Flèches gauche/droite ; `aria-label` « {langue} — {état} ». |
+| `TranslationEditor` | Vue **côte à côte** : source (lecture seule, langue d'origine, `lang` posé) à gauche / traduction à droite ; empilée sous `--bp-md`. Un champ source ⇒ un champ cible, même ordre ; compteur de caractères et alerte de longueur (> tolérance) ; champs `verses` marqués « traduction automatique interdite ». |
+| `SuggestionBar` | Bouton « Soso-kevitra » (suggérer) visible seulement si un fournisseur est configuré et que l'utilisateur a `translate` ; états : chargement, succès (champs pré-remplis **non enregistrés**, marqués `machine`), avertissements (`warnings[]` en liste, ex. « terme du glossaire modifié »), quota atteint, fournisseur indisponible. Jamais de remplacement silencieux d'un texte déjà saisi : confirmation. |
+| `StatusFlow` | Actions selon les droits : Enregistrer (brouillon) → Approuver (`publish`) → Retirer l'approbation ; « Périmée » affiche un **diff** source avant/après et l'action « Revérifier ». |
+| `GlossaryHint` | Surligne dans la source les termes du glossaire (`do_not_translate` en gras souligné) et propose l'équivalent à l'insertion. |
+| `CoverageCard` | Carte du tableau de bord : par langue, % de fiches **approuvées** par type d'entité (barre + nombre, jamais la couleur seule) ; lien vers la file « à relire ». |
+| `LanguageForm` | Ajout/édition d'une langue : code (validé), noms, direction, repli, activation « traduisible » / « publique » ; l'activation publique est **désactivée avec explication** tant que le fichier d'interface manque (`UI_LOCALE_UNAVAILABLE`). |
+| `UiLocalePicker` | Dans le profil et le pied du menu latéral : choix de la langue de l'**interface** du back office (mg / fr / en) ; indépendant de la langue des contenus. |
+Règles communes : toute action destructive d'une traduction a **Undo** ; l'état « Navadika ho azy » (machine) ne se confond jamais visuellement avec « Nankatoavina » (approuvée) ; sauvegarde automatique du brouillon interdite pour les traductions approuvées (retour à « brouillon » explicite).
 
 ---
 
@@ -312,17 +351,22 @@ Vide : une phrase qui dit quoi faire (« Mbola tsy misy olona. Ampio ny voalohan
 | **Tableau de bord** | Filtres (une ligne) + grille de Scorecards + ChartCards | Filtres au-dessus des graphiques ; tout est comparable à la même période |
 | **Session expirée** | Banner + redirection avec `?next=` | Conserve la page demandée (liste blanche) |
 | **Permission refusée** | Page 403 explicite | Dit quoi demander et à qui ; le menu ne montre pas les modules interdits |
+| **Traduire une fiche** | LocaleTabs + TranslationEditor + SuggestionBar + StatusFlow | Source toujours visible ; rien n'est public tant que « approuvé » ; la suggestion n'est jamais enregistrée seule |
+| **Contenu en repli** | FallbackNotice + `noindex` | Signaler, ne jamais cacher ; le lecteur sait dans quelle langue il lit |
 
 ---
 
 ## 5. Contenu et rédaction (UX writing)
 
-- **Malgache d'abord**, phrases courtes, verbes d'action clairs ; vouvoiement poli (forme standard).
-- Un terme = une chose (voir le tableau de vocabulaire de [PRD.md](./PRD.md)) : *olona* (personnes), *mpitandrina* (pasteurs), *sampana* (départements), *jobily*, *toerana* (lieux), *fiainana* (frise de la ville-église) vs *fiangonana* (frise du bâtiment).
+- **Malgache d'abord** (langue source), phrases courtes, verbes d'action clairs ; vouvoiement poli (forme standard). Le **français** et l'**anglais** suivent les mêmes règles : phrases courtes, verbes d'action, sentence case, vouvoiement en français ; ils se rédigent à partir du sens, pas mot à mot.
+- Un terme = une chose **dans chaque langue** (voir le tableau de vocabulaire mg / fr / en de [PRD.md](./PRD.md#81-vocabulaire-dans-les-trois-langues) et le glossaire du back office) : *olona* (personnes), *mpitandrina* (pasteurs), *sampana* (départements), *jobily*, *toerana* (lieux), *fiainana* (frise de la ville-église) vs *fiangonana* (frise du bâtiment).
 - Boutons = verbe ; confirmations = même verbe ; **erreurs** : dire ce qui s'est passé **et** comment corriger, sans s'excuser ni dramatiser.
 - Messages d'authentification **génériques** (anti-énumération).
-- Dates `JJ/MM/AAAA` en malgache/français ; nombres avec espace insécable ; fuseau `Indian/Antananarivo`.
-- Les textes vivent dans des fichiers de langue (`locales/mg.ts`), pas dans les composants ; clés stables, aucune concaténation de phrases.
+- Dates et nombres **formatés par la langue** via `Intl` (`JJ/MM/AAAA` en mg/fr, format anglais en `en`) ; espace insécable avant `:`, `;`, `?`, `!` en français ; fuseau `Indian/Antananarivo`.
+- Les textes d'interface vivent dans les fichiers ICU `packages/i18n/messages/<langue>/{common,landing,admin}.json`, pas dans les composants ; clés stables, aucune concaténation de phrases (ICU : pluriels, genre, variables) ; **toute clé existe dans `mg`, `fr` et `en`** (`npm run i18n:check`).
+- **Les noms propres** (FJKM, Antanetibe Fitiavana, noms de personnes, de lieux) ne se traduisent pas ; le contenu éditorial (récits, légendes) se traduit par le flux de [FEATURE.md](./FEATURE.md#langues-et-traductions--fiteny-), pas dans les fichiers de messages.
+- **Textes de traduction automatique** : toujours étiquetés « machine » dans le back office ; jamais publics sans approbation.
+- **Erreurs** : le serveur renvoie un `code` stable ; le message affiché vient de `errors.<code>` dans la langue de l'utilisateur.
 
 ---
 
@@ -339,7 +383,7 @@ Vide : une phrase qui dit quoi faire (« Mbola tsy misy olona. Ampio ny voalohan
 | Formulaires | Libellés visibles, erreurs liées, `autocomplete` correct |
 | Lecteurs d'écran | Titres hiérarchiques, repères (`header`, `nav`, `main`), régions `aria-live` pour toasts/compteurs, alternatives textuelles et tableaux des graphiques |
 | Zoom | Mise en page utilisable à 200 % et 320 px de large (reflow) |
-| Langue | `lang="mg"` sur le document ; `lang="fr"` sur les fragments français |
+| Langue | `lang` et `dir` du document = langue servie (`mg`, `fr`, `en`…) ; `lang` sur chaque fragment dans une autre langue (dont les entrées du sélecteur de langue) ; `title` et `description` traduits ; le lecteur d'écran n'est jamais forcé en malgache |
 Vérification : `axe` en CI (aucune violation `serious`/`critical`), parcours clavier en E2E, passage manuel avec un lecteur d'écran avant la mise en production ([TESTING.md](./TESTING.md#8-tests-e2e-playwright)).
 
 ---
@@ -443,11 +487,13 @@ export const otherColor = css.getPropertyValue('--chart-other').trim();
 4. Extraire les composants du §3 dans `packages/ui`, un par un, avec tests de composants.
 5. Brancher Chart.js sur les jetons `--chart-*`.
 6. Activer le linter (§9.3) et la CI de contraste.
+7. Extraire tous les textes en dur des prototypes vers `packages/i18n/messages/mg/*.json` (clés stables), puis créer `fr` et `en` (traduits, relus) ; activer `npm run i18n:check`.
 
 ### 9.3 Garde-fous automatiques
 - **Stylelint** : interdit `color-named`, `color-no-hex` et `declaration-property-value-disallowed-list` pour `border-radius`/`box-shadow` hors du paquet de jetons.
 - **ESLint** : interdit les littéraux de couleur dans les props de style et dans les options Chart.js (règle personnalisée).
 - **Revue** : toute nouvelle valeur visuelle ⇒ proposer un jeton, pas une exception.
+- **i18n** : ESLint interdit les chaînes littérales visibles dans le JSX (hors attributs techniques) et les codes de langue en dur (`'mg'`, `'fr'`, `'en'`) hors configuration ; Stylelint impose les propriétés logiques (§2.11).
 - **Versionnage** : le paquet de jetons suit SemVer ; un renommage = changement majeur avec table de migration dans le journal des modifications.
 
 ---
@@ -459,3 +505,5 @@ export const otherColor = css.getPropertyValue('--chart-other').trim();
 - Icônes : jeu unique (proposé : jeu SVG open source en « sprite » local, pas de police d'icônes) ?
 - Texte alternatif des photos historiques : qui le rédige (saisie dans le back office, champ requis) ?
 - Variante texturée des graphiques : activée par réglage utilisateur ou seulement en impression ?
+- Langues : le sélecteur de la landing affiche-t-il les noms complets ou les codes (MG / FR / EN) sur mobile ? (proposé : noms complets, codes sous 360 px.)
+- Les traductions « machine » non approuvées sont-elles visibles des **relecteurs** sur un aperçu privé (lien signé) avant publication ? (proposé : oui, à partir de P3.)

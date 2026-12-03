@@ -190,6 +190,29 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 | Défilement horizontal en mobile | Tableau non converti en cartes | Voir composant *ResponsiveTable* de [DESIGN.md](./DESIGN.md) |
 | Carte (lieux) : repère mal placé | Inversion lat/lng ou projection | Ordre `[lat, lng]` partout dans l'API ; conversion unique dans `features/places/geo` (testée) |
 
+### 4.4b Langues et traductions
+| Symptôme | Cause probable | Remède |
+|---|---|---|
+| Le texte affiche une clé brute (`landing.hero.title`) | Clé absente dans la langue (ou dans le dossier de messages non chargé) | `npm run i18n:check` ; ajouter la clé dans **toutes** les langues ; vérifier le chargement du bon espace de noms (`common`/`landing`/`admin`) |
+| `i18n:check` échoue sur la syntaxe | Accolade ICU non fermée, `plural` sans `other`, variable renommée dans une seule langue | Corriger le message ; les variables doivent être identiques dans toutes les langues |
+| Une fiche en `/fr/…` s'affiche en malgache | **Repli normal** : pas de traduction **approuvée**, langue non publique, ou source non publiée | Back office : onglet de la langue → état ? `GET /public/<ressource>/<slug>?lang=fr` → `locale`/`fallback` ; approuver la traduction ; voir §6.5 |
+| La traduction approuvée n'apparaît pas | Revalidation non déclenchée **pour cette langue** (balise `persons:fr`) ; ou traduction `is_outdated` avec `TRANSLATION_SERVE_OUTDATED=false` | Journal API `revalidate` : la balise contient-elle la langue ? Revérifier la traduction (« Périmée » ⇒ la relire et la ré-approuver) ; purge manuelle de la balise |
+| Traduction « Périmée » alors que rien n'a changé | La source a été modifiée (même une correction d'espace ou de casse) ⇒ empreinte différente | Comparer l'avant/après dans l'éditeur ; si cosmétique, « Revérifier » ré-approuve sans nouvelle saisie |
+| Un traducteur ne peut pas approuver | **Normal** : l'approbation exige `publish` | Demander à un éditeur ou un administrateur |
+| `422 TRANSLATION_INCOMPLETE` à l'approbation | Un champ requis de la source n'est pas traduit (champ vide, élément de tableau manquant) | Le message liste les champs ; compléter ou, si le champ source est vide, vérifier la source |
+| `422 UI_LOCALE_UNAVAILABLE` | Langue rendue publique ou choisie pour l'interface sans fichier de messages | Ajouter `packages/i18n/messages/<code>/` (et le déclarer dans `UI_LOCALES`), `npm run i18n:check`, redéployer |
+| `404 LOCALE_NOT_ENABLED` sur `?lang=xx` | Langue inconnue ou **non publique** | Table `languages` : `public_enabled` ? Le sélecteur ne liste que les langues publiques |
+| Bouton « Suggérer » absent | `TRANSLATION_PROVIDER=none`, ou l'utilisateur n'a pas `translate` | `GET /translations/provider` ; vérifier le rôle |
+| `503 TRANSLATION_PROVIDER_UNAVAILABLE` | Fournisseur en panne, délai dépassé (`TRANSLATION_TIMEOUT_MS`), clé invalide, hôte non autorisé | Journal `lib/translation-provider` (jamais la clé) ; tester avec `curl` depuis le serveur ; la saisie manuelle reste possible |
+| `429 TRANSLATION_QUOTA_EXCEEDED` | Plafond quotidien de caractères atteint | Attendre minuit (fuseau configuré) ou relever `TRANSLATION_DAILY_CHAR_LIMIT` (décision, coût) |
+| Suggestion avec avertissements (terme du glossaire altéré, nombre modifié, trop long) | Le fournisseur a déformé le texte | **Ne pas approuver telle quelle** ; corriger à la main ; enrichir le glossaire ; si fréquent, remettre en cause le fournisseur (pilote, [TESTING.md](./TESTING.md#9b-pilote-de-qualité-de-la-traduction-évaluation-hors-ci)) |
+| Google indexe la mauvaise langue / pages en double | `hreflang` incomplet, canonique erroné, pages en repli sans `noindex` | Vérifier `<link rel="alternate" hreflang>` (réciproques, `x-default`), canonique, `noindex` sur les replis, `sitemap.xml` |
+| `/` redirige toujours vers la même langue | Cookie de langue persistant ou `Accept-Language` non lu | Supprimer le cookie (`NEXT_PUBLIC_LOCALE_COOKIE_NAME`) ; vérifier `NEXT_PUBLIC_LOCALE_DETECTION` ; test E17 |
+| Mauvaise date / nombre dans une langue | Formatage manuel au lieu d'`Intl` | Utiliser `lib/format` ; fuseau `DISPLAY_TIMEZONE` |
+| Texte tronqué ou débordant en français | Largeur fixe sur un libellé | Pseudo-localisation (×1,4) pour le reproduire ; supprimer la largeur fixe ([DESIGN.md](./DESIGN.md#211-langues--mise-en-page-logique-longueur-du-texte-et-direction)) |
+| Caractère « □ » ou accents cassés | Police sans le glyphe, ou chaîne mal encodée | Vérifier le sous-ensemble de police (latin étendu) ; base en `utf8mb4` ; en-tête `Content-Type: …; charset=utf-8` |
+| Ajout d'une langue : rien ne change sur la landing | Pas d'approbation, `public_enabled = 0`, cache de la liste des langues | Rendre la langue publique ; `LANGUAGES_REVALIDATE_SECONDS` (attendre ou revalider) |
+
 ### 4.5 Outillage / chaîne de build
 | Symptôme | Remède |
 |---|---|
@@ -235,11 +258,25 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 5. Service externe (GA4/SMTP) bloquant ⇒ doit être asynchrone avec délai d'attente (`REQUEST_TIMEOUT_MS` et délais dédiés).
 
 ### 6.4 « Un contenu publié n'apparaît pas sur la landing »
+(Pour une **traduction**, voir 6.5.)
 1. Statut `published` et non supprimé dans le back office ?
 2. `GET /api/v1/public/<ressource>` : l'élément est-il présent ?
 3. Si oui : problème de cache côté Next (voir §4.3). Si non : filtre de publication/tri.
 
-### 6.5 Restauration
+### 6.5 « Une traduction n'apparaît pas sur la landing »
+1. Back office, onglet de la langue : l'état est-il **Approuvé** (et non Brouillon, Machine, Périmée) ?
+2. La langue est-elle **publique** (`languages.public_enabled`) et le contenu source **publié** ?
+3. `GET /api/v1/public/<ressource>/<slug>?lang=<code>` : `locale` et `fallback` ? `fallback: true` ⇒ une des conditions ci-dessus manque.
+4. Si l'API renvoie la bonne langue mais pas la page : cache Next — la balise de revalidation **avec la langue** (`<type>:<code>`) a-t-elle été appelée ? (journal `revalidate`).
+5. Vérifier `TRANSLATION_SERVE_OUTDATED` si la traduction est « Périmée ».
+
+### 6.6 « La traduction automatique est mauvaise ou indisponible »
+1. `GET /translations/provider` : fournisseur actif, quota restant, dernière erreur.
+2. Panne : la saisie manuelle fonctionne toujours (rien n'en dépend) ; informer les traducteurs, ne rien publier à la hâte.
+3. Qualité en baisse : désactiver (`TRANSLATION_PROVIDER=none` puis redémarrer), enrichir le glossaire, refaire une mesure sur 30 passages ([TESTING.md](./TESTING.md#9b-pilote-de-qualité-de-la-traduction-évaluation-hors-ci)).
+4. Soupçon de fuite de la clé : la révoquer chez le fournisseur, générer une nouvelle clé (`TRANSLATION_API_KEY`), redéployer ; vérifier les journaux.
+
+### 6.7 Restauration
 Procédure et test : [SETUP.md](./SETUP.md) (sauvegardes) et [TESTING.md](./TESTING.md#64-tests-de-restauration).
 
 ---
@@ -248,6 +285,7 @@ Procédure et test : [SETUP.md](./SETUP.md) (sauvegardes) et [TESTING.md](./TEST
 
 - [ ] `requestId` ou heure précise (avec fuseau) de l'incident
 - [ ] Environnement (`APP_ENV`), version déployée (hash du commit)
+- [ ] Pour un problème de langue : le code de langue, l'URL exacte, l'état de la traduction, `locale`/`fallback` de la réponse
 - [ ] Extrait de journal **sans secret** (vérifier le masquage)
 - [ ] Étapes de reproduction minimales
 - [ ] Ce qui a été essayé

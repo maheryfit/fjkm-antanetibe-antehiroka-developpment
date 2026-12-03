@@ -1,6 +1,6 @@
 # FEATURE — Catalogue des fonctionnalités
 
-Documents liés : [PRD.md](./PRD.md) (exigences RF-1 à RF-8) · [API.md](./API.md) · [DATABASE.md](./DATABASE.md) · [DESIGN.md](./DESIGN.md) · [PLAN.md](./PLAN.md) · [TESTING.md](./TESTING.md)
+Documents liés : [PRD.md](./PRD.md) (exigences RF-1 à RF-12) · [API.md](./API.md) · [DATABASE.md](./DATABASE.md) · [DESIGN.md](./DESIGN.md) · [PLAN.md](./PLAN.md) · [TESTING.md](./TESTING.md)
 
 Ce catalogue est la **liste de référence** de ce qui doit être construit. Chaque fonctionnalité a un identifiant stable utilisable dans les tickets, les commits et les tests.
 
@@ -47,8 +47,15 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 | LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
 | LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | 🔨 À faire | P3 | — |
 | LP-18 | Mesure des performances réelles (RUM) | `web-vitals` + Sentry (front) | S | 🔨 À faire | P5 | ADR monitoring |
-| LP-19 | Autres langues (français, anglais) | Interface multilingue | C | ⛔ Hors v1 | — | PRD §11 |
-| LP-20 | Recherche dans le site | Recherche plein texte publique | C | ⛔ Hors v1 | — | — |
+| LP-19 | Langues supplémentaires (au-delà de mg / fr / en) | Contenu et interface dans d'autres langues ; **l'architecture est prête** (ajout d'une langue = une ligne + un fichier d'interface), les contenus ne sont pas livrés | C | ⛔ Hors v1 | — | RF-12, PRD §11 (q. 15) |
+| LP-20 | Recherche dans le site | Recherche plein texte publique (mono- puis multilingue) | C | ⛔ Hors v1 | — | ARCH ADR-011 |
+| LP-21 | Routage par langue | `/mg`, `/fr`, `/en` (segment `[locale]`, liste issue de `GET /public/languages`) ; `/` redirige : cookie de préférence → `Accept-Language` → `mg` | M | 🔨 À faire | P3 | RF-9 (1) |
+| LP-22 | Sélecteur de langue | Sur toutes les pages, conserve la page courante, `aria-current`, `lang` sur chaque option, clavier | M | 🔨 À faire | P3 | RF-9 (2), DESIGN §3.21 |
+| LP-23 | Repli signalé | Traduction absente ⇒ contenu malgache + bandeau « pas encore disponible en {langue} » + `noindex` + canonique vers la source | M | 🔨 À faire | P3 | RF-9 (4) |
+| LP-24 | SEO multilingue | `hreflang` réciproques + `x-default`, sitemap avec alternatives, titres/descriptions/Open Graph traduits, `og:locale` | M | 🔨 À faire | P3 | RF-9 (5) |
+| LP-25 | Textes d'interface complets dans chaque langue | Messages ICU `mg`/`fr`/`en`, dates et nombres via `Intl`, parité des clés vérifiée en CI | M | 🔨 À faire | P3 | RF-9 (6) |
+| LP-26 | Revalidation par langue | Approuver/dépublier une traduction ⇒ pages de cette langue à jour en < 60 s (tags `persons:fr`…) | M | 🔨 À faire | P3 | RF-9 (8) |
+| LP-27 | Cookie de préférence de langue | `SameSite=Lax`, durée configurable, sans donnée personnelle | S | 🔨 À faire | P3 | AUTH §9.7 |
 
 ---
 
@@ -147,13 +154,35 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-74 | Coordonnées d'exemple signalées | Avertissement tant que les vraies coordonnées de l'église ne sont pas confirmées | M | ✅ Proto | P5 | PRD §11 (question 1) |
 | BO-75 | Droits spécifiques | Création/suppression = `toerana:edit` ; publication = `toerana:publish` | M | ✅ Proto | P5 | modules.js |
 
+### Langues et traductions (« Fiteny »)
+| ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
+|---|---|---|---|---|---|---|
+| BO-90 | Onglets de langue sur chaque fiche | MG (source, lecture/écriture selon droits) \| FR \| EN \| … ; une pastille d'état par langue | M | 🔨 À faire | P2 | RF-10 (1) |
+| BO-91 | États de traduction | Manque / Brouillon / Machine (à relire) / Approuvé / Périmé — icône + texte | M | 🔨 À faire | P2 | RF-10 (1) |
+| BO-92 | Vue côte à côte | Source malgache et traduction, limites de longueur (tolérance), compteurs, champs communs en lecture seule | M | 🔨 À faire | P2 | RF-10 (5,6) |
+| BO-93 | Péremption automatique | Empreinte de la source ; modifier la source marque les traductions « Périmé » dans la même transaction | M | 🔨 À faire | P2 | RF-10 (2) |
+| BO-94 | Approbation | Contrôle de complétude, séparation `translate` / `publish`, revalidation de la landing | M | 🔨 À faire | P2 | RF-10 (3,4) |
+| BO-95 | File « à relire » | Filtres langue, type, état, périmées ; accès direct à la fiche | M | 🔨 À faire | P2 | RF-10 (7) |
+| BO-96 | Couverture des traductions | % approuvé par langue et par type de contenu (page dédiée + carte du tableau de bord) | M | 🔨 À faire | P4 | RF-10 (7), KPI PRD §9 |
+| BO-97 | Suggestion automatique | Bouton « Suggérer une traduction » (fournisseur configurable ou `none`), états `machine`, avertissements de glossaire | S | 🔨 À faire | P3 | RF-11 |
+| BO-98 | Lot de suggestions | « Suggérer les manquantes » pour une langue et un type, plafond et reprise (`job_runs`) | S | 🔨 À faire | P3 | RF-11 (8) |
+| BO-99 | Glossaire (Rakibolana) | Termes « ne pas traduire » et équivalents par langue ; contrôle après traduction | M | 🔨 À faire | P2 | RF-11 (3) |
+| BO-100 | Gestion des langues | Ajouter une langue, activer/désactiver, rendre publique (refusé sans fichier d'interface), langue de repli, ordre | M | 🔨 À faire | P2 | RF-12 |
+| BO-101 | Interface du back office en mg / fr / en | Choix mémorisé dans le profil (`uiLocale`) ; messages d'erreur traduits à partir de `code` | M | 🔨 À faire | P2 | RF-9 (9) |
+| BO-102 | Rôle « Mpandika » (traducteur) et action `translate` | Rôle par défaut ; matrice de droits étendue (module `fiteny`, action `translate`) | M | 🔨 À faire | P1 | RF-10 (3), AUTH §6 |
+| BO-103 | Cycle de vie des traductions | Suppression logique, restauration et purge suivent la fiche ; audit (qui, quand, origine) | M | 🔨 À faire | P2 | RF-10 (9,10) |
+| BO-104 | Approbation par une seconde personne obligatoire | Réglage `TRANSLATION_REQUIRE_SECOND_APPROVER` | C | ⛔ Hors v1 (réglage prévu, désactivé) | — | PRD q. 12 |
+| BO-105 | Droits par langue | Un traducteur limité à certaines langues | C | ⛔ Hors v1 | — | AUTH §6 |
+| BO-106 | Textes fixes de la landing éditables dans le back office | Pages éditoriales modifiables sans livraison | C | ⛔ Hors v1 | — | PRD q. 14 |
+| BO-107 | Interface en langues écrites de droite à gauche | Prévu par construction (CSS logique) ; non livré | C | ⛔ Hors v1 | — | DESIGN §2.11 |
+
 ### Transversal back office
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
 | BO-80 | Mise en page responsive | Tableaux → cartes en mobile (390 px), menu en tiroir, aucun défilement horizontal | M | ✅ Proto | P6 | PRD §7 |
 | BO-81 | Accessibilité | WCAG 2.2 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | 🔨 À faire | P6 | DESIGN §6 |
 | BO-82 | Système de design et jetons | `packages/design-tokens` + `packages/ui` | M | 🔨 À faire | P0 | DESIGN |
-| BO-83 | Textes dans des fichiers de langue | `locales/mg.ts`, aucune chaîne en dur | M | 🔨 À faire | P0 | DESIGN §5 |
+| BO-83 | Textes dans des fichiers de langue | `packages/i18n` (`mg`, `fr`, `en`, ICU), aucune chaîne en dur, `i18n:check` (parité des clés) en CI | M | 🔨 À faire | P0 | DESIGN §5, ADR-011 |
 | BO-84 | Suivi des erreurs front | `@sentry/react` + `web-vitals` ; `requestId` affiché dans les erreurs | M | 🔨 À faire | P5 | ARCH ADR-007 |
 | BO-85 | Thème sombre | — | C | ⛔ Hors v1 | — | DESIGN §2.10 |
 
@@ -187,6 +216,13 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-20 | Déploiement | Conteneurs, reverse proxy HTTPS (même origine pour l'API et le back office), variables par environnement | M | 🔨 À faire | P7 | SETUP |
 | API-21 | Alertes de sécurité | Détection de rejeu de refresh, pics d'échecs de connexion | S | 🔨 À faire | P6 | AUTH §14 |
 | API-22 | API publique versionnée `/api/v2` | — | W | ⛔ Hors v1 | — | — |
+| API-23 | Langues, traductions, glossaire en base | Tables `languages`, `content_translations`, `glossary_*`, registre `TRANSLATABLE_FIELDS` dans `contracts` ; seed `mg` (source), `fr`, `en` | M | 🔨 À faire | P0 | DATABASE §3.3 |
+| API-24 | Modules `languages`, `translations`, `glossary` | Routes de [API.md](./API.md#53-traductions) : états, approbation, péremption, couverture, repli | M | 🔨 À faire | P2 | API §5.3–5.4 |
+| API-25 | Lecture publique localisée | `?lang=`, repli par fiche, `meta.availableLocales`, `GET /public/languages`, sitemap avec langues | M | 🔨 À faire | P3 | API §9 |
+| API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | 🔨 À faire | P3 | ADR-011, AUTH §9.7 |
+| API-27 | Pilote de traduction | 30 passages × ≥ 2 fournisseurs, grille de notation, décision documentée | M | 🔨 À faire | P2 | PRD §8.3 |
+| API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | 🔨 À faire | P1 | RF-9 (9) |
+| API-29 | Revalidation avec langue | Tags `persons:fr`… dans le webhook ; la landing invalide la bonne langue | M | 🔨 À faire | P3 | API §9 |
 
 ---
 
@@ -202,6 +238,10 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | RF-6 Monitoring | BO-60 à BO-68, API-13, API-15 |
 | RF-7 Lieux | BO-70 à BO-75, LP-09 |
 | RF-8 Journaux | BO-50 à BO-55, API-12 |
+| RF-9 Site public multilingue | LP-21 à LP-27, LP-25, BO-101, API-25, API-28, API-29 |
+| RF-10 Traduction du contenu | BO-90 à BO-96, BO-99, BO-102, BO-103, API-23, API-24 |
+| RF-11 Traduction assistée | BO-97, BO-98, BO-99, API-26, API-27 |
+| RF-12 Ajouter une langue | BO-100, API-23, LP-19 |
 
 ## Volumétrie de contenu initial (seed historique)
 
@@ -213,12 +253,14 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | Entrées « fiangonana » | 22 |
 | Sampana | 12 |
 | Jobily | 7 |
-Tout le contenu importé est publié ; il est chargé par `npm run db:seed` avec `SEED_CONTENT=true` (idempotent).
+Tout le contenu importé est publié ; il est chargé par `npm run db:seed` avec `SEED_CONTENT=true` (idempotent). Il est chargé **en malgache uniquement** : aucune traduction `fr`/`en` n'est livrée « pré-approuvée » ; elles naissent du flux de traduction ([PRD.md](./PRD.md#82-contenu-multilingue)).
+
+**Volume à traduire** (par langue) : les 26 + 27 + 22 + 12 + 7 fiches, plus catégories, groupes, légendes de photos et lieux ; les 10 mpitandrina n'ont aucun champ traduisible.
 
 ## Comptage
 
 | Portée | M | S | C / W (hors v1) | Total |
 |---|---|---|---|---|
-| Landing | 16 | 2 | 2 | 20 |
-| Back office | 55 | 5 | 5 | 65 |
-| API | 20 | 1 | 1 | 22 |
+| Landing | 22 | 3 | 2 | 27 |
+| Back office | 67 | 7 | 9 | 83 |
+| API | 26 | 2 | 1 | 29 |

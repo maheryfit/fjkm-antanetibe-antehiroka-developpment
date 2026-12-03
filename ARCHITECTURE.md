@@ -65,6 +65,8 @@ Vérifiées le **3 décembre 2026** (`npm view <paquet> version`, pages de versi
 | Tests | `vitest` 5.1.2 · `supertest` 7.3.2 · `testcontainers` + `@testcontainers/mysql` 12.2.2 · `@playwright/test` 1.65.2 · `@testing-library/react` 16.3.3 · `msw` 3.0.8 · `@axe-core/playwright` 4.14.1 | |
 | Qualité | `eslint` 10.16.0 · `typescript-eslint` 8.74.0 · `prettier` 3.10.1 · `husky` 9.1.7 · `lint-staged` 17.6.3 · `@commitlint/cli` 21.3.0 | |
 | Landing (scènes) | `gsap` 3.15.1 · `three` 0.187.0 | Repris du prototype, chargés à la demande. |
+| Internationalisation | `next-intl` **4.16.3** (landing) · `use-intl` **4.15.1** (back office, même format de messages ICU ; version tirée par `next-intl`) | Voir ADR-011. |
+| Adaptateurs de traduction (optionnels, **un seul installé** après le pilote) | `@anthropic-ai/sdk` 1.16.0 · `@google-cloud/translate` 10.3.0 · `deepl-node` 2.0.0 | Chargés uniquement si `TRANSLATION_PROVIDER` les désigne ; ajout de dépendance soumis à validation ([AGENTS.md](./AGENTS.md)). |
 
 ---
 
@@ -77,7 +79,8 @@ fjkm-antanetibe/
 │   ├── web/                 # Next.js 16 (landing publique)
 │   └── admin/               # React 19 + Vite 8 (back office)
 ├── packages/
-│   ├── contracts/           # Schémas Zod, types, constantes de domaine (modules, actions, rôles), générateur OpenAPI
+│   ├── contracts/           # Schémas Zod, types, constantes de domaine (modules, actions, rôles), registre des champs traduisibles, générateur OpenAPI
+│   ├── i18n/                # Textes d'interface : messages/{mg,fr,en}/{common,landing,admin}.json (ICU), UI_LOCALES, outils de vérification des clés
 │   ├── config/              # tsconfig.base.json, eslint.config.base.js, prettier
 │   ├── design-tokens/       # jetons CSS + miroir TypeScript (voir DESIGN.md)
 │   └── ui/                  # composants React du back office
@@ -111,6 +114,7 @@ apps/api/
 │   │   ├── users/  roles/  permissions/
 │   │   ├── persons/  pastors/  timelines/  departments/  jubilees/  groups/
 │   │   ├── media/  places/
+│   │   ├── languages/  translations/  glossary/   # langues, flux de traduction (états, approbation, péremption), glossaire
 │   │   ├── logs/  audit/
 │   │   ├── monitoring/           # checks, résultats, incidents, alertes
 │   │   ├── analytics/            # client GA4, synchronisation, agrégats
@@ -118,7 +122,8 @@ apps/api/
 │   │   └── health/
 │   ├── middleware/               # request-id, logger, security, cors, csrf, authenticate, authorize, rate-limit, validate, error-handler
 │   ├── lib/                      # crypto, ids (ULID), time, mailer, storage, sentry, metrics, pagination
-│   ├── jobs/                     # tâches croner : sync GA4, vérifications, purge, alertes
+│   │   └── translation-provider/ # interface `TranslationProvider` + adaptateurs (none, llm, mt, nllb) ; contrôles post-traduction
+│   ├── jobs/                     # tâches croner : sync GA4, vérifications, purge, alertes, lot de suggestions de traduction
 │   └── cli/                      # create-admin, rotate-secrets-check, purge
 ├── tests/                        # unit/ integration/ integrity/ fixtures/ (voir TESTING.md)
 ├── drizzle.config.ts  vitest.config.ts  tsconfig.json  .env.example
@@ -140,16 +145,19 @@ routes  →  controller  →  service  →  repository  →  db (Drizzle)
 apps/web/
 ├── src/
 │   ├── app/                      # App Router
-│   │   ├── layout.tsx            # polices, métadonnées, consentement, Sentry
-│   │   ├── page.tsx              # accueil (frises, verset)
-│   │   ├── fiainana/ fanorenana/ olona/ mpitandrina/ sampana/[slug]/ jobily/ toerana/
-│   │   ├── taona/[id]/page.tsx   # détail d'une entrée de frise
-│   │   ├── api/revalidate/route.ts   # reçoit le webhook de l'API (secret partagé)
-│   │   ├── sitemap.ts  robots.ts  not-found.tsx  error.tsx
+│   │   ├── [locale]/             # segment de langue : /mg, /fr, /en (valeurs issues de GET /public/languages, liste blanche)
+│   │   │   ├── layout.tsx        # <html lang dir>, polices, métadonnées + hreflang, consentement, Sentry, NextIntlClientProvider
+│   │   │   ├── page.tsx          # accueil (frises, verset)
+│   │   │   ├── fiainana/ fanorenana/ olona/ mpitandrina/ sampana/[slug]/ jobily/ toerana/
+│   │   │   ├── taona/[id]/page.tsx   # détail d'une entrée de frise
+│   │   │   └── not-found.tsx  error.tsx
+│   │   ├── api/revalidate/route.ts   # reçoit le webhook de l'API (secret partagé) ; tags avec langue
+│   │   ├── sitemap.ts  robots.ts  # sitemap avec alternates par langue
 │   ├── components/               # design system (voir DESIGN.md) ; scènes 3D en `dynamic(..., { ssr:false })`
 │   ├── lib/                      # client API serveur (fetch + tags de cache), analytics, consentement
 │   ├── config/env.ts             # validation Zod des variables (publiques et serveur)
-│   └── locales/mg.ts             # textes d'interface
+│   ├── i18n/                     # routing (langues, langue par défaut), request config, détection (cookie → Accept-Language → mg)
+│   └── components/LanguageSwitcher.tsx
 ├── instrumentation.ts  instrumentation-client.ts  sentry.*.config.ts
 ├── proxy.ts                      # en-têtes de sécurité / CSP à nonce
 ├── next.config.ts  .env.example
@@ -166,9 +174,11 @@ apps/admin/
 │   ├── auth/                         # AuthProvider, useAuth, canDo(), BroadcastChannel, heartbeat, garde de routes
 │   ├── features/
 │   │   ├── dashboard/  resources/  access/  logs/  monitoring/  places/  login/
+│   │   ├── translations/             # onglets de langue, vue côte à côte, file « à relire », couverture
+│   │   ├── languages/                # Fiteny : langues, glossaire
 │   ├── components/                   # design system (Button, Field, Table, Sheet, Dialog, Toast, Chart…)
 │   ├── styles/                       # tokens.css (voir DESIGN.md), base.css, modules CSS
-│   ├── locales/mg.ts
+│   ├── i18n/                         # IntlProvider (use-intl), choix de langue (profil → navigateur → mg), chargement des messages
 │   └── lib/                          # formatage dates (Indian/Antananarivo), a11y, charts (Chart.js)
 ├── index.html  vite.config.ts  .env.example
 ```
@@ -263,6 +273,38 @@ apps/admin/
 ### ADR-010 — Déploiement : conteneurs sur un VPS derrière un reverse proxy
 **Décision** : Docker Compose (`api`, `web`, `admin` statique, `mysql`, `proxy`), TLS automatique (Caddy ou Nginx + certbot), sauvegardes chiffrées hors serveur. **Conséquences** : une seule instance d'API (limiteurs de débit en mémoire acceptables) ; passage à plusieurs instances ⇒ stockage partagé pour rate limiting et planificateur (verrou MySQL `GET_LOCK`) déjà prévu pour les jobs.
 
+### ADR-011 — Multilinguisme : source malgache, traductions en lignes, textes d'interface en fichiers ICU
+
+**Statut** : proposé (v1.1 du PRD) · **Décideurs** : responsable technique, référent contenu · **Date** : 3 décembre 2026
+
+**Contexte** : le contenu est écrit en malgache ; le site et le back office doivent exister en malgache, français et anglais, avec d'autres langues possibles plus tard. Une traduction automatique peut aider mais ne doit jamais être publiée sans relecture humaine ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)).
+
+**Décision** :
+1. **Deux familles de textes, deux mécanismes.**
+   - *Textes d'interface* (boutons, titres fixes, messages d'erreur, e-mails) : fichiers `packages/i18n/messages/<langue>/<espace>.json` en **ICU MessageFormat**, versionnés, chargés par `next-intl` (landing) et `use-intl` (back office). Une langue d'interface = un jeu de fichiers livré avec une version.
+   - *Contenu éditorial* (olona, frises, sampana, jobily, lieux, légendes) : **en base**. Le malgache reste dans les tables existantes ; les autres langues sont des lignes de `content_translations` (une par fiche × langue, champs dans un JSON validé par le registre de `contracts`). Les langues sont des lignes de `languages`.
+2. **Source unique** : le malgache. Pas de traduction vers le malgache ; chaque traduction mémorise l'**empreinte** de la source et devient « périmée » quand la source change.
+3. **Cycle de vie** : `Manque → Brouillon / Machine → Approuvé`, avec séparation des droits `translate` (écrire) et `publish` (approuver). Seul « Approuvé » est servi.
+4. **Repli explicite** : langue demandée → `fallback_code` → malgache, **signalé** (`fallback: true`, bandeau, `noindex`, canonique vers la source). Jamais deux langues dans une même fiche.
+5. **Fournisseur de traduction interchangeable** : interface `TranslationProvider` (`suggest(source, from, to, glossary)`), adaptateurs `none | llm | mt | nllb`, sélection par configuration, clé côté serveur ; contrôles **après** traduction (glossaire, nombres, longueur). Le choix de l'adaptateur par défaut est tranché par un **pilote** de 30 passages avant la phase 3.
+6. **URL par langue** : `/{langue}/…` sur la landing (`next-intl`, routage par segment), `?lang=` sur l'API publique (cache sans `Vary`) ; balises `hreflang` + `x-default` ; sitemap avec alternatives ; revalidation ISR par balise **avec langue** (`persons:fr`).
+7. **Ouverture à d'autres langues** : ajouter une langue de **contenu** = une ligne + des traductions ; la rendre **publique** exige un fichier d'interface (contrôle serveur et test CI de parité des clés).
+
+**Options considérées**
+| Option | Complexité | Extensibilité | Intégrité | Verdict |
+|---|---|---|---|---|
+| **A. Table générique `content_translations` (JSON) + `languages`** | Moyenne | **Très bonne** (langue = ligne, type = registre) | Contraintes d'unicité et de FK sur la langue ; validation des champs en service (Zod) | **Retenue** |
+| B. Une table de traduction par entité, colonnes typées | Élevée (≈ 9 tables, 9 jeux de routes) | Bonne (nouvelle entité = migration) | Meilleure (longueurs et `FULLTEXT` par langue) | Écartée : coût élevé pour un volume faible ; promotion possible plus tard si une recherche plein texte publique par langue devient nécessaire |
+| C. Colonnes par langue dans les tables existantes (`name_fr`, `name_en`) | Faible au départ | **Mauvaise** (chaque langue = migration + code) | Correcte | Écartée : contredit l'objectif d'ajouter une langue sans développement |
+| D. Traduction à la volée au rendu par un LLM | Moyenne | Bonne | **Aucune relecture** | Écartée : viole l'exigence de relecture humaine |
+
+**Conséquences**
+- *Plus simple* : ajouter une langue, ajouter un champ traduisible (registre), un seul écran de traduction pour tous les contenus, tableau de couverture par une seule requête.
+- *Plus difficile* : pas de recherche plein texte SQL sur le JSON des traductions (la recherche d'administration porte sur la source ; une recherche publique par langue est hors v1) ; l'intégrité polymorphe (`entity_id`) repose sur le service, la purge et un test d'intégrité ; les limites de longueur ne sont plus des colonnes (tolérance appliquée par Zod).
+- *À revoir* : recherche publique multilingue (promotion vers colonnes typées ou index dédié), restriction des droits par langue, langues écrites de droite à gauche (jetons CSS logiques déjà prévus), approbation par une seconde personne obligatoire.
+
+**Actions** : [ ] pilote de traduction (30 passages, 2 fournisseurs) · [ ] `packages/i18n` + test de parité des clés · [ ] tables `languages`, `content_translations`, `glossary_*` + registre dans `contracts` · [ ] modules `languages/`, `translations/`, `glossary/` · [ ] segment `[locale]` + `hreflang` + sitemap · [ ] onglets de langue dans le back office · [ ] modèles d'e-mails par langue.
+
 ---
 
 ## 5. Flux principaux
@@ -303,6 +345,40 @@ sequenceDiagram
 ### 5.4 Supervision
 `croner` (intervalle configuré) → pour chaque `monitor_checks` : `fetch` avec délai max, mesure du temps, statut `ok | degraded | down` selon seuils → `monitor_results` ; ouverture/fermeture d'`incidents` ; envoi d'alerte si seuil de `settings` franchi ; contrôle d'expiration SSL par `tls.connect`.
 
+### 5.5 Lecture publique localisée
+```mermaid
+sequenceDiagram
+  participant B as Navigateur
+  participant W as Next.js (/[locale])
+  participant A as API
+  B->>W: GET / (cookie de langue ? Accept-Language ?)
+  W-->>B: 307 /fr
+  B->>W: GET /fr/olona
+  W->>A: GET /api/v1/public/persons?lang=fr (tag persons:fr)
+  A->>A: fiche published + traduction approved ? sinon repli (fallbackCode → mg)
+  A-->>W: JSON { locale, fallback } par fiche
+  W-->>B: HTML lang="fr" (+ bandeau et noindex si repli, hreflang, canonique)
+```
+
+### 5.6 Traduire, relire, approuver
+```mermaid
+sequenceDiagram
+  participant T as Traducteur
+  participant A as API
+  participant P as Fournisseur (optionnel)
+  participant R as Éditeur (publish)
+  participant W as Next.js
+  T->>A: POST /translations/person/{id}/fr/suggest
+  A->>P: texte + glossaire (clé serveur)
+  P-->>A: proposition
+  A->>A: contrôles (glossaire, nombres, longueur) → warnings
+  A-->>T: fields + warnings (état machine)
+  T->>A: PUT /translations/person/{id}/fr (corrigé → draft/mixed)
+  R->>A: POST …/fr/approve (complétude vérifiée)
+  A->>W: POST /api/revalidate { tags: ["persons:fr"] }
+  Note over A: modification ultérieure de la source ⇒ is_outdated = 1 (même transaction)
+```
+
 ---
 
 ## 6. Configuration
@@ -311,6 +387,7 @@ sequenceDiagram
 - Le reste du code importe l'objet `config`, **jamais** `process.env` (règle ESLint `no-restricted-properties`).
 - Pas d'URL, port, durée, seuil, nom de cookie, nom de domaine ou secret littéral dans le code (règle ESLint sur les littéraux `https?://`, exceptions : tests et fichiers de configuration).
 - Valeurs par défaut métier (seuils de monitoring, tailles de pages) : **fichier de configuration versionné** (`config/defaults.ts`) surchargeable par variable.
+- **Langues** : la langue source (`mg`) et la liste des langues sont des **données** (`languages`) ; les valeurs de configuration sont `DEFAULT_LOCALE`, le fournisseur de traduction et ses plafonds ([SETUP.md](./SETUP.md)). Aucun code de langue n'est écrit en dur dans la logique (ni `'fr'`, ni `'en'`) : on lit `languages` ou `UI_LOCALES`.
 - Détail et liste complète : [SETUP.md](./SETUP.md).
 
 ## 7. Gestion des erreurs et des journaux
@@ -324,8 +401,8 @@ sequenceDiagram
 
 | Couche | Stratégie |
 |---|---|
-| Landing | ISR + tags, `next/image`, polices auto-hébergées (`next/font`), scènes 3D différées |
-| API publique | `Cache-Control: public, max-age=…, stale-while-revalidate`, `ETag`, compression |
+| Landing | ISR + tags **par langue** (`persons:fr`), `next/image`, polices auto-hébergées (`next/font`), scènes 3D différées ; seuls les messages de la langue courante sont chargés |
+| API publique | `Cache-Control: public, max-age=…, stale-while-revalidate`, `ETag`, compression ; **une URL par langue** (`?lang=`), pas de `Vary: Accept-Language` |
 | API privée | `Cache-Control: no-store` |
 | MySQL | Index décrits dans [DATABASE.md](./DATABASE.md), pool borné, requêtes paginées |
 | Analytics | Agrégats pré-calculés, aucune requête GA4 à l'ouverture du tableau |
@@ -346,4 +423,6 @@ sequenceDiagram
 | Drizzle < 1.0 | Changements cassants | Version exacte, tests d'intégrité de schéma |
 | Cookies `Secure` en développement local (Safari) | Connexion impossible en local | Variables `COOKIE_*` adaptées au mode local ([SETUP.md](./SETUP.md)) |
 | Source unique GA4 | Indisponibilité des chiffres | Cache MySQL + états vides explicites |
+| Traduction automatique de mauvaise qualité sur le malgache | Texte faux publié | État « Machine » jamais public, relecture, glossaire, pilote avant choix du fournisseur, `none` possible |
+| Clés de messages manquantes dans une langue | Texte vide ou clé affichée | Test CI de parité des clés, repli de message vers `mg`, langue publique refusée sans fichier d'interface |
 | Instance unique | Panne = indisponibilité | Landing en ISR, sauvegardes, supervision externe, runbooks ([DEBUGGING.md](./DEBUGGING.md)) |
