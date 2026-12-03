@@ -60,6 +60,7 @@ Source unique : `packages/design-tokens/` (CSS custom properties + miroir TypeSc
 | `--palette-sand-50` | `#FAF7F0` | bg |
 | `--palette-sand-100` | `#F0EBE0` | stone |
 | `--palette-sand-300` | `#E0D8C6` | line |
+| `--palette-sand-600` | `#8A8374` | ajouté : bordure de champ à 3:1 |
 | `--palette-ink-900` | `#2C2A24` | ink |
 | `--palette-ink-600` | `#5C574B` | muted |
 | `--palette-white` | `#FFFFFF` | surface |
@@ -74,6 +75,7 @@ Source unique : `packages/design-tokens/` (CSS custom properties + miroir TypeSc
 | `--color-surface` | white | Cartes, champs, tiroirs (remplace `#fff`) |
 | `--color-surface-muted` | sand-100 | Fonds secondaires, lignes zébrées, `stone` |
 | `--color-border` | sand-300 | Séparateurs, bordures (remplace `--line`) |
+| `--color-border-control` | sand-600 | Bordures de champ et de contrôle (≥ 3:1 ; `--color-border` reste décoratif) |
 | `--color-text` | ink-900 | Texte principal (remplace `--ink`) |
 | `--color-text-muted` | ink-600 | Texte secondaire (remplace `--muted`) |
 | `--color-brand` | brown-600 | Identité, titres, logo |

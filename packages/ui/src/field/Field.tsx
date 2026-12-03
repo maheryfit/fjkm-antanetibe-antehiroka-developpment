@@ -1,0 +1,56 @@
+import { useId } from 'react';
+import styles from './Field.module.css';
+
+export interface FieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  help?: string;
+  error?: string;
+  maxLength?: number;
+  multiline?: boolean;
+}
+
+/** Part de maxLength à partir de laquelle le compteur apparaît (DESIGN.md §3.2). */
+const COUNTER_FROM = 0.8;
+
+export function Field({ label, value, onChange, help, error, maxLength, multiline = false }: FieldProps) {
+  const id = useId();
+  const helpId = `${id}-help`;
+  const errorId = `${id}-error`;
+  const counterId = `${id}-counter`;
+  const showCounter = maxLength !== undefined && value.length >= maxLength * COUNTER_FROM;
+  const describedBy = [help && helpId, error && errorId, showCounter && counterId].filter(Boolean).join(' ');
+  const control = {
+    id,
+    value,
+    maxLength,
+    className: styles.control,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': describedBy || undefined,
+    onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+  };
+
+  return (
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={id}>
+        {label}
+      </label>
+      {multiline ? <textarea rows={4} {...control} /> : <input type="text" {...control} />}
+      {help && (
+        <span id={helpId} className={styles.help}>
+          {help}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} className={styles.error}>
+          <span aria-hidden="true">⚠ </span>
+          {error}
+        </span>
+      )}
+      <span id={counterId} className={styles.counter} aria-live="polite">
+        {showCounter ? `${value.length}/${maxLength}` : ''}
+      </span>
+    </div>
+  );
+}
