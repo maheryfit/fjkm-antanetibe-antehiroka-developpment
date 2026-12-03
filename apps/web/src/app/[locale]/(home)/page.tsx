@@ -1,7 +1,7 @@
 import { Card } from '@fjkm/ui';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { routing } from '../../i18n/routing';
+import { routing } from '../../../i18n/routing';
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
