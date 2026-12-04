@@ -193,7 +193,7 @@ Aucun jeton n'est présent dans le corps : seul `csrfToken` (inutilisable sans l
 | `PATCH /roles/{id}` | edit | `{ name?, description? }` (refusé si verrouillé) |
 | `PUT /roles/{id}/permissions` | edit | `{ permissions: { "<module>": { "<action>": true } } }` — normalisé côté serveur (dépendance `view`) ; révoque les caches de droits |
 | `DELETE /roles/{id}` | delete | `409 ROLE_IN_USE` ou `ROLE_LOCKED` selon le cas |
-| `GET /permissions/catalog` | view | Modules (id, libellé, actions possibles) |
+| `GET /permissions/catalog` | view | Modules (id, actions possibles) ; libellés côté interface |
 
 Champs et limites : `name` ≤ 80 (requis) · `email` ≤ 120, format valide, **unique** · `roleId` requis · `uiLocale` (optionnel, parmi les langues d'interface disponibles ; l'invitation est envoyée dans cette langue, sinon la langue par défaut).
 
