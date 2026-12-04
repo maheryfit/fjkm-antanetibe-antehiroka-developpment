@@ -203,7 +203,8 @@ describe('autorisation de chaque route', () => {
   it.each(['admin', 'editor', 'translator', 'viewer'])('%s : 403 si et seulement si le droit manque', async (role) => {
     const who = await actor(role);
     const matrix = (await who.call('get', '/auth/me')).body.data.permissions;
-    const guarded = api.definitions.flatMap((d) => (typeof d.access === 'object' ? [{ ...d, access: d.access }] : []));
+    // Les routes « un module parmi plusieurs » (photos) ont leurs propres tests : le droit dépend du propriétaire.
+    const guarded = api.definitions.flatMap((d) => (typeof d.access === 'object' && 'module' in d.access ? [{ ...d, access: d.access }] : []));
     expect(guarded.length).toBeGreaterThan(10);
     for (const def of guarded) {
       const res = await who.call(def.method, def.path.replace(':id', newId()), def.method === 'get' ? undefined : {});

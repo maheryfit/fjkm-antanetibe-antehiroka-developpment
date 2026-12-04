@@ -107,6 +107,23 @@ const schema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: required,
   STORAGE_LOCAL_DIR: z.string().min(1).default(defaults.STORAGE_LOCAL_DIR),
+  UPLOAD_MAX_BYTES: positive(defaults.UPLOAD_MAX_BYTES),
+  // Liste fermée : le SVG, qui peut porter du script, n'est pas configurable.
+  UPLOAD_ALLOWED_MIME: z
+    .string()
+    .default(defaults.UPLOAD_ALLOWED_MIME)
+    .transform(split)
+    .pipe(z.array(z.enum(['image/jpeg', 'image/png', 'image/webp'])).min(1)),
+  IMAGE_MAX_WIDTH: integer(defaults.IMAGE_MAX_WIDTH, 10, 9999),
+  IMAGE_MAX_PIXELS: positive(defaults.IMAGE_MAX_PIXELS),
+  IMAGE_QUALITY: integer(defaults.IMAGE_QUALITY, 1, 100),
+  IMAGE_VARIANT_WIDTHS: z
+    .string()
+    .default(defaults.IMAGE_VARIANT_WIDTHS)
+    .transform(split)
+    .pipe(z.array(z.coerce.number<string>().int().min(10).max(9999))),
+  RATE_LIMIT_UPLOAD_MAX: positive(defaults.RATE_LIMIT_UPLOAD_MAX),
+  RATE_LIMIT_UPLOAD_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_UPLOAD_WINDOW_SECONDS),
   STORAGE_PUBLIC_BASE_URL: url,
   REVALIDATE_URL: url,
   REVALIDATE_SECRET: required,
@@ -243,9 +260,18 @@ function shape(e: z.output<typeof schema>) {
     rate: {
       auth: { max: e.RATE_LIMIT_AUTH_MAX, windowSeconds: e.RATE_LIMIT_AUTH_WINDOW_SECONDS },
       private: { max: e.RATE_LIMIT_PRIVATE_MAX, windowSeconds: e.RATE_LIMIT_PRIVATE_WINDOW_SECONDS },
+      upload: { max: e.RATE_LIMIT_UPLOAD_MAX, windowSeconds: e.RATE_LIMIT_UPLOAD_WINDOW_SECONDS },
     },
     // Relatif au dossier de l'API (et non au dossier de lancement).
     storage: { localDir: resolve(API_ROOT, e.STORAGE_LOCAL_DIR), publicBaseUrl: e.STORAGE_PUBLIC_BASE_URL },
+    upload: {
+      maxBytes: e.UPLOAD_MAX_BYTES,
+      allowedTypes: e.UPLOAD_ALLOWED_MIME,
+      maxWidth: e.IMAGE_MAX_WIDTH,
+      maxPixels: e.IMAGE_MAX_PIXELS,
+      quality: e.IMAGE_QUALITY,
+      variantWidths: e.IMAGE_VARIANT_WIDTHS,
+    },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET },
     monitor: {
       targets: {

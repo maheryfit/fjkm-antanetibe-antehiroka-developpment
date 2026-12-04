@@ -17,5 +17,8 @@ const limiter = (rule: { max: number; windowSeconds: number }, key: Parameters<t
 export const byAddress = (rule: { max: number; windowSeconds: number }): RequestHandler =>
   limiter(rule, { keyGenerator: (req) => ipKeyGenerator(req.ip ?? '') });
 
+export const byUser = (rule: { max: number; windowSeconds: number }): RequestHandler =>
+  limiter(rule, { keyGenerator: (_req, res) => authOf(res).userId });
+
 export const bySession = (rule: { max: number; windowSeconds: number }): RequestHandler =>
   limiter(rule, { keyGenerator: (_req, res) => authOf(res).sessionId });

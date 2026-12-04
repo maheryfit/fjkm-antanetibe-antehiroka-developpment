@@ -70,6 +70,7 @@
     "too_common": "This password is too easy to guess.",
     "contains_identity": "The password must not contain your name or e-mail.",
     "reused": "You used this password recently.",
-    "invitation_unavailable": "No pending invitation for this account."
+    "invitation_unavailable": "No pending invitation for this account.",
+    "too_large": "Too large."
   }
 }

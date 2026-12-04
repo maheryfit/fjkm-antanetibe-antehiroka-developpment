@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { mount } from '../../src/http/mount.js';
-import { mediaRoutes } from '../../src/modules/media/routes.js';
+import { mediaFileRoutes } from '../../src/modules/media/routes.js';
 import { testApp } from '../helpers/app.js';
 import { testConfig } from '../helpers/config.js';
 
@@ -20,7 +20,7 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }));
 const config = testConfig({ STORAGE_LOCAL_DIR: folder });
 const { app } = testApp({
   env: { STORAGE_LOCAL_DIR: folder },
-  routes: (router) => mount(router, mediaRoutes(config), { config, db: {} as never, clock: () => new Date(), permissions: {} as never }),
+  routes: (router) => mount(router, mediaFileRoutes(config), { config, db: {} as never, clock: () => new Date(), permissions: {} as never }),
 });
 const get = (name: string) => request(app).get(`/api/v1/public/media/${name}`);
 

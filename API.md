@@ -249,7 +249,7 @@ Content-Type: application/json
 
 | Méthode & chemin | Permission | Description |
 |---|---|---|
-| `POST /media` | edit (module propriétaire) | `multipart/form-data` : `file`, `ownerType`, `ownerId`, `alt?`, `caption?` → `201` |
+| `POST /media` | edit (module propriétaire ; pour une entrée de frise, celui de la frise) | `multipart/form-data` : `file`, `ownerType`, `ownerId`, `alt?`, `caption?` → `201`. Refus : `415` (type), `413` (taille), `422` (`file` : `invalid`, `too_large` ; `ownerId` inconnu ou supprimé) |
 | `PATCH /media/{id}` | edit | `{ alt?, caption? }` |
 | `PUT /media/order` | edit | `{ ownerType, ownerId, mediaIds: [...] }` |
 | `DELETE /media/{id}` | edit | Supprime le fichier et ses variantes |

@@ -5,10 +5,11 @@ import type { Database } from '../db/client.js';
 import type { Clock } from '../lib/clock.js';
 import { AppError } from '../lib/errors.js';
 import { authOf, authenticate } from '../middleware/authenticate.js';
-import { authorize, type PermissionCache } from '../middleware/authorize.js';
+import { authorize, authorizeAny, type PermissionCache } from '../middleware/authorize.js';
 import { requireCsrfToken } from '../middleware/csrf.js';
 import { requireOrigin } from '../middleware/origin.js';
-import { byAddress, bySession } from '../middleware/rate-limit.js';
+import { byAddress, bySession, byUser } from '../middleware/rate-limit.js';
+import { multipartBody } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import type { Context, Reply, RouteDef } from './routes.js';
 
@@ -39,6 +40,8 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
   const addressLimit = byAddress(config.rate.auth);
   const sessionLimit = bySession(config.rate.private);
   const publicLimit = byAddress(config.rate.private);
+  const uploadLimit = byUser(config.rate.upload);
+  const upload = multipartBody(config.upload.maxBytes);
 
   for (const def of definitions) {
     const unsafe = !SAFE_METHODS.has(def.method);
@@ -49,9 +52,17 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
     if (def.access !== 'public') {
       chain.push(session);
       if (def.limit !== 'auth') chain.push(sessionLimit);
+      if (def.limit === 'upload') chain.push(uploadLimit);
       if (unsafe && def.csrf !== 'origin-only') chain.push(csrf);
-      if (def.access !== 'session') chain.push(authorize(permissions, def.access.module, def.access.action));
+      if (def.access !== 'session') {
+        chain.push(
+          'module' in def.access
+            ? authorize(permissions, def.access.module, def.access.action)
+            : authorizeAny(permissions, def.access.anyModule, def.access.action),
+        );
+      }
     }
+    if (def.multipart) chain.push(upload);
 
     router[def.method](def.path, ...chain, async (req, res) => {
       const context: Context = {

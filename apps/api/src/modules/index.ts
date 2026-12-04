@@ -3,7 +3,8 @@ import { passwordRoutes } from './auth/password-routes.js';
 import { createPasswordService, type PasswordDependencies } from './auth/password-service.js';
 import { authRoutes } from './auth/routes.js';
 import { createAuthService } from './auth/service.js';
-import { mediaRoutes } from './media/routes.js';
+import { mediaFileRoutes, mediaUploadRoutes } from './media/routes.js';
+import { createMediaService } from './media/service.js';
 import { roleRoutes } from './roles/routes.js';
 import { createRoleService } from './roles/service.js';
 import { userRoutes } from './users/routes.js';
@@ -19,6 +20,7 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...passwordRoutes(createPasswordService(deps, auth)),
     ...userRoutes(createUserService(deps)),
     ...roleRoutes(createRoleService(deps)),
-    ...mediaRoutes(deps.config),
+    ...mediaFileRoutes(deps.config),
+    ...mediaUploadRoutes(createMediaService(deps)),
   ];
 }

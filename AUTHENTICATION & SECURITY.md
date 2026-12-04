@@ -283,7 +283,7 @@ En production, l'admin est **same-origin** : CORS désactivé. En développement
 - Messages d'erreur sans détail interne ; les piles vont dans les logs/Sentry, pas au client.
 
 ### 9.4 Téléversements
-Taille max (`UPLOAD_MAX_BYTES`), types par **signature** (`file-type`), **SVG refusé**, `sharp` avec `limitInputPixels` (bombes de décompression), ré-encodage (suppression EXIF/GPS), nom généré (ULID), stockage hors racine web, servi avec `X-Content-Type-Options: nosniff`.
+Taille max (`UPLOAD_MAX_BYTES`), types par **signature** (premiers octets du fichier, vérifiés par l’API), **SVG refusé**, `sharp` avec `limitInputPixels` (bombes de décompression), ré-encodage (suppression EXIF/GPS), nom généré (ULID), stockage hors racine web, servi avec `X-Content-Type-Options: nosniff`.
 
 ### 9.5 Disponibilité
 Limiteurs de débit (§ [API.md](./API.md#13-limites-de-débit-valeurs-par-défaut-configurables)), délais d'expiration (`HEADERS_TIMEOUT`, `REQUEST_TIMEOUT_MS`), limites de corps, pool MySQL borné, arrêt propre.

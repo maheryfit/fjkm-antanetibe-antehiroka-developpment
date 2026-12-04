@@ -8,6 +8,7 @@ import { jsonBody } from './middleware/json-body.js';
 import { requestId } from './middleware/request-id.js';
 import { requestLog } from './middleware/request-log.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { UPLOAD_PATHS } from './modules/media/paths.js';
 
 interface AppDependencies {
   config: Config;
@@ -34,7 +35,7 @@ export function createApp({ config, logger, checkDb, routes }: AppDependencies):
   });
 
   const api = Router();
-  api.use(...jsonBody(config.http.bodyLimitBytes));
+  api.use(...jsonBody(config.http.bodyLimitBytes, UPLOAD_PATHS));
   api.use(healthRoutes(config, checkDb));
   routes?.(api);
   app.use(config.http.basePath, api);

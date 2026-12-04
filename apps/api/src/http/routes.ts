@@ -3,7 +3,12 @@ import type { Request, Response } from 'express';
 import type { z } from 'zod';
 
 /** Qui peut appeler la route. Obligatoire : une route sans déclaration n'existe pas. */
-export type Access = 'public' | 'session' | { module: ModuleId; action: ActionId };
+export type Access =
+  | 'public'
+  | 'session'
+  | { module: ModuleId; action: ActionId }
+  /** Le module exact dépend du contenu envoyé : le service le vérifie ensuite. */
+  | { anyModule: readonly ModuleId[]; action: ActionId };
 
 export interface Auth {
   userId: string;
@@ -39,7 +44,9 @@ export interface RouteDef {
   access: Access;
   /** `origin-only` : pas de jeton CSRF (rafraîchissement et déconnexion). */
   csrf?: 'origin-only';
-  limit?: 'auth' | 'private';
+  limit?: 'auth' | 'private' | 'upload';
+  /** Corps `multipart/form-data`, lu après les contrôles d'accès. */
+  multipart?: boolean;
   body?: z.ZodType;
   query?: z.ZodType;
   params?: z.ZodType;

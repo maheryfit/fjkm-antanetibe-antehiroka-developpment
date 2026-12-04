@@ -70,6 +70,7 @@
     "too_common": "Ce mot de passe est trop facile à deviner.",
     "contains_identity": "Le mot de passe ne doit pas contenir votre nom ou votre e-mail.",
     "reused": "Vous avez déjà utilisé ce mot de passe récemment.",
-    "invitation_unavailable": "Aucune invitation en attente pour ce compte."
+    "invitation_unavailable": "Aucune invitation en attente pour ce compte.",
+    "too_large": "Dimensions trop grandes."
   }
 }

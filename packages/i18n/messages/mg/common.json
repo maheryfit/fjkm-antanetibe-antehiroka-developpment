@@ -70,6 +70,7 @@
     "too_common": "Mora vinavinaina loatra io teny miafina io.",
     "contains_identity": "Aza ampidirina ao ny anaranao na ny mailakao.",
     "reused": "Efa nampiasainao io teny miafina io.",
-    "invitation_unavailable": "Tsy misy fanasana miandry ho an’io kaonty io."
+    "invitation_unavailable": "Tsy misy fanasana miandry ho an’io kaonty io.",
+    "too_large": "Lehibe loatra."
   }
 }

@@ -166,7 +166,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias, relatif à `apps/api` (ignoré par Git, à sauvegarder) |
 | `STORAGE_PUBLIC_BASE_URL` * | `http://localhost:4000/api/v1/public/media` | URL publique des médias (route de l’API) |
 | `UPLOAD_MAX_BYTES` · `UPLOAD_ALLOWED_MIME` | `8388608` · `image/jpeg,image/png,image/webp` | |
-| `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage |
+| `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage en WebP |
+| `IMAGE_MAX_PIXELS` | `40000000` | Au-delà, l’image est refusée avant décodage (bombes de décompression) |
 | `GA4_PROPERTY_ID` | `123456789` | Vide ⇒ tableau de bord en états vides |
 | `GA4_SERVICE_ACCOUNT_JSON_B64` | | Clé du compte de service (base64) |
 | `ANALYTICS_SYNC_CRON` | `15 2 * * *` | Synchronisation nocturne (UTC) |

@@ -58,7 +58,7 @@ Vérifiées le **3 décembre 2026** (`npm view <paquet> version`, pages de versi
 | Monitoring erreurs | `@sentry/node` · `@sentry/nextjs` · `@sentry/react` **11.23.0** | |
 | Données front (admin) | `@tanstack/react-query` 5.108.4 · `chart.js` 4.6.2 · `chartjs-chart-matrix` 3.1.0 | |
 | Planification | `croner` 11.0.1 | |
-| Médias | `multer` 2.5.0 · `sharp` 0.35.6 · `file-type` 22.3.0 | |
+| Médias | `sharp` 0.35.6 (formulaires lus par Node, signature vérifiée par l’API) | |
 | E-mail | `nodemailer` 10.6.3 | |
 | Identifiants | `ulid` 3.0.2 | |
 | Documentation API | `@asteasolutions/zod-to-openapi` 9.1.0 · `swagger-ui-express` 5.0.1 | |
@@ -268,7 +268,7 @@ apps/admin/
 **Décision** : la landing envoie ses évènements à GA4 (gtag, après consentement, évènement `button_click` avec `button_name`) ; une tâche planifiée de l'API **synchronise chaque nuit** (et à la demande, limitée) les agrégats vers `analytics_metrics` ; le tableau de bord lit **uniquement MySQL**. **Conséquences** : données J-1 (pas de temps réel) ; l'API détient une clé de compte de service (variable d'environnement). **Alternative écartée** : appeler GA4 à chaque ouverture du tableau (lent, quotas). **Actions** : [ ] client Data API ; [ ] job idempotent (upsert par date/métrique/dimension) ; [ ] mode « sans GA4 » avec états vides.
 
 ### ADR-009 — Médias : stockage abstrait, ré-encodage serveur
-**Décision** : fichiers sur le disque de l’API (`apps/api/var/media`, pas de stockage objet), hors du dossier web et envoyés par la route `GET /api/v1/public/media/{fichier}`, noms générés (ULID), types vérifiés par signature (`file-type`), ré-encodage `sharp` (suppression EXIF, WebP + variantes responsives), taille max par configuration. **Conséquences** : sauvegarde des médias au même titre que la base ; CDN optionnel plus tard.
+**Décision** : fichiers sur le disque de l’API (`apps/api/var/media`, pas de stockage objet), hors du dossier web et envoyés par la route `GET /api/v1/public/media/{fichier}`, noms générés (ULID), types vérifiés par signature (premiers octets), ré-encodage `sharp` (suppression EXIF, WebP + variantes responsives), taille max par configuration. **Conséquences** : sauvegarde des médias au même titre que la base ; CDN optionnel plus tard.
 
 ### ADR-010 — Déploiement : conteneurs sur un VPS derrière un reverse proxy
 **Décision** : Docker Compose (`api`, `web`, `admin` statique, `mysql`, `proxy`), TLS automatique (Caddy ou Nginx + certbot), sauvegardes chiffrées hors serveur. **Conséquences** : une seule instance d'API (limiteurs de débit en mémoire acceptables) ; passage à plusieurs instances ⇒ stockage partagé pour rate limiting et planificateur (verrou MySQL `GET_LOCK`) déjà prévu pour les jobs.

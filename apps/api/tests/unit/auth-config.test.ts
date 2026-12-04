@@ -19,7 +19,15 @@ describe('configuration de l’authentification', () => {
       lock: { maxAttempts: 5, baseSeconds: 30, maxSeconds: 900, resetMinutes: 30 },
       cookie: { accessName: 'fjkm_at', refreshName: 'fjkm_rt', refreshPath: '/api/v1/auth', sameSite: 'strict' },
     });
-    expect(config.rate).toEqual({ auth: { max: 10, windowSeconds: 900 }, private: { max: 300, windowSeconds: 60 } });
+    expect(config.upload).toEqual({
+      maxBytes: 8_388_608,
+      allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+      maxWidth: 2000,
+      maxPixels: 40_000_000,
+      quality: 82,
+      variantWidths: [480, 960, 1600],
+    });
+    expect(config.rate).toEqual({ auth: { max: 10, windowSeconds: 900 }, private: { max: 300, windowSeconds: 60 }, upload: { max: 30, windowSeconds: 60 } });
   });
   it.each(['http://a.test/', 'http://a.test/x', 'a.test'])('refuse « %s » comme origine', (origin) => {
     expect(() => load({ ALLOWED_ORIGINS: origin })).toThrow(/ALLOWED_ORIGINS/);

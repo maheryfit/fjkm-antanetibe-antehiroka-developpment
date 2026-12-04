@@ -38,6 +38,16 @@ export function createPermissionCache(db: Database) {
 }
 export type PermissionCache = ReturnType<typeof createPermissionCache>;
 
+export const authorizeAny =
+  (cache: PermissionCache, modules: readonly ModuleId[], action: ActionId): RequestHandler =>
+  async (_req, res, next) => {
+    const matrix = await cache.forRole(authOf(res).roleId);
+    if (!modules.some((module) => canDo(matrix, module, action))) {
+      throw new AppError('FORBIDDEN', { details: { required: `${modules.join('|')}:${action}` } });
+    }
+    next();
+  };
+
 export const authorize =
   (cache: PermissionCache, module: ModuleId, action: ActionId): RequestHandler =>
   async (_req, res, next) => {
