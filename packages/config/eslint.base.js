@@ -52,7 +52,7 @@ export default tseslint.config(
     languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } },
   },
   {
-    files: ['**/config/**', '**/*.test.{ts,tsx}', '**/tests/**', '**/*.config.{ts,js,mjs}'],
+    files: ['**/config/**', '**/*.test.{ts,tsx}', '**/tests/**', 'e2e/**', '**/*.config.{ts,js,mjs}'],
     rules: { 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off' },
   },
 );
