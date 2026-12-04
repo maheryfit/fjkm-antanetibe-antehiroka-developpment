@@ -1,15 +1,16 @@
 import cookieParser from 'cookie-parser';
-import type { RequestHandler, Router } from 'express';
+import type { RequestHandler, Response, Router } from 'express';
 import type { Config } from '../config/env.js';
 import type { Database } from '../db/client.js';
 import type { Clock } from '../lib/clock.js';
+import { AppError } from '../lib/errors.js';
 import { authOf, authenticate } from '../middleware/authenticate.js';
 import { authorize, type PermissionCache } from '../middleware/authorize.js';
 import { requireCsrfToken } from '../middleware/csrf.js';
 import { requireOrigin } from '../middleware/origin.js';
 import { byAddress, bySession } from '../middleware/rate-limit.js';
 import { validate } from '../middleware/validate.js';
-import type { Context, RouteDef } from './routes.js';
+import type { Context, Reply, RouteDef } from './routes.js';
 
 export interface MountDependencies {
   config: Config;
@@ -19,6 +20,14 @@ export interface MountDependencies {
 }
 
 const SAFE_METHODS = new Set(['get']);
+
+const sendFile = (res: Response, { root, name, headers }: NonNullable<Reply['file']>) =>
+  new Promise<void>((resolve, reject) => {
+    res.sendFile(name, { root, headers }, (error) => {
+      if (!error) resolve();
+      else reject(res.headersSent ? error : new AppError('NOT_FOUND', { cause: error }));
+    });
+  });
 
 /** Seul endroit qui enregistre des routes : la chaîne de contrôle découle de la déclaration. */
 export function mount(router: Router, definitions: readonly RouteDef[], deps: MountDependencies): void {
@@ -57,6 +66,10 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
         requestId: String(res.locals.requestId),
       };
       const reply = await def.handler(context);
+      if (reply?.file) {
+        await sendFile(res, reply.file);
+        return;
+      }
       if (!reply || (reply.data === undefined && reply.meta === undefined)) {
         res.status(reply?.status ?? 204).end();
         return;

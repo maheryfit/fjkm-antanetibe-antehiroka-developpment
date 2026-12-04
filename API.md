@@ -253,6 +253,7 @@ Content-Type: application/json
 | `PATCH /media/{id}` | edit | `{ alt?, caption? }` |
 | `PUT /media/order` | edit | `{ ownerType, ownerId, mediaIds: [...] }` |
 | `DELETE /media/{id}` | edit | Supprime le fichier et ses variantes |
+| `GET /public/media/{fichier}` | public | Envoie un fichier rangé par l’API (`<ULID>.webp`, variante `<ULID>-<largeur>.webp`) : cache d’un an, `404` pour tout autre nom |
 
 Réponse : `{ id, url, variants: [{ width, url }], width, height, alt, caption, sortOrder }`. Contrôles : types `image/jpeg|png|webp` (par signature), taille ≤ `UPLOAD_MAX_BYTES`, ré-encodage, suppression des métadonnées EXIF.
 

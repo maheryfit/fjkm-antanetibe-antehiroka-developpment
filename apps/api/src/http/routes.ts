@@ -29,6 +29,8 @@ export interface Reply {
   data?: unknown;
   meta?: unknown;
   etag?: string | number;
+  /** Fichier à envoyer à la place d'un corps JSON ; `headers` ne s'appliquent que s'il existe. */
+  file?: { root: string; name: string; headers: Record<string, string> };
 }
 
 export interface RouteDef {

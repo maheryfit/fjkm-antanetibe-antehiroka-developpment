@@ -163,10 +163,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `RATE_LIMIT_AUTH_MAX` · `RATE_LIMIT_AUTH_WINDOW_SECONDS` · `RATE_LIMIT_PRIVATE_MAX` · `RATE_LIMIT_PRIVATE_WINDOW_SECONDS` · `RATE_LIMIT_PUBLIC_MAX` · `RATE_LIMIT_PUBLIC_WINDOW_SECONDS` · `RATE_LIMIT_UPLOAD_MAX` · `RATE_LIMIT_UPLOAD_WINDOW_SECONDS` · `RATE_LIMIT_ACTIONS_MAX` · `RATE_LIMIT_ACTIONS_WINDOW_SECONDS` | `10`/`900` · `300`/`60` · `120`/`60` · `30`/`60` · `6`/`3600` | Maximum et fenêtre par groupe de routes ([API.md](./API.md) §1.3) |
 | `SMTP_HOST` * · `SMTP_PORT` * · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASSWORD` | `localhost` · `1025` | Courrier transactionnel. Envoi réel par **Brevo** : `smtp-relay.brevo.com` · `587` · `false` (STARTTLS exigé dès qu'un identifiant est fourni) · identifiant SMTP · **clé SMTP** (pas la clé d'API), à mettre dans `.env` seulement ; `MAIL_FROM` doit être un expéditeur vérifié dans Brevo. Tests : MailPit ou faux serveur, jamais Brevo |
 | `MAIL_FROM` * | `FJKM Antanetibe <no-reply@example.org>` | Expéditeur |
-| `STORAGE_DRIVER` * | `local` | `local` · `s3` |
-| `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias (hors racine web) |
-| `STORAGE_PUBLIC_BASE_URL` * | `http://localhost:4000/media` | URL publique des médias |
-| `STORAGE_S3_ENDPOINT` · `STORAGE_S3_BUCKET` · `STORAGE_S3_ACCESS_KEY` · `STORAGE_S3_SECRET_KEY` · `STORAGE_S3_REGION` | | Si `s3` |
+| `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias, relatif à `apps/api` (ignoré par Git, à sauvegarder) |
+| `STORAGE_PUBLIC_BASE_URL` * | `http://localhost:4000/api/v1/public/media` | URL publique des médias (route de l’API) |
 | `UPLOAD_MAX_BYTES` · `UPLOAD_ALLOWED_MIME` | `8388608` · `image/jpeg,image/png,image/webp` | |
 | `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage |
 | `GA4_PROPERTY_ID` | `123456789` | Vide ⇒ tableau de bord en états vides |

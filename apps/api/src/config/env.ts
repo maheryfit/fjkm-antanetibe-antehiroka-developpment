@@ -1,6 +1,11 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LOCALE_CODE } from '@fjkm/contracts';
 import { z } from 'zod';
 import { defaults } from './defaults.js';
+
+// Même profondeur depuis src/config et dist/config.
+const API_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 export class ConfigError extends Error {}
 
@@ -101,7 +106,7 @@ const schema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: required,
-  STORAGE_DRIVER: z.enum(['local', 's3']),
+  STORAGE_LOCAL_DIR: z.string().min(1).default(defaults.STORAGE_LOCAL_DIR),
   STORAGE_PUBLIC_BASE_URL: url,
   REVALIDATE_URL: url,
   REVALIDATE_SECRET: required,
@@ -239,7 +244,8 @@ function shape(e: z.output<typeof schema>) {
       auth: { max: e.RATE_LIMIT_AUTH_MAX, windowSeconds: e.RATE_LIMIT_AUTH_WINDOW_SECONDS },
       private: { max: e.RATE_LIMIT_PRIVATE_MAX, windowSeconds: e.RATE_LIMIT_PRIVATE_WINDOW_SECONDS },
     },
-    storage: { driver: e.STORAGE_DRIVER, publicBaseUrl: e.STORAGE_PUBLIC_BASE_URL },
+    // Relatif au dossier de l'API (et non au dossier de lancement).
+    storage: { localDir: resolve(API_ROOT, e.STORAGE_LOCAL_DIR), publicBaseUrl: e.STORAGE_PUBLIC_BASE_URL },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET },
     monitor: {
       targets: {
