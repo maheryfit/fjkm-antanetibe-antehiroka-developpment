@@ -1,20 +1,33 @@
-import { Card } from '@fjkm/ui';
+import { Route, Routes } from 'react-router';
 import { useTranslations } from 'use-intl';
-import styles from './App.module.css';
+import { Guard } from './auth/guard';
+import { ForgotPage } from './features/auth/ForgotPage';
+import { LoginPage } from './features/auth/LoginPage';
+import { SetPasswordPage } from './features/auth/SetPasswordPage';
+import { SECTIONS } from './features/shell/menu';
+import { NotFoundPage, SectionPage } from './features/shell/pages';
+import { Shell } from './features/shell/Shell';
 
 export function App() {
-  const t = useTranslations('admin');
+  const t = useTranslations('common');
   return (
-    <>
-      <a className={styles.skip} href="#main">
-        {t('skip')}
-      </a>
-      <main id="main" className={styles.main} tabIndex={-1}>
-        <h1 className={styles.title}>{t('title')}</h1>
-        <Card>
-          <p>{t('building')}</p>
-        </Card>
-      </main>
-    </>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot" element={<ForgotPage />} />
+      <Route path="/reset" element={<SetPasswordPage purpose="reset" />} />
+      <Route path="/invitation" element={<SetPasswordPage purpose="invitation" />} />
+      <Route
+        element={
+          <Guard pending={<p role="status">{t('loading')}</p>}>
+            <Shell />
+          </Guard>
+        }
+      >
+        {SECTIONS.map((section) => (
+          <Route key={section.path} path={section.path} element={<SectionPage section={section} />} />
+        ))}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }

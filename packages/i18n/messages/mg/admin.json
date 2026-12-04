@@ -1,5 +1,53 @@
 {
   "title": "Fitantanana",
   "skip": "Hiroso amin’ny votoaty",
-  "building": "Eo am-panamboarana ny fitantanana."
+  "building": "Eo am-panamboarana ny fitantanana.",
+  "nav": {
+    "label": "Menio",
+    "home": "Fandraisana",
+    "users": "Mpampiasa",
+    "roles": "Andraikitra sy zo"
+  },
+  "shell": {
+    "language": "Fiteny",
+    "signOut": "Hivoaka"
+  },
+  "login": {
+    "title": "Hiditra",
+    "intro": "Ampidiro ny adiresy mailaka sy ny teny miafina ao amin’ny kaontinao.",
+    "email": "Adiresy mailaka",
+    "password": "Teny miafina",
+    "show": "Aseho ny teny miafina",
+    "capsLock": "Miasa ny Caps Lock.",
+    "remember": "Tsarovy ahy",
+    "submit": "Midira",
+    "forgot": "Hadino ny teny miafina?",
+    "badEmail": "Tsy mety ny endrika mailaka.",
+    "notice": {
+      "revoked": "Tapitra ny fidiranao. Midira indray.",
+      "expired": "Lany daty ny fidiranao. Midira indray."
+    }
+  },
+  "forgot": {
+    "title": "Hanavao ny teny miafina",
+    "intro": "Ampidiro ny adiresy mailakao. Handefa rohy fanavaozana izahay.",
+    "submit": "Alefaso ny rohy",
+    "sent": "Raha misy ilay kaonty, voalefa ny rohy. Jereo ny boaty mailakao.",
+    "back": "Hiverina amin’ny fidirana"
+  },
+  "password": {
+    "resetTitle": "Teny miafina vaovao",
+    "inviteTitle": "Handray ny fanasana",
+    "fresh": "Teny miafina vaovao",
+    "confirm": "Avereno ny teny miafina",
+    "mismatch": "Tsy mitovy ny teny miafina roa.",
+    "submit": "Tehirizo",
+    "done": "Voatahiry ny teny miafina. Afaka miditra ianao.",
+    "badLink": "Tsy mety na lany daty ity rohy ity. Mangataha rohy vaovao."
+  },
+  "forbidden": {
+    "title": "Tsy mahazo miditra",
+    "text": "Tsy manana alalana hijery ity pejy ity ianao.",
+    "home": "Hiverina amin’ny fandraisana"
+  }
 }

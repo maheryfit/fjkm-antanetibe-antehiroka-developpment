@@ -13,6 +13,8 @@ export interface AuthContextValue {
   api: Api;
   signIn: (input: { email: string; password: string; remember: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Profil renvoyé par l'API après un changement (langue). */
+  updateMe: (me: Me) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -112,6 +114,7 @@ export function AuthProvider({
       me: state.status === 'signedIn' ? state.me : undefined,
       reason: state.status === 'anonymous' ? state.reason : undefined,
       api,
+      updateMe: apply,
       async signIn(input) {
         const { data } = await api.post<Me>('/auth/login', input);
         epoch.current += 1;

@@ -1,5 +1,53 @@
 {
   "title": "Administration",
   "skip": "Aller au contenu",
-  "building": "L’administration est en cours de construction."
+  "building": "L’administration est en cours de construction.",
+  "nav": {
+    "label": "Menu",
+    "home": "Accueil",
+    "users": "Utilisateurs",
+    "roles": "Rôles et droits"
+  },
+  "shell": {
+    "language": "Langue",
+    "signOut": "Se déconnecter"
+  },
+  "login": {
+    "title": "Connexion",
+    "intro": "Saisissez l’adresse e-mail et le mot de passe de votre compte.",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "show": "Afficher le mot de passe",
+    "capsLock": "Le verrouillage des majuscules est activé.",
+    "remember": "Se souvenir de moi",
+    "submit": "Se connecter",
+    "forgot": "Mot de passe oublié ?",
+    "badEmail": "Format d’adresse e-mail invalide.",
+    "notice": {
+      "revoked": "Votre session a été fermée. Reconnectez-vous.",
+      "expired": "Votre session a expiré. Reconnectez-vous."
+    }
+  },
+  "forgot": {
+    "title": "Réinitialiser le mot de passe",
+    "intro": "Saisissez votre adresse e-mail : nous enverrons un lien.",
+    "submit": "Envoyer le lien",
+    "sent": "Si le compte existe, le lien est parti. Consultez votre messagerie.",
+    "back": "Retour à la connexion"
+  },
+  "password": {
+    "resetTitle": "Nouveau mot de passe",
+    "inviteTitle": "Activer votre compte",
+    "fresh": "Votre nouveau mot de passe",
+    "confirm": "Confirmez le mot de passe",
+    "mismatch": "Les deux mots de passe diffèrent.",
+    "submit": "Enregistrer",
+    "done": "Mot de passe enregistré. Vous pouvez vous connecter.",
+    "badLink": "Ce lien est invalide ou expiré. Demandez-en un nouveau."
+  },
+  "forbidden": {
+    "title": "Accès refusé",
+    "text": "Votre rôle ne permet pas de voir cette page.",
+    "home": "Retour à l’accueil"
+  }
 }

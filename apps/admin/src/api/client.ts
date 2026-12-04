@@ -66,7 +66,8 @@ export function createApi({
       if (options.signal?.aborted) throw error;
       throw new ApiError(0, 'NETWORK');
     }
-    if (response.status === 204) return { data: undefined as T };
+    // 202 (demande acceptée) et 204 n’ont pas de corps.
+    if (response.status === 202 || response.status === 204) return { data: undefined as T };
     // Une réponse non JSON (proxy, panne) reste une erreur typée.
     const payload: unknown = await response.json().catch(() => undefined);
     if (response.ok && payload) return payload as Envelope<T>;

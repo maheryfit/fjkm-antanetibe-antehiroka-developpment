@@ -1,5 +1,53 @@
 {
   "title": "Back office",
   "skip": "Skip to content",
-  "building": "The back office is under construction."
+  "building": "The back office is under construction.",
+  "nav": {
+    "label": "Menu",
+    "home": "Home",
+    "users": "Users",
+    "roles": "Roles and rights"
+  },
+  "shell": {
+    "language": "Language",
+    "signOut": "Sign out"
+  },
+  "login": {
+    "title": "Sign in",
+    "intro": "Enter the e-mail address and password of your account.",
+    "email": "E-mail address",
+    "password": "Password",
+    "show": "Show password",
+    "capsLock": "Caps Lock is on.",
+    "remember": "Remember me",
+    "submit": "Sign in",
+    "forgot": "Forgot your password?",
+    "badEmail": "Invalid e-mail format.",
+    "notice": {
+      "revoked": "Your session was closed. Sign in again.",
+      "expired": "Your session expired. Sign in again."
+    }
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "intro": "Enter your e-mail address and we will send a link.",
+    "submit": "Send the link",
+    "sent": "If the account exists, the link has been sent. Check your inbox.",
+    "back": "Back to sign in"
+  },
+  "password": {
+    "resetTitle": "New password",
+    "inviteTitle": "Activate your account",
+    "fresh": "Your new password",
+    "confirm": "Confirm the password",
+    "mismatch": "The two passwords differ.",
+    "submit": "Save",
+    "done": "Password saved. You can now sign in.",
+    "badLink": "This link is invalid or has expired. Ask for a new one."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "text": "Your role does not allow you to see this page.",
+    "home": "Back to home"
+  }
 }
