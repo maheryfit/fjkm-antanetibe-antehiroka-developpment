@@ -13,19 +13,24 @@ export interface Mailer {
 
 const TIMEOUT_MS = 10_000;
 
-export function smtpMailer(config: Config): Mailer {
-  const { host, port, secure, user, password, from } = config.mail;
-  const transport = nodemailer.createTransport({
+export function smtpOptions(config: Config) {
+  const { host, port, secure, user, password } = config.mail;
+  return {
     host,
     port,
     secure,
     connectionTimeout: TIMEOUT_MS,
     socketTimeout: TIMEOUT_MS,
-    ...(user && { auth: { user, pass: password ?? '' } }),
-  });
+    // Avec des identifiants, jamais en clair : sans TLS dès la connexion, STARTTLS devient obligatoire.
+    ...(user && { auth: { user, pass: password ?? '' }, ...(!secure && { requireTLS: true }) }),
+  };
+}
+
+export function smtpMailer(config: Config): Mailer {
+  const transport = nodemailer.createTransport(smtpOptions(config));
   return {
     async send(mail) {
-      await transport.sendMail({ from, ...mail });
+      await transport.sendMail({ from: config.mail.from, ...mail });
     },
   };
 }

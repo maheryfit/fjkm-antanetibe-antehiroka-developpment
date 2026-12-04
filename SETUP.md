@@ -161,7 +161,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `LOGIN_MAX_ATTEMPTS` · `LOGIN_LOCK_BASE_SECONDS` · `LOGIN_LOCK_MAX_SECONDS` · `LOGIN_ATTEMPT_RESET_MINUTES` | `5` · `30` · `900` · `30` | Verrouillage progressif |
 | `RESET_TOKEN_TTL_MINUTES` · `INVITE_TOKEN_TTL_HOURS` | `30` · `72` | |
 | `RATE_LIMIT_AUTH_MAX` · `RATE_LIMIT_AUTH_WINDOW_SECONDS` · `RATE_LIMIT_PRIVATE_MAX` · `RATE_LIMIT_PRIVATE_WINDOW_SECONDS` · `RATE_LIMIT_PUBLIC_MAX` · `RATE_LIMIT_PUBLIC_WINDOW_SECONDS` · `RATE_LIMIT_UPLOAD_MAX` · `RATE_LIMIT_UPLOAD_WINDOW_SECONDS` · `RATE_LIMIT_ACTIONS_MAX` · `RATE_LIMIT_ACTIONS_WINDOW_SECONDS` | `10`/`900` · `300`/`60` · `120`/`60` · `30`/`60` · `6`/`3600` | Maximum et fenêtre par groupe de routes ([API.md](./API.md) §1.3) |
-| `SMTP_HOST` * · `SMTP_PORT` * · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASSWORD` | `localhost` · `1025` | Courrier transactionnel (MailPit en local) |
+| `SMTP_HOST` * · `SMTP_PORT` * · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASSWORD` | `localhost` · `1025` | Courrier transactionnel. Envoi réel par **Brevo** : `smtp-relay.brevo.com` · `587` · `false` (STARTTLS exigé dès qu'un identifiant est fourni) · identifiant SMTP · **clé SMTP** (pas la clé d'API), à mettre dans `.env` seulement ; `MAIL_FROM` doit être un expéditeur vérifié dans Brevo. Tests : MailPit ou faux serveur, jamais Brevo |
 | `MAIL_FROM` * | `FJKM Antanetibe <no-reply@example.org>` | Expéditeur |
 | `STORAGE_DRIVER` * | `local` | `local` · `s3` |
 | `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias (hors racine web) |
