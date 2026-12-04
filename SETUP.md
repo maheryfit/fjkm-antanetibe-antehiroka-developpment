@@ -157,6 +157,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `CSRF_SECRET` * | *(≥ 32 octets)* | Signature des jetons CSRF |
 | `ARGON2_MEMORY_KIB` · `ARGON2_TIME_COST` · `ARGON2_PARALLELISM` | `19456` · `2` · `1` | À relever selon la machine |
 | `PASSWORD_MIN_LENGTH` · `PASSWORD_BREACH_CHECK` | `12` · `false` | |
+| `PASSWORD_HISTORY` | `5` | Nombre de mots de passe récents refusés (0 : pas d'historique) |
 | `LOGIN_MAX_ATTEMPTS` · `LOGIN_LOCK_BASE_SECONDS` · `LOGIN_LOCK_MAX_SECONDS` · `LOGIN_ATTEMPT_RESET_MINUTES` | `5` · `30` · `900` · `30` | Verrouillage progressif |
 | `RESET_TOKEN_TTL_MINUTES` · `INVITE_TOKEN_TTL_HOURS` | `30` · `72` | |
 | `RATE_LIMIT_AUTH_MAX` · `RATE_LIMIT_AUTH_WINDOW_SECONDS` · `RATE_LIMIT_PRIVATE_MAX` · `RATE_LIMIT_PRIVATE_WINDOW_SECONDS` · `RATE_LIMIT_PUBLIC_MAX` · `RATE_LIMIT_PUBLIC_WINDOW_SECONDS` · `RATE_LIMIT_UPLOAD_MAX` · `RATE_LIMIT_UPLOAD_WINDOW_SECONDS` · `RATE_LIMIT_ACTIONS_MAX` · `RATE_LIMIT_ACTIONS_WINDOW_SECONDS` | `10`/`900` · `300`/`60` · `120`/`60` · `30`/`60` · `6`/`3600` | Maximum et fenêtre par groupe de routes ([API.md](./API.md) §1.3) |

@@ -9,6 +9,7 @@ import { hashPassword } from '../../src/modules/auth/passwords.js';
 import { createModules } from '../../src/modules/index.js';
 import { testApp } from './app.js';
 import { testConfig, validEnv } from './config.js';
+import { memoryMailer } from './mailer.js';
 import type { TestDb } from './mysql.js';
 
 export const ORIGIN = validEnv.ALLOWED_ORIGINS ?? '';
@@ -22,14 +23,18 @@ export function apiServer(t: TestDb, env: Record<string, string> = {}) {
   const time = { now: START };
   const clock = () => time.now;
   const permissions = createPermissionCache(t.db);
-  const logger = createLogger(config);
-  const definitions = createModules({ config, db: t.db, clock, ids: newId, logger, permissions });
+  const logs: string[] = [];
+  const logger = createLogger(testConfig({ ...all, LOG_LEVEL: 'info' }), { write: (line: string) => void logs.push(line) });
+  const mailer = memoryMailer();
+  const definitions = createModules({ config, db: t.db, clock, ids: newId, logger, mailer, permissions });
   const { app } = testApp({ env: all, routes: (router) => mount(router, definitions, { config, db: t.db, clock, permissions }) });
   const url = (path: string) => `/api/v1${path}`;
   return {
     app,
     config,
     definitions,
+    mailer,
+    logs,
     advance: (seconds: number) => void (time.now = new Date(time.now.getTime() + seconds * 1000)),
     post: (path: string, body: object = {}) => request(app).post(url(path)).set('Origin', ORIGIN).send(body),
     get: (path: string) => request(app).get(url(path)),

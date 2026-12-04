@@ -1,6 +1,26 @@
 {
   "appName": "FJKM Antanetibe Fitiavana",
   "loading": "Loading…",
-  "notFound": { "title": "Page not found", "back": "Back to the home page" },
-  "error": { "title": "Something went wrong", "retry": "Try again" }
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the home page"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "retry": "Try again"
+  },
+  "email": {
+    "invite": {
+      "subject": "Invitation to the FJKM Antanetibe Fitiavana back office",
+      "body": "Hello {name},\n\nYou are invited to manage the website. Choose your password here (valid for {hours} hours):\n{link}"
+    },
+    "reset": {
+      "subject": "Password reset",
+      "body": "Hello {name},\n\nA password reset was requested for your account. Do it here (valid for {minutes} minutes):\n{link}\n\nIf you did not ask for it, ignore this message."
+    },
+    "passwordChanged": {
+      "subject": "Your password was changed",
+      "body": "Hello {name},\n\nYour password was changed. If it was not you, contact the administrator right away."
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkMessages, findUnusedKeys, flatten } from '../src/check';
-import { MESSAGES, UI_LOCALES, loadMessages } from '../src/index';
+import { checkMessages, findUnusedKeys, flatten } from '../src/check.js';
+import { MESSAGES, UI_LOCALES, loadMessages } from '../src/index.js';
 
 const sample = (fr: string, mg = 'Salama {name}') => ({ mg: { common: { hello: mg } }, fr: { common: { hello: fr } } });
 

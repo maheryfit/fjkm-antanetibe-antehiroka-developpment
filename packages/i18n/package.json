@@ -4,19 +4,20 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": { "types": "./dist/src/index.d.ts", "default": "./dist/src/index.js" }
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "i18n:check": "tsx src/run.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
-    "@fjkm/contracts": "0.1.0"
+    "@fjkm/contracts": "0.1.0",
+    "intl-messageformat": "12.2.1"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
-    "intl-messageformat": "12.2.1",
     "tsx": "4.23.15"
   }
 }

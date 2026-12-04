@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkMessages, findUnusedKeys, flatten } from './check';
-import { MESSAGES, UI_LOCALES, loadMessages } from './index';
+import { checkMessages, findUnusedKeys, flatten } from './check.js';
+import { MESSAGES, UI_LOCALES, loadMessages } from './index.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const consumers = ['apps/web/src', 'apps/admin/src'].map((dir) => join(root, dir)).filter((dir) => existsSync(dir));
+const consumers = ['apps/web/src', 'apps/admin/src', 'apps/api/src'].map((dir) => join(root, dir)).filter((dir) => existsSync(dir));
 const sources = consumers
   .flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((file) => join(dir, file)))
   .filter((file) => /\.tsx?$/.test(file) && !file.includes('.test.'))

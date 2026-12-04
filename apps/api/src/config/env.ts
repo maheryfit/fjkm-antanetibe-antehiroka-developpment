@@ -83,6 +83,7 @@ const schema = z.object({
   ARGON2_TIME_COST: integer(defaults.ARGON2_TIME_COST, 2),
   ARGON2_PARALLELISM: positive(defaults.ARGON2_PARALLELISM),
   PASSWORD_MIN_LENGTH: integer(defaults.PASSWORD_MIN_LENGTH, 8, 128),
+  PASSWORD_HISTORY: integer(defaults.PASSWORD_HISTORY, 0, 24),
   PASSWORD_BREACH_CHECK: flag('false'),
   LOGIN_MAX_ATTEMPTS: positive(defaults.LOGIN_MAX_ATTEMPTS),
   LOGIN_LOCK_BASE_SECONDS: positive(defaults.LOGIN_LOCK_BASE_SECONDS),
@@ -224,6 +225,7 @@ function shape(e: z.output<typeof schema>) {
       },
       argon2: { memoryKib: e.ARGON2_MEMORY_KIB, timeCost: e.ARGON2_TIME_COST, parallelism: e.ARGON2_PARALLELISM },
       passwordMinLength: e.PASSWORD_MIN_LENGTH,
+      passwordHistory: e.PASSWORD_HISTORY,
       lock: {
         maxAttempts: e.LOGIN_MAX_ATTEMPTS,
         baseSeconds: e.LOGIN_LOCK_BASE_SECONDS,

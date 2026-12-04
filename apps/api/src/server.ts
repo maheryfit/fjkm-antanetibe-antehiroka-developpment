@@ -4,6 +4,7 @@ import { createDb } from './db/client.js';
 import { mount } from './http/mount.js';
 import { systemClock } from './lib/clock.js';
 import { newId } from './lib/ids.js';
+import { smtpMailer } from './lib/mailer.js';
 import { createPermissionCache } from './middleware/authorize.js';
 import { createModules } from './modules/index.js';
 import { assertSourceLanguage, SourceLanguageMismatch } from './db/source-language.js';
@@ -14,7 +15,7 @@ const database = createDb(config.db);
 
 const permissions = createPermissionCache(database.db);
 const shared = { config, db: database.db, clock: systemClock, permissions };
-const definitions = createModules({ ...shared, ids: newId, logger });
+const definitions = createModules({ ...shared, ids: newId, logger, mailer: smtpMailer(config) });
 
 const app = createApp({
   config,

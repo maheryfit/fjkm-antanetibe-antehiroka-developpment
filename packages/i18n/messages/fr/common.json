@@ -1,6 +1,26 @@
 {
   "appName": "FJKM Antanetibe Fitiavana",
   "loading": "Chargement…",
-  "notFound": { "title": "Page introuvable", "back": "Retour à l’accueil" },
-  "error": { "title": "Une erreur est survenue", "retry": "Réessayer" }
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l’accueil"
+  },
+  "error": {
+    "title": "Une erreur est survenue",
+    "retry": "Réessayer"
+  },
+  "email": {
+    "invite": {
+      "subject": "Invitation à l’administration de FJKM Antanetibe Fitiavana",
+      "body": "Bonjour {name},\n\nVous êtes invité à gérer le site. Choisissez votre mot de passe ici (valable {hours} heures) :\n{link}"
+    },
+    "reset": {
+      "subject": "Réinitialisation du mot de passe",
+      "body": "Bonjour {name},\n\nUne réinitialisation de votre mot de passe a été demandée. Faites-la ici (valable {minutes} minutes) :\n{link}\n\nSi vous n’êtes pas à l’origine de la demande, ignorez ce message."
+    },
+    "passwordChanged": {
+      "subject": "Votre mot de passe a changé",
+      "body": "Bonjour {name},\n\nVotre mot de passe a changé. Si ce n’est pas vous, contactez tout de suite l’administrateur."
+    }
+  }
 }

@@ -16,10 +16,14 @@
     "db:check": "node scripts/db-check.mjs",
     "db:studio": "node --env-file=.env --import tsx ../../node_modules/drizzle-kit/bin.cjs studio",
     "test:integration": "vitest run --project integration",
-    "db:seed": "tsx --env-file-if-exists=.env src/db/seed/run.ts"
+    "db:seed": "tsx --env-file-if-exists=.env src/db/seed/run.ts",
+    "user:create-admin": "tsx --env-file-if-exists=.env src/cli/create-admin.ts",
+    "user:unlock": "tsx --env-file-if-exists=.env src/cli/unlock.ts",
+    "sessions:revoke-all": "tsx --env-file-if-exists=.env src/cli/revoke-sessions.ts"
   },
   "dependencies": {
     "@fjkm/contracts": "0.1.0",
+    "@fjkm/i18n": "0.1.0",
     "argon2": "0.45.2",
     "cookie-parser": "1.4.7",
     "drizzle-orm": "0.45.4",

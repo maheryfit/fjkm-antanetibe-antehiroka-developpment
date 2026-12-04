@@ -241,6 +241,13 @@ describe('déconnexion et sessions', () => {
 describe('couverture des routes', () => {
   it('seules ces routes sont publiques', () => {
     const open = api.definitions.filter((d) => d.access === 'public').map((d) => `${d.method} ${d.path}`).sort();
-    expect(open).toEqual(['post /auth/login', 'post /auth/logout', 'post /auth/refresh']);
+    expect(open).toEqual([
+      'post /auth/invitations/accept',
+      'post /auth/login',
+      'post /auth/logout',
+      'post /auth/password/forgot',
+      'post /auth/password/reset',
+      'post /auth/refresh',
+    ]);
   });
 });

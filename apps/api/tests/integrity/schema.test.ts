@@ -4,7 +4,7 @@ import { startTestDb, type TestDb } from '../helpers/mysql.js';
 const TABLES = [
   'analytics_metrics', 'audit_log', 'connection_logs', 'content_translations', 'departments', 'error_logs',
   'glossary_terms', 'glossary_translations', 'job_runs', 'jubilees', 'languages', 'media',
-  'monitor_checks', 'monitor_incidents', 'monitor_results', 'pastors', 'permissions', 'person_groups', 'persons',
+  'monitor_checks', 'monitor_incidents', 'monitor_results', 'password_history', 'pastors', 'permissions', 'person_groups', 'persons',
   'places', 'role_permissions', 'roles', 'sessions', 'settings', 'timeline_categories', 'timeline_entries',
   'timeline_entry_persons', 'timelines', 'user_tokens', 'users',
 ];
@@ -16,7 +16,7 @@ beforeAll(async () => {
 afterAll(async () => t?.stop());
 
 describe('schéma migré', () => {
-  it('contient les 30 tables de DATABASE.md', async () => {
+  it('contient les 31 tables de DATABASE.md', async () => {
     const found = await t.query(
       "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name <> '__drizzle_migrations'",
     );

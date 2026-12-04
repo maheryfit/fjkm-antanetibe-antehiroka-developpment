@@ -1,6 +1,26 @@
 {
   "appName": "FJKM Antanetibe Fitiavana",
   "loading": "Miandry kely…",
-  "notFound": { "title": "Tsy hita ny pejy", "back": "Hiverina any amin’ny fandraisana" },
-  "error": { "title": "Nisy tsy fetezana", "retry": "Avereno" }
+  "notFound": {
+    "title": "Tsy hita ny pejy",
+    "back": "Hiverina any amin’ny fandraisana"
+  },
+  "error": {
+    "title": "Nisy tsy fetezana",
+    "retry": "Avereno"
+  },
+  "email": {
+    "invite": {
+      "subject": "Fanasana ho amin’ny fitantanana FJKM Antanetibe Fitiavana",
+      "body": "Manao ahoana {name},\n\nNasaina hiditra amin’ny fitantanana ny tranonkala ianao. Safidio eto ny teny miafinao (manankery {hours} ora) :\n{link}"
+    },
+    "reset": {
+      "subject": "Famerenana ny teny miafina",
+      "body": "Manao ahoana {name},\n\nNisy nangataka hanova ny teny miafinao. Ato no anaovana azy (manankery {minutes} minitra) :\n{link}\n\nRaha tsy ianao no nangataka dia aza raharahiana ity hafatra ity."
+    },
+    "passwordChanged": {
+      "subject": "Niova ny teny miafinao",
+      "body": "Manao ahoana {name},\n\nNiova ny teny miafinao. Raha tsy ianao no nanao izany dia mifandraisa avy hatrany amin’ny administratera."
+    }
+  }
 }
