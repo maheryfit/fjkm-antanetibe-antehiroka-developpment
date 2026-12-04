@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from '../button/Button';
 import styles from './Dialog.module.css';

@@ -8,6 +8,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Les consignes des agents vivent dans AGENTS.md à la racine ; pas de fichier généré ici.
   agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default withNextIntl(config);
