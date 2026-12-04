@@ -76,7 +76,7 @@ npm run user:create-admin -w apps/api -- --email you@example.org --name "Votre N
 npm run dev                             # api + web + admin
 ```
 
-Vérifications : `curl <API_PUBLIC_URL>/api/v1/health/ready` → `{"status":"ok"}` · ouvrir la landing · se connecter au back office · un courriel de test apparaît dans MailPit (`http://localhost:8025` en local).
+Vérifications : `curl <API_PUBLIC_URL>/api/v1/health/ready` → `{"status":"ok"}` · ouvrir la landing · se connecter au back office · un courriel de test apparaît dans MailPit (`http://localhost:8025` en local). Pour envoyer de vrais courriels, remplacer les `SMTP_*` par le relais de Brevo (tableau du §4.1).
 
 ### 3.1 Docker Compose de développement (`infra/docker-compose.dev.yml`)
 
@@ -266,7 +266,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |
-| | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) |
+| racine | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) (Docker et navigateurs requis) |
+| racine | `npm run test:e2e` | Parcours Playwright sur une pile jetable ; une première fois : `npx playwright install chromium firefox webkit` |
 | | `npm run sessions:revoke-all` | Urgence : déconnecte tout le monde |
 | | `npm run openapi` | Génère `openapi.json` à partir de `contracts` |
 | | `npm run translations:report -- --locale fr` | Couverture et file de relecture d'une langue (lecture seule) |
