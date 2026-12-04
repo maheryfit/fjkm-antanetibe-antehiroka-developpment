@@ -5,16 +5,18 @@ import type { Auth } from '../../http/routes.js';
 import { AppError } from '../../lib/errors.js';
 import type { Mailer } from '../../lib/mailer.js';
 import { adminLink, emailLocale, renderEmail, type EmailKind } from './emails.js';
-import { verifyPassword } from './passwords.js';
-import { findProfile, findUserByEmail, logConnection, revokeSessions } from './repository.js';
-import type { AuthDependencies, Client } from './service.js';
+import { findUserByEmail, logConnection, revokeSessions } from './repository.js';
+import type { AuthDependencies, AuthService, Client } from './service.js';
 import { setPassword } from './set-password.js';
 import { findUsableToken, invalidToken, issueUserToken, type Purpose } from './user-tokens.js';
 
 export type PasswordDependencies = AuthDependencies & { mailer: Mailer; logger: Logger };
 type User = typeof users.$inferSelect;
 
-export function createPasswordService({ config, db, clock, ids, mailer, logger }: PasswordDependencies) {
+export function createPasswordService(
+  { config, db, clock, ids, mailer, logger }: PasswordDependencies,
+  { confirmPassword }: Pick<AuthService, 'confirmPassword'>,
+) {
   const send = (user: User, kind: EmailKind, values: Record<string, string | number> = {}) =>
     mailer.send({ to: user.email, ...renderEmail(kind, emailLocale(config, user.uiLocale), { name: user.name, ...values }) });
   const inBackground = (work: Promise<unknown>) =>
@@ -68,13 +70,12 @@ export function createPasswordService({ config, db, clock, ids, mailer, logger }
 
     /** Les autres sessions tombent, la courante reste. */
     async change(auth: Auth, input: { currentPassword: string; newPassword: string }, client: Client): Promise<void> {
-      const profile = await findProfile(db, auth.userId);
-      if (!profile?.user.passwordHash || !(await verifyPassword(profile.user.passwordHash, input.currentPassword))) {
+      const user = await confirmPassword(auth.userId, input.currentPassword, client);
+      if (!user) {
         throw new AppError('VALIDATION_ERROR', {
           errors: [{ field: 'currentPassword', code: 'invalid', message: 'Current password is wrong.' }],
         });
       }
-      const user = profile.user;
       await db.transaction(async (tx) => {
         const now = clock();
         await setPassword(tx, config, ids, user, input.newPassword, now);

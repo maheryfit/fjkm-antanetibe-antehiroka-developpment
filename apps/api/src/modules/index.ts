@@ -8,5 +8,6 @@ export type ModuleDependencies = PasswordDependencies;
 
 /** Toutes les routes métier de l'API. */
 export function createModules(deps: ModuleDependencies): RouteDef[] {
-  return [...authRoutes(createAuthService(deps), deps.config), ...passwordRoutes(createPasswordService(deps))];
+  const auth = createAuthService(deps);
+  return [...authRoutes(auth, deps.config), ...passwordRoutes(createPasswordService(deps, auth))];
 }

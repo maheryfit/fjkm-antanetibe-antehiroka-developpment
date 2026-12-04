@@ -126,6 +126,13 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
     });
   }
 
+  async function refuseWhileLocked(user: User, client: Client): Promise<void> {
+    const waiting = secondsUntil(user.lockedUntil, clock());
+    if (!waiting) return;
+    await record(db, 'failed', { email: user.email, userId: user.id }, client, 'locked');
+    throw locked(waiting);
+  }
+
   async function attempt(
     input: { email: string; password: string; remember: boolean },
     client: Client,
@@ -148,11 +155,7 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
     }
 
     const who = { email: user.email, userId: user.id };
-    const waiting = secondsUntil(user.lockedUntil, now);
-    if (waiting) {
-      await record(db, 'failed', who, client, 'locked');
-      throw locked(waiting);
-    }
+    await refuseWhileLocked(user, client);
     if (!(await verifyPassword(user.passwordHash, input.password))) {
       await fail(user, client);
       throw new AppError('AUTH_INVALID_CREDENTIALS');
@@ -197,6 +200,28 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
 
     login: (input: { email: string; password: string; remember: boolean }, client: Client): Promise<Opened> =>
       oneAtATime(input.email, () => attempt(input, client)),
+
+    /**
+     * Mot de passe actuel d'une session ouverte : même file et même verrou que la connexion,
+     * sinon un cookie volé permettrait de le deviner sans limite. Rien en retour s'il est faux.
+     */
+    async confirmPassword(userId: string, password: string, client: Client): Promise<User | undefined> {
+      const profile = await findProfile(db, userId);
+      if (!profile) return undefined;
+      const { email } = profile.user;
+      return oneAtATime(email, async () => {
+        // Relu dans la file : l'essai précédent a pu poser le verrou.
+        const user = await findUserByEmail(db, email);
+        if (!user?.passwordHash) return undefined;
+        await refuseWhileLocked(user, client);
+        if (!(await verifyPassword(user.passwordHash, password))) {
+          await fail(user, client);
+          return undefined;
+        }
+        await db.update(users).set({ failedLoginCount: 0, lockedUntil: null }).where(eq(users.id, user.id));
+        return user;
+      });
+    },
 
     async refresh(token: string | undefined, client: Client): Promise<Opened> {
       if (!token) throw new AppError('AUTH_REQUIRED');

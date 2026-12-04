@@ -119,6 +119,18 @@ describe('changement de mot de passe', () => {
     expect((await change(here, PASSWORD, NEW)).status).toBe(204);
     expect((await change(here, NEW, PASSWORD)).body.errors[0]).toMatchObject({ code: 'reused' });
   });
+  it('compte les mots de passe actuels faux dans le verrou du compte', async () => {
+    const user = await createUser(t, api);
+    const here = await login(api, user.email);
+    const burst = await Promise.all(Array.from({ length: 8 }, () => change(here, 'faux', NEW)));
+    expect(burst.map((res) => res.status).sort()).toEqual([422, 422, 422, 422, 422, 423, 423, 423]);
+    expect((await change(here, PASSWORD, NEW)).body.code).toBe('AUTH_ACCOUNT_LOCKED');
+    expect((await signIn(user.email, PASSWORD)).status).toBe(423);
+    api.advance(31);
+    expect((await change(here, PASSWORD, NEW)).status).toBe(204);
+    const [row] = await t.db.select().from(users).where(eq(users.id, user.id));
+    expect(row).toMatchObject({ failedLoginCount: 0, lockedUntil: null });
+  });
 });
 
 describe('invitation', () => {

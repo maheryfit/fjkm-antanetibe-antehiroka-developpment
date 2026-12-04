@@ -145,7 +145,7 @@ Chaque route privée déclare `module:action` ; l'API vérifie la permission **�
 | `DELETE /auth/sessions/{id}` | session + CSRF | Révoque une session précise |
 | `POST /auth/password/forgot` | — | `{ email }` → toujours `202` (pas d'énumération de comptes) |
 | `POST /auth/password/reset` | jeton e-mail | `{ token, password }` → révoque toutes les sessions |
-| `POST /auth/password/change` | session + CSRF | `{ currentPassword, newPassword }` |
+| `POST /auth/password/change` | session + CSRF | `{ currentPassword, newPassword }` ; mot de passe actuel faux compté dans le verrou du compte (`423`) |
 | `POST /auth/invitations/accept` | jeton e-mail | `{ token, password }` active le compte invité |
 | `PATCH /auth/me/preferences` | session + CSRF | `{ uiLocale }` : langue de l'interface et des e-mails (`mg`, `fr`, `en`… parmi les langues d'interface disponibles) |
 
