@@ -42,6 +42,8 @@ beforeEach(() => {
   session = null;
   sent = [];
   server.use(
+    http.get(`${BASE}/users`, () => HttpResponse.json({ data: [], meta: { page: 1, pageSize: 25, total: 0, totalPages: 0 } })),
+    http.get(`${BASE}/roles`, () => HttpResponse.json({ data: [] })),
     http.get(`${BASE}/auth/me`, () => (session ? HttpResponse.json(me()) : refuse(401, 'AUTH_REQUIRED'))),
     http.post(`${BASE}/auth/refresh`, () => refuse(401, 'AUTH_REQUIRED')),
     http.post(`${BASE}/auth/login`, async ({ request }) => {

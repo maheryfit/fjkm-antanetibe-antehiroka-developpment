@@ -4,9 +4,13 @@ import { Guard } from './auth/guard';
 import { ForgotPage } from './features/auth/ForgotPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { SetPasswordPage } from './features/auth/SetPasswordPage';
+import { RolesPage } from './features/roles/RolesPage';
 import { SECTIONS } from './features/shell/menu';
 import { NotFoundPage, SectionPage } from './features/shell/pages';
 import { Shell } from './features/shell/Shell';
+import { UsersPage } from './features/users/UsersPage';
+
+const SCREENS = { home: undefined, users: <UsersPage />, roles: <RolesPage /> } as const;
 
 export function App() {
   const t = useTranslations('common');
@@ -24,7 +28,7 @@ export function App() {
         }
       >
         {SECTIONS.map((section) => (
-          <Route key={section.path} path={section.path} element={<SectionPage section={section} />} />
+          <Route key={section.path} path={section.path} element={<SectionPage section={section}>{SCREENS[section.label]}</SectionPage>} />
         ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>

@@ -1,4 +1,5 @@
 import { Card } from '@fjkm/ui';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslations } from 'use-intl';
 import { Guard } from '../../auth/guard';
@@ -23,15 +24,17 @@ export function NotFoundPage() {
   return <Notice title={t('title')} text={t('title')} />;
 }
 
-/** Page d'une section : refus explicite sans le droit ; le contenu des écrans arrive avec leur tâche. */
-export function SectionPage({ section }: { section: Section }) {
+/** Page d'une section : refus explicite sans le droit ; sans écran, elle annonce qu'il arrive. */
+export function SectionPage({ section, children }: { section: Section; children?: ReactNode }) {
   const t = useTranslations('admin');
   return (
     <Guard permission={section.permission} forbidden={<Notice title={t('forbidden.title')} text={t('forbidden.text')} />}>
       <h1 className={styles.title}>{t(`nav.${section.label}`)}</h1>
-      <Card>
-        <p>{t('building')}</p>
-      </Card>
+      {children ?? (
+        <Card>
+          <p>{t('building')}</p>
+        </Card>
+      )}
     </Guard>
   );
 }

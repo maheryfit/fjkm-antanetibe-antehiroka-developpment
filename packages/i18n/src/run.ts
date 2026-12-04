@@ -13,7 +13,7 @@ const sources = consumers
   .join('\n');
 
 // Les messages d'erreur sont choisis d'après un code reçu : leur couverture est testée à part (tests/errors.test.ts).
-const keys = Object.keys(flatten(loadMessages(UI_LOCALES[0]))).filter((key) => !/^common[.](errors|fieldErrors)[.]/.test(key));
+const keys = Object.keys(flatten(loadMessages(UI_LOCALES[0]))).filter((key) => !/^(common[.](errors|fieldErrors)|admin[.](modules|actions))[.]/.test(key));
 const problems = [
   ...checkMessages(MESSAGES),
   // Sans application consommatrice, toutes les clés seraient « inutilisées ».

@@ -1,6 +1,6 @@
 import { canDo, type Me } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
-import { Button } from '@fjkm/ui';
+import { Button, Toaster } from '@fjkm/ui';
 import { useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useTranslations } from 'use-intl';
@@ -73,7 +73,9 @@ export function Shell() {
       </header>
       <main id="main" ref={main} className={styles.main} tabIndex={-1}>
         {failure !== undefined && <p role="alert">{errorText(failure)}</p>}
-        <Outlet />
+        <Toaster closeLabel={t('form.close')}>
+          <Outlet />
+        </Toaster>
       </main>
     </>
   );
