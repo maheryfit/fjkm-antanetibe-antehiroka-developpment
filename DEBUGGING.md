@@ -165,6 +165,8 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 | Démarrage refusé : `CHANGE_ME` | Valeur d'exemple non remplacée | Générer un vrai secret : `openssl rand -base64 48` |
 | `ER_NOT_SUPPORTED_AUTH_MODE` | Pilote/MySQL 9 sans `caching_sha2_password` | `mysql2` ≥ version indiquée dans SETUP ; pas de `mysql_native_password` (retiré de MySQL 9) |
 | `ER_TRUNCATED_WRONG_VALUE` (dates) | Fuseau du processus ≠ UTC ou chaîne locale envoyée | `TZ=UTC` pour le processus ; envoyer des `Date` ISO ; conversion locale **uniquement** à l'affichage |
+| Une publication ne se voit pas sur la landing | Le webhook de revalidation a échoué : l'API ne bloque jamais, elle journalise `revalidation en échec` ou `revalidation refusée` | Vérifier `REVALIDATE_URL`, `REVALIDATE_SECRET` (même valeur que la landing) et `REVALIDATE_TIMEOUT_MS` ; republier ou modifier la fiche pour renvoyer l'appel |
+| Des photos restent sur le disque après suppression de fiches | La purge n'est pas planifiée (P5) | `npm run content:purge` (délai `SOFT_DELETE_PURGE_DAYS`) supprime lignes et fichiers ; dossier : `STORAGE_LOCAL_DIR` |
 | Médias : `415`/`422` | Signature de fichier ≠ extension, SVG, image trop grande | Normal (voir [API.md](./API.md)) ; limites `UPLOAD_MAX_BYTES` et `IMAGE_MAX_WIDTH` |
 | `Deadlock found` | Deux transactions en ordre inverse | Même ordre d'accès aux tables ; réessayer 1 fois (déjà géré par l'enveloppe transactionnelle) ; vérifier le test « dernier admin » |
 

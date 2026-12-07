@@ -81,17 +81,17 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 
 | ID | Ressource (module) | Particularités | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| BO-10 | Olona (`olona`) | Groupes (`person_groups`), dates, texte, **photos** | M | ✅ Proto | P2 | RF-3, RF-4 |
-| BO-11 | Mpitandrina (`mpitandrina`) | Période, un seul « ankehitriny » publié | M | ✅ Proto | P2 | RF-3 |
-| BO-12 | Fiainana (`fiainana`) | Entrées de la frise de la ville-église ; catégorie ; personnes liées ; année extraite du libellé pour le tri | M | ✅ Proto | P2 | RF-3 |
-| BO-13 | Fiangonana (`fiangonana`) | Entrées de la frise du bâtiment | M | ✅ Proto | P2 | RF-3 |
-| BO-14 | Sampana (`sampana`) | Nom, description, responsables, photo | M | ✅ Proto | P2 | RF-3 |
-| BO-15 | Jobily (`jobily`) | n entier 1–999, **unique** parmi les actifs | M | ✅ Proto | P2 | RF-3 |
-| BO-16 | Photos | Envoi JPEG/PNG/WebP ; ré-encodage `sharp` ; EXIF supprimé ; texte alternatif + légende ; ordre modifiable ; pas de SVG | M | 🔨 À faire | P2 | RF-4, API §5.2 |
-| BO-17 | Suppression avec annulation | Toast 8 s avec « Hanafoana » ; restauration possible 30 jours (`SOFT_DELETE_PURGE_DAYS`) | M | ✅ Proto | P2 | RF-3 (4) |
-| BO-18 | Conflit de modification | Message « quelqu'un a modifié cet élément » (HTTP 412) | M | 🔨 À faire | P2 | RF-3 (5) |
+| BO-10 | Olona (`olona`) | Groupes (`person_groups`), dates, texte, **photos** | M | ✅ Fait | P2 | RF-3, RF-4 |
+| BO-11 | Mpitandrina (`mpitandrina`) | Période, un seul « ankehitriny » publié | M | ✅ Fait | P2 | RF-3 |
+| BO-12 | Fiainana (`fiainana`) | Entrées de la frise de la ville-église ; catégorie ; personnes liées ; année extraite du libellé pour le tri | M | ✅ Fait | P2 | RF-3 |
+| BO-13 | Fiangonana (`fiangonana`) | Entrées de la frise du bâtiment | M | ✅ Fait | P2 | RF-3 |
+| BO-14 | Sampana (`sampana`) | Nom, description, responsables, photo | M | ✅ Fait | P2 | RF-3 |
+| BO-15 | Jobily (`jobily`) | n entier 1–999, **unique** parmi les actifs | M | ✅ Fait | P2 | RF-3 |
+| BO-16 | Photos | Envoi JPEG/PNG/WebP ; ré-encodage `sharp` ; EXIF supprimé ; texte alternatif + légende ; ordre modifiable ; pas de SVG | M | ✅ Fait | P2 | RF-4, API §5.2 |
+| BO-17 | Suppression avec annulation | Toast 8 s avec « Hanafoana » ; restauration possible 30 jours (`SOFT_DELETE_PURGE_DAYS`) | M | ✅ Fait | P2 | RF-3 (4) |
+| BO-18 | Conflit de modification | Message « quelqu'un a modifié cet élément » (HTTP 412) | M | ✅ Fait | P2 | RF-3 (5) |
 | BO-19 | Publication | Bouton Hamoaka / Hanala ; déclenche la revalidation de la landing | M | ✅ Proto | P2 | RF-3 (3,6) |
-| BO-20 | Corbeille et restauration | Liste des éléments supprimés, restauration | S | 🔨 À faire | P2 | DATABASE §6 |
+| BO-20 | Corbeille et restauration | Liste des éléments supprimés, restauration | S | ✅ Fait | P2 | DATABASE §6 |
 | BO-21 | Historique des modifications d'un élément | Vue de l'audit filtrée par élément | S | 🔨 À faire | P6 | `audit_log` |
 | BO-22 | Import/export CSV du contenu | — | C | ⛔ Hors v1 | — | — |
 | BO-23 | Modération de commentaires | Pas de commentaires publics en v1 | W | ⛔ Hors v1 | — | PRD §11 (question 7) |
@@ -126,7 +126,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-51 | Logs hadisoana (erreurs) | Erreurs groupées par **empreinte** avec compteur d'occurrences ; état « résolu » | M | ✅ Proto | P5 | RF-8 |
 | BO-52 | Export CSV | Plafonné, échappé | M | ✅ Proto | P5 | RF-8 |
 | BO-53 | Rétention configurable | Purge par tâche planifiée | M | 🔨 À faire | P5 | DATABASE §6 |
-| BO-54 | Journal d'audit des écritures | Qui a fait quoi, quand, sur quoi (valeurs sensibles masquées) | M | 🔨 À faire | P2 | RF-3 (7) |
+| BO-54 | Journal d'audit des écritures | Qui a fait quoi, quand, sur quoi (valeurs sensibles masquées) | M | ✅ Fait | P2 | RF-3 (7) |
 | BO-55 | Visualisation de l'audit | Page/filtre dédiés | S | 🔨 À faire | P6 | — |
 
 > Note de droits : l'action `logs:edit` (marquer une erreur « résolue ») n'existe pas dans le prototype, où `logs` n'a que `view`. Décision proposée : ajouter `edit` au module `logs` (voir la note de bas de page de [API.md](./API.md)).
@@ -197,20 +197,20 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 |---|---|---|---|---|---|---|
 | API-01 | Socle Express 5 + TypeScript | Structure en couches (route → service → dépôt), validation Zod, enveloppe `{data, meta}`, erreurs RFC 9457, `X-Request-Id` | M | ✅ Fait | P0 | API §1 |
 | API-02 | Configuration par `.env` + Zod | Aucune valeur en dur ; refus des valeurs `CHANGE_ME` ; règles ESLint | M | ✅ Fait | P0 | SETUP §2 |
-| API-03 | Base MySQL + Drizzle + migrations + seed | Schéma de [DATABASE.md](./DATABASE.md) ; seed de référence + contenu historique (`SEED_CONTENT`) | M | 🔨 À faire | P0 | DATABASE |
+| API-03 | Base MySQL + Drizzle + migrations + seed | Schéma de [DATABASE.md](./DATABASE.md) ; seed de référence + contenu historique (`SEED_CONTENT`) | M | ✅ Fait | P0 | DATABASE |
 | API-04 | Authentification par cookies | Deux cookies httpOnly, JWT court, refresh opaque tourné, CSRF, verrouillage progressif, Argon2id | M | ✅ Fait | P1 | AUTH |
 | API-05 | Autorisation RBAC `module:action` | Middleware `authorize` sur **toute** route privée (test de couverture) | M | ✅ Fait | P1 | API §2 |
 | API-06 | Limitation de débit | Paliers par route (auth plus stricts) | M | 🔨 À faire | P1 | API §1.3 |
-| API-07 | CRUD générique des ressources de contenu | Pagination, tri autorisé, recherche, `ETag`/`If-Match`, soft delete, audit | M | 🔨 À faire | P2 | API §5 |
-| API-08 | Médias | `sharp`, `file-type`, variantes, nettoyage des orphelins | M | 🔨 À faire | P2 | API §5.2 |
+| API-07 | CRUD générique des ressources de contenu | Pagination, tri autorisé, recherche, `ETag`/`If-Match`, soft delete, audit | M | ✅ Fait | P2 | API §5 |
+| API-08 | Médias | `sharp`, `file-type`, variantes, nettoyage des orphelins | M | ✅ Fait | P2 | API §5.2 |
 | API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | 🔨 À faire | P3 | API §9 |
-| API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | 🔨 À faire | P3 | ARCH |
+| API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | ✅ Fait | P3 | ARCH |
 | API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | 🔨 À faire | P4 | ADR-008 |
 | API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
 | API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | 🔨 À faire | P5 | API §8 |
 | API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | 🔨 À faire | P0/P5 | DEBUGGING §3 |
 | API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | 🔨 À faire | P4/P5 | DATABASE §6 |
-| API-16 | Documentation OpenAPI | Générée depuis `packages/contracts` ; exposée hors production seulement | M | 🔨 À faire | P2 | API §11 |
+| API-16 | Documentation OpenAPI | Générée depuis `packages/contracts` ; exposée hors production seulement | M | ✅ Fait | P2 | API §11 |
 | API-17 | En-têtes de sécurité et CSP | API, landing, back office | M | 🔨 À faire | P6 | AUTH §9 |
 | API-18 | Sauvegardes et restauration | Dump quotidien chiffré, rétention, test de restauration trimestriel | M | 🔨 À faire | P7 | SETUP, TESTING §6.4 |
 | API-19 | Intégration continue | lint, types, tests, build, E2E, audit des dépendances, gitleaks | M | 🔨 À faire | P0 | SETUP §6.4 |

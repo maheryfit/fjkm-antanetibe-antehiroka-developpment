@@ -220,13 +220,19 @@ Toutes ces ressources partagent le même schéma de routes, illustré avec `pers
 
 | Ressource | Champs (limites) | Tri autorisé |
 |---|---|---|
-| `persons` | `name` (≤80, requis), `roleLabel` (≤120), `groupId` (requis), `yearsLabel` (≤40), `note` (≤300) | `name`, `updatedAt` |
+| `persons` | `name` (≤80, requis), `roleLabel` (≤255), `groupId` (requis), `yearsLabel` (≤40), `note` (≤300) | `name`, `updatedAt` |
 | `groups` | `slug`, `title` (≤160), `sortOrder` | `sortOrder` |
-| `pastors` | `name` (≤80, requis), `yearsLabel` (≤40), `isCurrent` (un seul publié) | `startYear`, `name` |
-| `timelines/{key}/entries` | `label` (≤30, requis), `categoryId` (requis pour `town-church`, étape optionnelle pour `building`), `text` (≤300, requis), `personIds[]`, `facts[]` | `sortYear`, `updatedAt` |
-| `departments` | `code` (≤40, requis), `name` (≤80), `foundedYear` (1800–2100), `foundedText` (≤120), `info` (≤300), `verses[{text ≤300, ref ≤40}]`, `blocks[]` | `foundedYear`, `code` |
-| `jubilees` | `n` (1–999, requis, unique), `title` (≤80, requis), `whenLabel` (≤20), `leadText` (≤300), `facts[]` (≤600 car. au total) | `n` |
+| `pastors` | `name` (≤80, requis), `yearsLabel` (≤40), `startYear`, `endYear` (1500–2100, fin ≥ début), `isCurrent` (un seul publié : `409` sur `isCurrent`) | `startYear`, `name` |
+| `timelines/{key}/entries` | `label` (≤30, requis), `categoryId` (requis pour `town-church`, étape optionnelle pour `building`), `text` (≤2000, requis), `personIds[]` (ordre conservé, personnes existantes), `facts[]` (≤30 paragraphes de ≤1000, ≤4000 au total) ; `sortYear` est déduit du libellé | `sortYear`, `updatedAt` |
+| `departments` | `code` (≤40, requis), `name` (≤80), `foundedYear` (1800–2100), `foundedText` (≤120), `info` (≤300), `verses[{text ≤600, ref? ≤40}]`, `blocks[{h, p?, kv?, ul?, after?}]` ; l'identifiant d'URL (`slug`) vient du `code` | `foundedYear`, `code` |
+| `jubilees` | `n` (1–999, requis, unique), `title` (≤80, requis), `whenLabel` (≤20), `leadText` (≤300), `facts[]` (≤30 paragraphes de ≤1000, ≤4000 au total) | `n` |
 | `places` | `name` (≤120, requis), `type` (`church\|parking\|meeting\|other`), `address`, `lat` [-90,90], `lng` [-180,180], `hours`, `notes`, `isMain`, `coordinatesConfirmed` | `name` |
+
+Limites élevées par rapport aux premières spécifications (texte d'entrée 300 → 2000, versets 300 → 600, faits 600 → 4000, rôle 120 → 255) : le contenu historique existant les dépasse.
+
+**Corbeille et photos** : `?deleted=true` liste les éléments supprimés (restaurables avec `POST …/restore`, purgés après `SOFT_DELETE_PURGE_DAYS` par `npm run content:purge`) ; chaque détail et chaque ligne de liste portent `photos[]` (ordre d'affichage) ; l'identifiant d'URL d'une fiche est fixé à la création. Publier, dépublier, modifier ou supprimer une fiche publiée appelle la revalidation de la landing (`REVALIDATE_URL`) sans jamais retarder ni faire échouer la réponse.
+
+**Référentiels en lecture seule** : `GET /groups` (droit `olona:view`), `GET /timelines` (droit de lire l'une des deux frises) et `GET /timelines/{key}/categories`. Documentation : `GET /openapi.json` hors production si `API_DOCS_ENABLED`.
 
 Ces champs sont ceux de la **langue source (malgache)**. Les champs traduisibles et ceux qui sont communs à toutes les langues sont listés dans [DATABASE.md](./DATABASE.md#33-langues-et-traductions) (registre `TRANSLATABLE_FIELDS`).
 
