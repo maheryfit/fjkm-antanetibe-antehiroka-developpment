@@ -1,0 +1,12 @@
+import { PUBLIC_PATHS } from '@fjkm/contracts';
+
+/** Rubriques du site, dans l'ordre d'affichage ; la clé est celle de `landing.nav.*`. */
+export const SECTIONS = [
+  { key: 'fiainana', path: PUBLIC_PATHS.timelines['town-church'] },
+  { key: 'fiangonana', path: PUBLIC_PATHS.timelines.building },
+  { key: 'olona', path: PUBLIC_PATHS.persons },
+  { key: 'mpitandrina', path: PUBLIC_PATHS.pastors },
+  { key: 'sampana', path: PUBLIC_PATHS.departments },
+  { key: 'jobily', path: PUBLIC_PATHS.jubilees },
+  { key: 'toerana', path: PUBLIC_PATHS.place },
+] as const;

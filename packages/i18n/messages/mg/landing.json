@@ -1,3 +1,27 @@
 {
-  "home": { "jubilee": "Jobily faha 150 taona (1873–2023)" }
+  "home": {
+    "jubilee": "Jobily faha 150 taona (1873–2023)"
+  },
+  "nav": {
+    "skip": "Handeha mivantana any amin’ny votoaty",
+    "menu": "Fitetezana",
+    "fiainana": "Fiainana",
+    "fiangonana": "Fiangonana",
+    "olona": "Olona",
+    "mpitandrina": "Mpitandrina",
+    "sampana": "Sampana",
+    "jobily": "Jobily",
+    "toerana": "Toerana"
+  },
+  "language": {
+    "label": "Teny"
+  },
+  "fallback": {
+    "notice": "Tsy mbola azo amin’ny teny {requested} ity votoaty ity ; aseho amin’ny teny {shown}."
+  },
+  "errors": {
+    "sectionsTitle": "Jereo ireto ampahany ireto",
+    "notFoundHint": "Mety ho voafafa na nafindra ny pejy, na diso ny adiresy.",
+    "errorHint": "Nisy tsy fetezana tamin’ny fampisehoana ny pejy. Avereno indray na miverena any amin’ny fandraisana."
+  }
 }

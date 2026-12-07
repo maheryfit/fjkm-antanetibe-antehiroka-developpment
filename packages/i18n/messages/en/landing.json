@@ -1,3 +1,27 @@
 {
-  "home": { "jubilee": "150th jubilee (1873–2023)" }
+  "home": {
+    "jubilee": "150th jubilee (1873–2023)"
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "menu": "Main navigation",
+    "fiainana": "Town and church",
+    "fiangonana": "The church",
+    "olona": "People",
+    "mpitandrina": "Pastors",
+    "sampana": "Departments",
+    "jobily": "Jubilees",
+    "toerana": "Places"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "fallback": {
+    "notice": "This content is not yet available in {requested}; it is shown in {shown}."
+  },
+  "errors": {
+    "sectionsTitle": "Browse the sections",
+    "notFoundHint": "The page may have been moved or removed, or the address is incorrect.",
+    "errorHint": "Something went wrong displaying this page. Try again or go back to the home page."
+  }
 }

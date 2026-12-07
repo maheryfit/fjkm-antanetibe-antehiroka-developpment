@@ -6,7 +6,13 @@ import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { publicSiteSchema } from '@fjkm/contracts';
+import { SiteFooter } from '../../components/SiteFooter';
+import { SiteHeader } from '../../components/SiteHeader';
+import { SkipLink } from '../../components/SkipLink';
+import { publicGet } from '../../lib/api';
 import { siteLocales } from '../../lib/locales';
+import { LANDING_TAGS, tagsOf } from '../../lib/tags';
 
 // next/font héberge les polices avec le site : aucune requête vers un tiers à l'exécution.
 const lora = Lora({ subsets: ['latin', 'latin-ext'], variable: '--font-lora', display: 'swap' });
@@ -26,16 +32,34 @@ export async function generateMetadata({ params }: LocaleProps): Promise<Metadat
   return { title: t('appName') };
 }
 
+/** Verset d'envoi du pied de page ; le site reste affichable quand l'API ne répond pas. */
+async function loadSendoff(locale: string) {
+  try {
+    const { data, meta } = await publicGet('/site', publicSiteSchema, { locale, tags: tagsOf(LANDING_TAGS.site, locale) });
+    return { sendoff: data.profile.sendoff, lang: meta.locale };
+  } catch {
+    return null;
+  }
+}
+
 export default async function LocaleLayout({ children, params }: LocaleProps & { children: ReactNode }) {
   const { locale } = await params;
-  const language = (await siteLocales()).languages.find(({ code }) => code === locale);
+  const { languages } = await siteLocales();
+  const language = languages.find(({ code }) => code === locale);
   if (!language) notFound();
   setRequestLocale(locale);
+  const common = await getTranslations({ locale, namespace: 'common' });
+  const site = await loadSendoff(locale);
 
   return (
     <html lang={locale} dir={language.direction} className={`${lora.variable} ${openSans.variable}`}>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <SkipLink />
+          <SiteHeader languages={languages} />
+          {children}
+          <SiteFooter name={common('appName')} {...(site && { sendoff: site.sendoff, sendoffLang: site.lang })} />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

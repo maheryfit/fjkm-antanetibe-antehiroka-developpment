@@ -1,3 +1,27 @@
 {
-  "home": { "jubilee": "Jubilé des 150 ans (1873–2023)" }
+  "home": {
+    "jubilee": "Jubilé des 150 ans (1873–2023)"
+  },
+  "nav": {
+    "skip": "Aller au contenu",
+    "menu": "Navigation principale",
+    "fiainana": "Ville et église",
+    "fiangonana": "L’église",
+    "olona": "Personnes",
+    "mpitandrina": "Pasteurs",
+    "sampana": "Départements",
+    "jobily": "Jubilés",
+    "toerana": "Lieux"
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "fallback": {
+    "notice": "Ce contenu n’est pas encore disponible en {requested} ; il s’affiche en {shown}."
+  },
+  "errors": {
+    "sectionsTitle": "Voir les rubriques",
+    "notFoundHint": "La page a peut-être été déplacée ou supprimée, ou l’adresse est incorrecte.",
+    "errorHint": "Un problème est survenu à l’affichage de la page. Réessayez ou revenez à l’accueil."
+  }
 }

@@ -1,4 +1,7 @@
 body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-block-size: 100dvh;
   margin: 0;
   background: var(--color-background);
   color: var(--color-text);
