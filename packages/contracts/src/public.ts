@@ -189,3 +189,12 @@ export type PublicDepartment = z.infer<typeof publicDepartmentSchema>;
 export type PublicDepartmentDetail = z.infer<typeof publicDepartmentDetailSchema>;
 export type PublicJubilee = z.infer<typeof publicJubileeSchema>;
 export type PublicPlace = z.infer<typeof publicPlaceSchema>;
+
+export const publicLanguageSchema = z.object({
+  code: z.string(),
+  nameNative: z.string(),
+  direction: z.enum(['ltr', 'rtl']),
+  isSource: z.boolean(),
+  fallbackCode: z.string().nullable(),
+});
+export const sitemapEntrySchema = z.object({ path: z.string(), lastModified: z.string(), languages: z.array(z.string()) });

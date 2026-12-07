@@ -204,6 +204,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | Variable | Portée | Exemple | Description |
 |---|---|---|---|
 | `API_INTERNAL_URL` * | serveur | `http://localhost:4000/api/v1` | Appels serveur → API |
+| `API_TIMEOUT_MS` | serveur | `5000` | Délai de coupure d'un appel serveur → API (la page se sert de son dernier état ou du repli) |
 | `REVALIDATE_SECRET` * | serveur | | Même valeur que côté API |
 | `ISR_REVALIDATE_SECONDS` | serveur | `300` | Rafraîchissement de repli |
 | `NEXT_PUBLIC_SITE_URL` * | public | `http://localhost:3000` | URL canonique (sitemap, Open Graph) |
