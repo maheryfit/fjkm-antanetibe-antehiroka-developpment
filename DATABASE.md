@@ -183,7 +183,7 @@ CREATE TABLE persons (               -- Olona
   id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   slug        VARCHAR(120) NOT NULL,
   name        VARCHAR(80)  NOT NULL,
-  role_label  VARCHAR(120) NULL,                  -- « Dadabe · maritrano… » (max 120)
+  role_label  VARCHAR(255) NULL,                  -- « Dadabe · maritrano… » (max 255 ; un libellé historique dépasse 120)
   years_label VARCHAR(40)  NULL,                  -- « 1886 – 1964 »
   note        VARCHAR(300) NULL,
   group_id    CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -247,7 +247,7 @@ CREATE TABLE timeline_entries (      -- Fiainana / Fiangonana (entrées de frise
   category_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
   label VARCHAR(30) NOT NULL,                     -- « 1873 », « 1790–1800 », « Fanjakan’Andrianampoinimerina »
   sort_year SMALLINT NULL,                        -- dérivé de `label` pour trier
-  body TEXT NOT NULL,                             -- max 300 caractères côté API
+  body TEXT NOT NULL,                             -- max 2000 caractères côté API (le contenu historique dépasse 300)
   facts JSON NULL,
   status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
   version INT UNSIGNED NOT NULL DEFAULT 1,

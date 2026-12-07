@@ -50,7 +50,9 @@ export function createApi({
 
   async function send<T>(method: string, path: string, body?: unknown, options: RequestOptions = {}): Promise<Envelope<T>> {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    // Un formulaire : le navigateur pose lui-même le type et la frontière.
+    const isForm = body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     if (csrf && method !== 'GET') headers['X-CSRF-Token'] = csrf;
     if (options.ifMatch !== undefined) headers['If-Match'] = `"${options.ifMatch}"`;
     let response: Response;
@@ -59,7 +61,7 @@ export function createApi({
         method,
         headers,
         credentials: 'include',
-        ...(body !== undefined && { body: JSON.stringify(body) }),
+        ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
         ...(options.signal && { signal: options.signal }),
       });
     } catch (error) {
@@ -109,6 +111,8 @@ export function createApi({
   return {
     get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, undefined, options),
     post: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('POST', path, body, options),
+    /** Envoi de fichier (`multipart/form-data`) : mêmes règles de jeton CSRF, de rafraîchissement et de rejeu. */
+    upload: <T>(path: string, form: FormData, options?: RequestOptions) => request<T>('POST', path, form, options),
     put: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('PUT', path, body, options),
     patch: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('PATCH', path, body, options),
     del: <T = undefined>(path: string, options?: RequestOptions) => request<T>('DELETE', path, undefined, options),

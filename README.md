@@ -32,7 +32,7 @@ cp apps/admin/.env.example apps/admin/.env
 cp infra/.env.example      infra/.env
 docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up -d
 npm run db:migrate -w apps/api
-npm run db:seed -w apps/api                   # importe le contenu historique
+SEED_CONTENT=true npm run db:seed -w apps/api  # référentiel + contenu historique (idempotent)
 npm run user:create-admin -w apps/api -- --email <adresse> --name "<nom>"   # premier administrateur
 npm run dev                                   # api + web + admin en parallèle
 ```

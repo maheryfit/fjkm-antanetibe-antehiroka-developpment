@@ -22,6 +22,13 @@
       "when": 1796302274803,
       "tag": "0002_password_history",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796621242165,
+      "tag": "0003_persons_role_label_255",
+      "breakpoints": true
     }
   ]
 }

@@ -127,6 +127,9 @@ const schema = z.object({
   STORAGE_PUBLIC_BASE_URL: url,
   REVALIDATE_URL: url,
   REVALIDATE_SECRET: required,
+  REVALIDATE_TIMEOUT_MS: positive(defaults.REVALIDATE_TIMEOUT_MS),
+  API_DOCS_ENABLED: flag('false'),
+  SOFT_DELETE_PURGE_DAYS: positive(defaults.SOFT_DELETE_PURGE_DAYS),
   MONITOR_TARGET_WEB_URL: url.optional(),
   MONITOR_TARGET_API_URL: url.optional(),
   MONITOR_TARGET_CDN_URL: url.optional(),
@@ -169,7 +172,7 @@ function unsafeValues(env: Record<string, string>): string[] {
     if (!env.COOKIE_REFRESH_NAME?.startsWith('__Secure-')) problems.push('COOKIE_REFRESH_NAME: préfixe __Secure- obligatoire en production');
     if (env.COOKIE_SAMESITE && env.COOKIE_SAMESITE !== 'strict') problems.push('COOKIE_SAMESITE: strict obligatoire en production');
     if (env.COOKIE_SECURE === 'false') problems.push('COOKIE_SECURE: doit valoir true en production');
-    for (const key of ['DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO']) {
+    for (const key of ['DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO', 'API_DOCS_ENABLED']) {
       if (env[key] === 'true') problems.push(`${key}: interdit en production`);
     }
   }
@@ -272,7 +275,9 @@ function shape(e: z.output<typeof schema>) {
       quality: e.IMAGE_QUALITY,
       variantWidths: e.IMAGE_VARIANT_WIDTHS,
     },
-    revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET },
+    docs: { enabled: e.API_DOCS_ENABLED },
+    retention: { softDeleteDays: e.SOFT_DELETE_PURGE_DAYS },
+    revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET, timeoutMs: e.REVALIDATE_TIMEOUT_MS },
     monitor: {
       targets: {
         web: e.MONITOR_TARGET_WEB_URL,

@@ -1,0 +1,49 @@
+import { and, inArray, isNotNull, lt } from 'drizzle-orm';
+import type { Config } from '../../config/env.js';
+import type { Database } from '../../db/client.js';
+import { media } from '../../db/schema/index.js';
+import { writeAudit } from '../../lib/audit.js';
+import type { Clock } from '../../lib/clock.js';
+import { removeMediaFiles } from '../../lib/storage.js';
+import { RESOURCES } from './resources/all.js';
+
+export interface PurgeDependencies {
+  config: Config;
+  db: Database;
+  ids: () => string;
+  clock: Clock;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Supprime pour de bon les contenus supprimés depuis plus de `olderThanDays` jours, avec leurs photos.
+ * Une transaction par ressource ; les fichiers ne partent qu'après sa validation.
+ */
+export async function purgeDeleted({ config, db, ids, clock }: PurgeDependencies, olderThanDays: number): Promise<{ rows: number; files: number }> {
+  const now = clock();
+  const cutoff = new Date(now.getTime() - olderThanDays * DAY_MS);
+  const total = { rows: 0, files: 0 };
+  for (const def of RESOURCES) {
+    const { table } = def;
+    const purged = await db.transaction(async (tx) => {
+      const found = await tx
+        .select({ id: table.id })
+        .from(table)
+        .where(and(def.scope, isNotNull(table.deletedAt), lt(table.deletedAt, cutoff)))
+        .for('update');
+      const gone = found.map((row) => String(row.id));
+      if (gone.length === 0) return { gone, photos: [] as string[] };
+      const photos = def.ownerType
+        ? (await tx.select({ id: media.id }).from(media).where(and(inArray(media.ownerId, gone), inArray(media.ownerType, [def.ownerType]))).for('update')).map((row) => row.id)
+        : [];
+      if (photos.length > 0) await tx.delete(media).where(inArray(media.id, photos));
+      await tx.delete(table).where(inArray(table.id, gone));
+      await writeAudit(tx, { userId: null, action: 'purge', entity: def.name, entityId: null, changes: { purged: gone.length } }, ids(), now);
+      return { gone, photos };
+    });
+    total.rows += purged.gone.length;
+    for (const id of purged.photos) total.files += await removeMediaFiles(config.storage.localDir, id);
+  }
+  return total;
+}

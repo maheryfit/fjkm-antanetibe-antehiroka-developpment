@@ -11,6 +11,10 @@ describe('Checkbox et champs typés', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Tsarovy ahy' }));
     expect(onChange).toHaveBeenCalledWith(true);
   });
+  it('transmet le mode de saisie', () => {
+    render(<Field label="Taona" inputMode="numeric" value="" onChange={() => {}} />);
+    expect(screen.getByLabelText('Taona').getAttribute('inputmode')).toBe('numeric');
+  });
   it('transmet le type, la saisie automatique et la référence', () => {
     const ref = createRef<HTMLInputElement>();
     render(<Field label="Teny miafina" type="password" autoComplete="current-password" inputRef={ref} value="" onChange={() => {}} />);

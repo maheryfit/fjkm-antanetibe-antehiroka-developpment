@@ -179,11 +179,11 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `MONITOR_RETENTION_DAYS` | `400` | |
 | `LOG_RETENTION_DAYS_CONNECTION` · `LOG_RETENTION_DAYS_ERRORS` · `AUDIT_RETENTION_DAYS` · `SESSION_PURGE_DAYS` · `TOKEN_PURGE_DAYS` · `SOFT_DELETE_PURGE_DAYS` | `90` · `180` · `730` · `30` · `7` · `30` | [DATABASE.md](./DATABASE.md#6-rétention-tâche-purge) |
 | `EXPORT_MAX_ROWS` | `50000` | |
-| `REVALIDATE_URL` * · `REVALIDATE_SECRET` * | `http://localhost:3000/api/revalidate` | Webhook vers la landing |
+| `REVALIDATE_URL` * · `REVALIDATE_SECRET` * · `REVALIDATE_TIMEOUT_MS` | `http://localhost:3000/api/revalidate` · · `3000` | Webhook vers la landing (en-tête `X-Revalidate-Secret`) ; coupure au délai, l'échec est seulement journalisé |
 | `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
 | `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0.1` | |
 | `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
-| `API_DOCS_ENABLED` | `true` | `false` en production |
+| `API_DOCS_ENABLED` | `false` | Expose `GET /api/v1/openapi.json` (déduit des routes) ; refusé au démarrage en production. `npm run openapi` écrit le même document dans `apps/api/openapi.json` |
 | `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_DEMO` interdit en production |
 | `DEFAULT_LOCALE` * | `mg` | Langue **source** et langue par défaut (doit exister dans `languages` avec `is_source = 1` ; vérifié au démarrage ; ne se change pas une fois du contenu saisi) |
 | `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |
@@ -264,6 +264,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run build` / `npm start` | `tsc` → `dist/` ; `node --env-file=.env dist/server.js` |
 | | `npm run db:generate` / `db:migrate` / `db:seed` / `db:check` | Drizzle Kit, migrations, seed, dérive de schéma |
 | | `npm run user:create-admin` | Crée le premier administrateur |
+| | `npm run content:purge` | Supprime pour de bon les contenus supprimés depuis plus de `SOFT_DELETE_PURGE_DAYS` jours, avec leurs photos (la planification viendra en P5) |
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |

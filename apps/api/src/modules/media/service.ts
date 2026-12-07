@@ -1,16 +1,18 @@
 import { canDo, type MediaDto, type MediaOwnerType, type ModuleId } from '@fjkm/contracts';
+import { eq } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { media } from '../../db/schema/index.js';
 import type { Auth } from '../../http/routes.js';
-import { writeAudit } from '../../lib/audit.js';
+import { diff, writeAudit } from '../../lib/audit.js';
 import type { Clock } from '../../lib/clock.js';
 import { AppError } from '../../lib/errors.js';
 import { reencode } from '../../lib/images.js';
-import { removeFiles, saveFiles } from '../../lib/storage.js';
+import { removeFiles, removeMediaFiles, saveFiles } from '../../lib/storage.js';
 import type { PermissionCache } from '../../middleware/authorize.js';
 import type { Meta } from '../roles/service.js';
-import { findOwner, fixedModule, nextSortOrder } from './repository.js';
+import { mediaDto } from './dto.js';
+import { findMedia, findOwner, fixedModule, nextSortOrder, photosOf } from './repository.js';
 
 export interface MediaDependencies {
   config: Config;
@@ -36,6 +38,13 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
     if (!canDo(await permissions.forRole(auth.roleId), module, 'edit')) {
       throw new AppError('FORBIDDEN', { details: { required: `${module}:edit` } });
     }
+  }
+
+  /** Module du propriétaire, même supprimé : on peut encore ranger ses photos. */
+  async function moduleOf(type: MediaOwnerType, id: string): Promise<ModuleId> {
+    const module = fixedModule(type) ?? (await findOwner(db, type, id, false, true))?.module;
+    if (!module) throw new AppError('NOT_FOUND');
+    return module;
   }
 
   return {
@@ -104,6 +113,57 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
         caption,
         sortOrder,
       };
+    },
+
+    async update(auth: Auth, id: string, patch: { alt?: string | null | undefined; caption?: string | null | undefined }, meta: Meta): Promise<MediaDto> {
+      const row = await findMedia(db, id);
+      if (!row) throw new AppError('NOT_FOUND');
+      await requireEdit(auth, await moduleOf(row.ownerType, row.ownerId));
+      const next = {
+        ...(patch.alt !== undefined && { alt: patch.alt || null }),
+        ...(patch.caption !== undefined && { caption: patch.caption || null }),
+      };
+      return db.transaction(async (tx) => {
+        const current = await findMedia(tx, id, true);
+        if (!current) throw new AppError('NOT_FOUND');
+        const changed = diff(current, next, Object.keys(next));
+        if (Object.keys(changed).length > 0) {
+          await tx.update(media).set(next).where(eq(media.id, id));
+          await writeAudit(tx, { userId: auth.userId, action: 'update', entity: 'media', entityId: id, ip: meta.ip, requestId: meta.requestId, changes: changed }, ids(), clock());
+        }
+        return mediaDto(config, { ...current, ...next });
+      });
+    },
+
+    /** Le nouvel ordre doit contenir exactement les photos actuelles du propriétaire. */
+    async reorder(auth: Auth, input: { ownerType: MediaOwnerType; ownerId: string; mediaIds: string[] }, meta: Meta): Promise<MediaDto[]> {
+      const { ownerType, ownerId, mediaIds } = input;
+      const expected = fixedModule(ownerType);
+      if (expected) await requireEdit(auth, expected);
+      return db.transaction(async (tx) => {
+        const owner = await findOwner(tx, ownerType, ownerId, true);
+        if (!owner) throw unknownOwner();
+        if (!expected) await requireEdit(auth, owner.module);
+        const current = await photosOf(tx, ownerType, ownerId, true);
+        const exact = mediaIds.length === current.length && new Set(mediaIds).size === mediaIds.length && current.every((row) => mediaIds.includes(row.id));
+        if (!exact) throw new AppError('VALIDATION_ERROR', { errors: [{ field: 'mediaIds', code: 'invalid', message: 'Must list exactly the photos of this owner.' }] });
+        for (const [sortOrder, id] of mediaIds.entries()) await tx.update(media).set({ sortOrder }).where(eq(media.id, id));
+        await writeAudit(tx, { userId: auth.userId, action: 'reorder', entity: 'media', entityId: null, ip: meta.ip, requestId: meta.requestId, changes: { order: [current.map((row) => row.id), mediaIds] } }, ids(), clock());
+        const byId = new Map(current.map((row) => [row.id, row]));
+        return mediaIds.map((id, sortOrder) => mediaDto(config, { ...(byId.get(id) as NonNullable<ReturnType<typeof byId.get>>), sortOrder }));
+      });
+    },
+
+    async remove(auth: Auth, id: string, meta: Meta): Promise<void> {
+      const row = await findMedia(db, id);
+      if (!row) throw new AppError('NOT_FOUND');
+      await requireEdit(auth, await moduleOf(row.ownerType, row.ownerId));
+      await db.transaction(async (tx) => {
+        await tx.delete(media).where(eq(media.id, id));
+        await writeAudit(tx, { userId: auth.userId, action: 'delete', entity: 'media', entityId: id, ip: meta.ip, requestId: meta.requestId, changes: { owner: [`${row.ownerType}:${row.ownerId}`, null] } }, ids(), clock());
+      });
+      // Après la validation : un fichier en trop vaut mieux qu'une ligne sans fichier.
+      await removeMediaFiles(config.storage.localDir, id);
     },
   };
 }

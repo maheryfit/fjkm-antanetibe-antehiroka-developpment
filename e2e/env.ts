@@ -6,6 +6,8 @@ export const ADMIN_PORT = port('E2E_ADMIN_PORT', 4573);
 export const ADMIN_URL = `http://localhost:${ADMIN_PORT}`;
 /** MailPit passe par le serveur du back office : aucun port fixe à libérer entre deux lancements. */
 export const MAIL_PATH = '/__mail';
+/** Faux webhook de la landing : les appels de revalidation reçus sont lisibles ici (GET) et effaçables (DELETE). */
+export const REVALIDATIONS_PATH = '/__revalidations';
 export const ADMIN_EMAIL = 'admin@e2e.test';
 /** Verrou raccourci pour attendre sa levée. */
 export const LOCK_SECONDS = 3;

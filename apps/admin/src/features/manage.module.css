@@ -38,3 +38,33 @@
   outline: var(--border-width-strong) solid var(--color-focus-ring);
   outline-offset: var(--border-width-strong);
 }
+
+.group {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.photos {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.thumbnail {
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-xs);
+}

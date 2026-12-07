@@ -26,7 +26,16 @@ export function apiServer(t: TestDb, env: Record<string, string> = {}) {
   const logs: string[] = [];
   const logger = createLogger(testConfig({ ...all, LOG_LEVEL: 'info' }), { write: (line: string) => void logs.push(line) });
   const mailer = memoryMailer();
-  const definitions = createModules({ config, db: t.db, clock, ids: newId, logger, mailer, permissions });
+  // Revalidation factice : « fail » lève, « hang » ne répond jamais ; le service ne doit en souffrir ni en erreur ni en délai.
+  const revalidations = { calls: [] as string[][], mode: 'ok' as 'ok' | 'fail' | 'hang' };
+  const revalidator = {
+    async revalidate(tags: string[]) {
+      revalidations.calls.push(tags);
+      if (revalidations.mode === 'fail') throw new Error('revalidation en panne');
+      if (revalidations.mode === 'hang') await new Promise(() => {});
+    },
+  };
+  const definitions = createModules({ config, db: t.db, clock, ids: newId, logger, mailer, revalidator, permissions });
   const { app } = testApp({ env: all, routes: (router) => mount(router, definitions, { config, db: t.db, clock, permissions }) });
   const url = (path: string) => `/api/v1${path}`;
   return {
@@ -34,6 +43,7 @@ export function apiServer(t: TestDb, env: Record<string, string> = {}) {
     config,
     definitions,
     mailer,
+    revalidations,
     logs,
     advance: (seconds: number) => void (time.now = new Date(time.now.getTime() + seconds * 1000)),
     post: (path: string, body: object = {}) => request(app).post(url(path)).set('Origin', ORIGIN).send(body),
