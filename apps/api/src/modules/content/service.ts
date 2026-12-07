@@ -21,16 +21,24 @@ export interface ContentDependencies {
   revalidator: Revalidator;
 }
 
-const toNull = (value: unknown) => (value === '' ? null : value);
-const normalize = (input: Input): Input => Object.fromEntries(Object.entries(input).map(([key, value]) => [key, toNull(value)]));
+interface Outcome {
+  touched: boolean;
+  before?: Row;
+  changes?: Record<string, unknown>;
+}
+
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 export function createResourceService(def: ResourceDef, { db, clock, ids, logger, revalidator }: ContentDependencies) {
-  const { table } = def;
+  const { table, relations } = def;
   const conflict = (error: unknown) =>
     isDuplicate(error)
       ? new AppError('CONFLICT_UNIQUE', { errors: [{ field: def.conflictField, code: 'taken', message: 'Value already used.' }] })
       : error;
+
+  /** Champs de l'API ⇒ colonnes ; les chaînes vides deviennent `null`. */
+  const toRow = (input: Input): Input =>
+    Object.fromEntries(Object.entries(input).map(([key, value]) => [def.columns?.[key] ?? key, value === '' ? null : value]));
 
   const creatorsOf = async (rows: Row[]) => {
     const wanted = [...new Set(rows.flatMap((row) => (row.createdBy ? [row.createdBy] : [])))];
@@ -39,33 +47,38 @@ export function createResourceService(def: ResourceDef, { db, clock, ids, logger
     return new Map(found.map((user) => [user.id, user.name]));
   };
 
-  const dtoOf = (row: Row, creators: Map<string, string>): ContentMeta & Input => ({
-    id: row.id,
-    status: row.status,
-    version: row.version,
-    publishedAt: row.publishedAt?.toISOString() ?? null,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    createdBy: row.createdBy ? { id: row.createdBy, name: creators.get(row.createdBy) ?? '' } : null,
-    deletedAt: row.deletedAt?.toISOString() ?? null,
-    ...def.toDto(row),
-  });
+  const dtosOf = async (rows: Row[]) => {
+    const creators = await creatorsOf(rows);
+    const linked = relations ? await relations.load(db, rows.map((row) => row.id)) : undefined;
+    return rows.map((row): ContentMeta & Input => ({
+      id: row.id,
+      status: row.status,
+      version: row.version,
+      publishedAt: row.publishedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+      createdBy: row.createdBy ? { id: row.createdBy, name: creators.get(row.createdBy) ?? '' } : null,
+      deletedAt: row.deletedAt?.toISOString() ?? null,
+      ...def.toDto(row, relations ? { [relations.key]: linked?.get(row.id) ?? [] } : {}),
+    }));
+  };
 
+  const visible = (extra: SQL | undefined) => and(def.scope, extra);
   const find = async (id: string): Promise<Row | undefined> => {
-    const [row] = (await db.select().from(table).where(and(eq(table.id, id), isNull(table.deletedAt)))) as Row[];
+    const [row] = (await db.select().from(table).where(visible(and(eq(table.id, id), isNull(table.deletedAt))))) as Row[];
     return row;
   };
   const lock = async (tx: Tx, id: string, deleted = false): Promise<Row> => {
     const [row] = (await tx
       .select()
       .from(table)
-      .where(and(eq(table.id, id), deleted ? isNotNull(table.deletedAt) : isNull(table.deletedAt)))
+      .where(visible(and(eq(table.id, id), deleted ? isNotNull(table.deletedAt) : isNull(table.deletedAt))))
       .for('update')) as Row[];
     if (!row) throw new AppError('NOT_FOUND');
     return row;
   };
 
-  const write = async (auth: Auth, meta: Meta, action: string, id: string, work: (tx: Tx, now: Date) => Promise<{ touched: boolean; before?: Row; changes?: Record<string, unknown> }>) => {
+  const write = async (auth: Auth, meta: Meta, action: string, id: string, work: (tx: Tx, now: Date) => Promise<Outcome>) => {
     const outcome = await db
       .transaction(
         async (tx) => {
@@ -92,7 +105,8 @@ export function createResourceService(def: ResourceDef, { db, clock, ids, logger
   async function get(id: string) {
     const row = await find(id);
     if (!row) throw new AppError('NOT_FOUND');
-    return dtoOf(row, await creatorsOf([row]));
+    const [dto] = await dtosOf([row]);
+    return dto as ContentMeta & Input;
   }
 
   return {
@@ -105,7 +119,7 @@ export function createResourceService(def: ResourceDef, { db, clock, ids, logger
       if (query.status) filters.push(eq(table.status, query.status));
       // LOCATE suit la collation (casse et accents ignorés) et ne connaît pas de caractère joker.
       if (typeof query.q === 'string' && query.q) filters.push(or(...def.search.map((column) => sql`locate(${query.q}, ${column}) > 0`)));
-      const where = and(...filters);
+      const where = visible(and(...filters));
       const found = (await db
         .select()
         .from(table)
@@ -114,34 +128,49 @@ export function createResourceService(def: ResourceDef, { db, clock, ids, logger
         .limit(pageSize)
         .offset((page - 1) * pageSize)) as Row[];
       const [{ total } = { total: 0 }] = await db.select({ total: sql<number>`count(*)` }).from(table).where(where);
-      const creators = await creatorsOf(found);
-      return { data: found.map((row) => dtoOf(row, creators)), meta: { page, pageSize, total: Number(total), totalPages: Math.ceil(Number(total) / pageSize) } };
+      return { data: await dtosOf(found), meta: { page, pageSize, total: Number(total), totalPages: Math.ceil(Number(total) / pageSize) } };
     },
 
     async create(auth: Auth, raw: Input, meta: Meta) {
-      const input = normalize(raw);
+      const input = toRow(raw);
       const id = ids();
       await write(auth, meta, 'create', id, async (tx, now) => {
         await def.beforeSave?.(tx, input, undefined);
         const values = Object.fromEntries(def.fields.map((key) => [key, input[key] ?? null]));
-        const slug = def.slug ? { [def.slug.column]: def.slug.from(input) || id.toLowerCase() } : {};
-        await tx.insert(table).values({ id, ...values, ...slug, status: 'draft', version: 1, createdBy: auth.userId, createdAt: now, ...stamp(auth, now) } as never);
-        return { touched: true, changes: diff({}, values, def.fields) };
+        const slug = def.slug ? { [def.slug.column]: def.slug.from(raw) || id.toLowerCase() } : {};
+        const row = { ...values, ...slug, ...def.fixed, ...def.derived?.(values) };
+        await tx.insert(table).values({ id, ...row, status: 'draft', version: 1, createdBy: auth.userId, createdAt: now, ...stamp(auth, now) } as never);
+        const links = relations ? ((input[relations.key] as string[] | undefined) ?? []) : undefined;
+        if (relations && links) await relations.save(tx, id, links);
+        return { touched: true, changes: { ...diff({}, values, def.fields), ...(relations && links && { [relations.key]: [null, links] }) } };
       });
       return get(id);
     },
 
     async update(auth: Auth, id: string, expected: number, raw: Input, meta: Meta) {
-      const patch = normalize(raw);
+      const patch = toRow(raw);
       await write(auth, meta, 'update', id, async (tx, now) => {
         const current = await lock(tx, id);
         if (current.version !== expected) throw new AppError('CONFLICT_VERSION');
         await def.beforeSave?.(tx, patch, current);
         const changed = def.fields.filter((key) => patch[key] !== undefined && !same(patch[key], current[key]));
-        if (changed.length === 0) return { touched: false };
         const set = Object.fromEntries(changed.map((key) => [key, patch[key]]));
-        await tx.update(table).set({ ...set, version: current.version + 1, ...stamp(auth, now) } as never).where(eq(table.id, id));
-        return { touched: true, before: current, changes: diff(current, set, changed) };
+        const derived = def.derived?.({ ...current, ...set }) ?? {};
+        const recomputed = Object.entries(derived).filter(([key, value]) => !same(current[key], value));
+        const before = relations ? (await relations.load(tx, [id])).get(id) ?? [] : [];
+        const links = relations ? (patch[relations.key] as string[] | undefined) : undefined;
+        const linksChanged = links !== undefined && !same(links, before);
+        if (changed.length === 0 && !linksChanged) return { touched: false };
+        await tx
+          .update(table)
+          .set({ ...set, ...Object.fromEntries(recomputed), version: current.version + 1, ...stamp(auth, now) } as never)
+          .where(eq(table.id, id));
+        if (relations && links && linksChanged) await relations.save(tx, id, links);
+        return {
+          touched: true,
+          before: current,
+          changes: { ...diff(current, set, changed), ...(relations && linksChanged && { [relations.key]: [before, links] }) },
+        };
       });
       return get(id);
     },

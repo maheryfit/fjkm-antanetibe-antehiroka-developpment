@@ -33,7 +33,7 @@ export type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type Input = Record<string, unknown>;
 
 /** Une ressource de contenu : tout ce qui la distingue des autres, le reste est dans la fabrique. */
-export interface ResourceDef {
+export interface ResourceDef extends ResourceExtras {
   /** Nom de l'entité dans le journal d'audit. */
   name: string;
   path: string;
@@ -52,8 +52,27 @@ export interface ResourceDef {
   slug?: { column: string; from: (input: Input) => string };
   /** Champ désigné dans l'erreur `CONFLICT_UNIQUE`. */
   conflictField: string;
-  toDto: (row: Row) => Input;
+  /** `relations` : valeurs des liens chargés pour cette ligne, sous la clé de `relations.key`. */
+  toDto: (row: Row, relations: Input) => Input;
   tags: readonly string[];
   /** Règles propres, dans la transaction d'écriture. */
   beforeSave?: (tx: Tx, input: Input, current: Row | undefined) => Promise<void>;
+}
+
+/** Extensions facultatives d'une définition. */
+export interface ResourceExtras {
+  /** Nom de colonne quand il diffère du champ de l'API (`text` ⇒ `body`). */
+  columns?: Record<string, string>;
+  /** Restriction appliquée à toute lecture et écriture (une frise parmi deux). */
+  scope?: SQL;
+  /** Colonnes posées à la création et jamais modifiées. */
+  fixed?: Input;
+  /** Colonnes calculées à partir des valeurs finales (`sortYear` d'après le libellé). */
+  derived?: (values: Input) => Input;
+  /** Liste de liens vers d'autres contenus, remplacée en bloc. */
+  relations?: {
+    key: string;
+    load: (db: Pick<Database, 'select'>, ids: string[]) => Promise<Map<string, string[]>>;
+    save: (tx: Tx, id: string, values: string[]) => Promise<void>;
+  };
 }
