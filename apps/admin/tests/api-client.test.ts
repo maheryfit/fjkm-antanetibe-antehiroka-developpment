@@ -62,6 +62,36 @@ describe('client HTTP', () => {
     expect(seen[1]?.headers.get('if-match')).toBe('"3"');
     await expect(seen[1]?.json()).resolves.toEqual({ name: 'A' });
   });
+  it('envoie un formulaire avec le jeton CSRF, sans fixer le type, et le rejoue après un refresh', async () => {
+    let attempts = 0;
+    const seen: { type: string | null; csrf: string | null; fields: [string, string][] }[] = [];
+    // Le corps n'est pas lu par le faux serveur (jsdom et msw ne s'accordent pas dessus) : on le lit à l'envoi.
+    const sent: FormData[] = [];
+    const original = globalThis.fetch;
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (init?.body instanceof FormData) sent.push(init.body);
+      return original(input, init);
+    });
+    server.use(
+      succeed,
+      http.post(`${BASE}/media`, ({ request }) => {
+        attempts += 1;
+        const form = sent.at(-1);
+        seen.push({ type: request.headers.get('content-type'), csrf: request.headers.get('x-csrf-token'), fields: [...(form ?? [])].filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, v as string]) });
+        return attempts === 1 ? problem(401, 'AUTH_TOKEN_EXPIRED') : HttpResponse.json({ data: { id: 'm1' } }, { status: 201 });
+      }),
+    );
+    const api = client();
+    api.setCsrf('ancien');
+    const form = new FormData();
+    form.set('ownerType', 'person');
+    form.set('file', new Blob(['x'], { type: 'image/png' }), 'sary.png');
+    await expect(api.upload('/media', form)).resolves.toEqual({ data: { id: 'm1' } });
+    expect(seen.map((s) => [s.csrf, s.fields])).toEqual([['ancien', [['ownerType', 'person']]], ['neuf', [['ownerType', 'person']]]]);
+    expect(seen[0]?.type).toMatch(/^multipart\/form-data; boundary=/);
+    expect(sent[0]).toBe(sent[1]);
+    spy.mockRestore();
+  });
   it('rend les données, accepte un 204 et type les erreurs', async () => {
     server.use(
       http.delete(`${BASE}/users/1`, () => new HttpResponse(null, { status: 204 })),

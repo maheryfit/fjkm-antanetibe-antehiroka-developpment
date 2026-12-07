@@ -6,7 +6,13 @@
     "label": "Menu",
     "home": "Accueil",
     "users": "Utilisateurs",
-    "roles": "Rôles et droits"
+    "roles": "Rôles et droits",
+    "persons": "Personnes",
+    "pastors": "Pasteurs",
+    "fiainana": "Vie de l’Église",
+    "fiangonana": "Bâtiment",
+    "departments": "Départements",
+    "jubilees": "Jubilés"
   },
   "shell": {
     "language": "Langue",
@@ -212,6 +218,23 @@
       "n": "Numéro",
       "whenLabel": "Date",
       "leadText": "Introduction"
+    },
+    "photos": {
+      "title": "Photos",
+      "choose": "Choisir une photo à ajouter",
+      "empty": "Aucune photo pour l’instant.",
+      "alt": "Texte alternatif",
+      "caption": "Légende",
+      "save": "Enregistrer les textes",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "remove": "Supprimer la photo",
+      "removeTitle": "Supprimer cette photo ?",
+      "removeText": "La photo sera supprimée définitivement.",
+      "uploaded": "Photo ajoutée.",
+      "saved": "Textes enregistrés.",
+      "removed": "Photo supprimée.",
+      "position": "Photo {n}"
     }
   }
 }

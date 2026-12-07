@@ -6,7 +6,13 @@
     "label": "Menu",
     "home": "Home",
     "users": "Users",
-    "roles": "Roles and rights"
+    "roles": "Roles and rights",
+    "persons": "People",
+    "pastors": "Pastors",
+    "fiainana": "Church life",
+    "fiangonana": "Building",
+    "departments": "Departments",
+    "jubilees": "Jubilees"
   },
   "shell": {
     "language": "Language",
@@ -212,6 +218,23 @@
       "n": "Number",
       "whenLabel": "When",
       "leadText": "Lead"
+    },
+    "photos": {
+      "title": "Photos",
+      "choose": "Choose a photo to add",
+      "empty": "No photos yet.",
+      "alt": "Alternative text",
+      "caption": "Caption",
+      "save": "Save texts",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Delete photo",
+      "removeTitle": "Delete this photo?",
+      "removeText": "The photo will be deleted for good.",
+      "uploaded": "Photo added.",
+      "saved": "Texts saved.",
+      "removed": "Photo deleted.",
+      "position": "Photo {n}"
     }
   }
 }

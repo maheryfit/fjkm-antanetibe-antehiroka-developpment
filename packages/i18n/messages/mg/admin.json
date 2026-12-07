@@ -6,7 +6,13 @@
     "label": "Menio",
     "home": "Fandraisana",
     "users": "Mpampiasa",
-    "roles": "Andraikitra sy zo"
+    "roles": "Andraikitra sy zo",
+    "persons": "Olona",
+    "pastors": "Mpitandrina",
+    "fiainana": "Fiainana",
+    "fiangonana": "Fiangonana",
+    "departments": "Sampana",
+    "jubilees": "Jobily"
   },
   "shell": {
     "language": "Fiteny",
@@ -212,6 +218,23 @@
       "n": "Laharana",
       "whenLabel": "Fotoana",
       "leadText": "Fampidirana"
+    },
+    "photos": {
+      "title": "Sary",
+      "choose": "Safidio ny sary hampiana",
+      "empty": "Tsy mbola misy sary.",
+      "alt": "Soratra hafa (famaritana ny sary)",
+      "caption": "Lahatsoratra ambanin’ny sary",
+      "save": "Tehirizo ny soratra",
+      "moveUp": "Hakarina",
+      "moveDown": "Hatsofoka",
+      "remove": "Hamafa ny sary",
+      "removeTitle": "Hamafa ity sary ity?",
+      "removeText": "Fafana tanteraka ny sary.",
+      "uploaded": "Nampidirina ny sary.",
+      "saved": "Voatahiry ny soratra.",
+      "removed": "Voafafa ny sary.",
+      "position": "Sary {n}"
     }
   }
 }
