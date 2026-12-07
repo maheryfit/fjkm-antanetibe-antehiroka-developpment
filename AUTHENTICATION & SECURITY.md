@@ -111,7 +111,7 @@ Cette vérification d'état (étape 3) est ce qui rend la déconnexion **immédi
 7. Succès : compteur remis à zéro, **nouvel identifiant de session** (jamais de réutilisation : pas de fixation de session), cookies posés, `last_login_at` mis à jour, évènement `login`, réponse avec `csrfToken`.
 8. Mot de passe à ré-hacher (paramètres Argon2 changés) → ré-haché au passage.
 
-**Verrouillage progressif** : `LOGIN_MAX_ATTEMPTS` = 5 échecs → verrou de `LOGIN_LOCK_BASE_SECONDS` = 30 s, doublé à chaque nouveau verrou jusqu'à `LOGIN_LOCK_MAX_SECONDS` = 900 ; remise à zéro après un succès ou `LOGIN_ATTEMPT_RESET_MINUTES` = 30 sans échec. Complété par le limiteur par IP (`RATE_LIMIT_AUTH_*`) contre le *credential stuffing*. Un administrateur peut déverrouiller un compte.
+**Verrouillage progressif** : `LOGIN_MAX_ATTEMPTS` = 5 échecs → verrou de `LOGIN_LOCK_BASE_SECONDS` = 30 s, doublé à chaque nouveau verrou jusqu'à `LOGIN_LOCK_MAX_SECONDS` = 900 ; remise à zéro après un succès ou `LOGIN_ATTEMPT_RESET_MINUTES` = 30 sans échec. Complété par le limiteur par IP (`RATE_LIMIT_AUTH_*`) contre le *credential stuffing*. Un administrateur peut déverrouiller un compte. Un mot de passe actuel faux sur `/auth/password/change` compte dans le même verrou (`423` tant qu’il dure).
 
 ### 4.2 Session ouverte, requêtes et refresh
 - Le client API (admin) envoie `credentials: 'include'` et `X-CSRF-Token` sur les écritures.
@@ -283,7 +283,7 @@ En production, l'admin est **same-origin** : CORS désactivé. En développement
 - Messages d'erreur sans détail interne ; les piles vont dans les logs/Sentry, pas au client.
 
 ### 9.4 Téléversements
-Taille max (`UPLOAD_MAX_BYTES`), types par **signature** (`file-type`), **SVG refusé**, `sharp` avec `limitInputPixels` (bombes de décompression), ré-encodage (suppression EXIF/GPS), nom généré (ULID), stockage hors racine web, servi avec `X-Content-Type-Options: nosniff`.
+Taille max (`UPLOAD_MAX_BYTES`), types par **signature** (premiers octets du fichier, vérifiés par l’API), **SVG refusé**, `sharp` avec `limitInputPixels` (bombes de décompression), ré-encodage (suppression EXIF/GPS), nom généré (ULID), stockage hors racine web, servi avec `X-Content-Type-Options: nosniff`.
 
 ### 9.5 Disponibilité
 Limiteurs de débit (§ [API.md](./API.md#13-limites-de-débit-valeurs-par-défaut-configurables)), délais d'expiration (`HEADERS_TIMEOUT`, `REQUEST_TIMEOUT_MS`), limites de corps, pool MySQL borné, arrêt propre.

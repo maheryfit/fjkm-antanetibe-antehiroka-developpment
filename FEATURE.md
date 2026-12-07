@@ -14,6 +14,7 @@ Ce catalogue est la **liste de référence** de ce qui doit être construit. Cha
 | Code | Sens |
 |---|---|
 | ✅ Proto | Existe dans le prototype front-end (données de démonstration en `localStorage`) ; **à refaire** sur la vraie API |
+| ✅ Fait | Livré sur l’API réelle avec ses tests ; la relecture de sécurité d’un jalon peut encore le faire rouvrir |
 | 🔨 À faire | À construire |
 | ⛔ Hors v1 | Décidé exclu |
 
@@ -66,12 +67,12 @@ Application `apps/admin` (React + Vite, SPA). Interface en **malgache**. Toutes 
 ### Accès et session
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| BO-01 | Connexion | E-mail + mot de passe, afficher/masquer, alerte Caps Lock, erreur générique, compte à rebours de verrouillage | M | ✅ Proto | P1 | RF-1 |
-| BO-02 | « Tsarovy ahy » | Session prolongée jusqu'à 30 jours (cookie persistant) | M | ✅ Proto | P1 | RF-1 (4) |
-| BO-03 | Déconnexion **multi-onglets** | Hivoaka dans un onglet ⇒ tous les onglets déconnectés < 2 s (BroadcastChannel + 401 `AUTH_SESSION_REVOKED` + focus + pulsation) | M | 🔨 À faire | P1 | RF-1 (6), AUTH §6 |
-| BO-04 | Session et rafraîchissement | Jeton d'accès court, refresh tourné, un seul refresh simultané (Web Locks), aucun jeton dans le stockage | M | 🔨 À faire | P1 | RF-1 (5) |
-| BO-05 | Lien profond après connexion | `?next=` limité à une liste blanche de routes | M | ✅ Proto | P1 | RF-1 (7) |
-| BO-06 | Mot de passe oublié / invitation | Lien à usage unique par e-mail (SMTP) ; politique de mot de passe | M | 🔨 À faire | P1 | AUTH §7 |
+| BO-01 | Connexion | E-mail + mot de passe, afficher/masquer, alerte Caps Lock, erreur générique, compte à rebours de verrouillage | M | ✅ Fait | P1 | RF-1 |
+| BO-02 | « Tsarovy ahy » | Session prolongée jusqu'à 30 jours (cookie persistant) | M | ✅ Fait | P1 | RF-1 (4) |
+| BO-03 | Déconnexion **multi-onglets** | Hivoaka dans un onglet ⇒ tous les onglets déconnectés < 2 s (BroadcastChannel + 401 `AUTH_SESSION_REVOKED` + focus + pulsation) | M | ✅ Fait | P1 | RF-1 (6), AUTH §6 |
+| BO-04 | Session et rafraîchissement | Jeton d'accès court, refresh tourné, un seul refresh simultané (Web Locks), aucun jeton dans le stockage | M | ✅ Fait | P1 | RF-1 (5) |
+| BO-05 | Lien profond après connexion | `?next=` limité à une liste blanche de routes | M | ✅ Fait | P1 | RF-1 (7) |
+| BO-06 | Mot de passe oublié / invitation | Lien à usage unique par e-mail (SMTP) ; politique de mot de passe | M | ✅ Fait | P1 | AUTH §7 |
 | BO-07 | Profil et changement de mot de passe | Nom, mot de passe ; les autres sessions sont révoquées | S | 🔨 À faire | P1 | AUTH §7 |
 | BO-08 | Authentification à deux facteurs | TOTP | C | ⛔ Hors v1 | — | PRD §11 (question 8) |
 
@@ -98,13 +99,13 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 ### Utilisateurs et droits (« Mpampiasa sy zo »)
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| BO-30 | Liste des utilisateurs | Recherche, filtre rôle/statut, dernière connexion | M | ✅ Proto | P1 | RF-2 |
-| BO-31 | Créer / modifier / désactiver (« Najanona ») / supprimer | Invitation par e-mail ; désactivation = sessions révoquées | M | ✅ Proto | P1 | RF-2 |
-| BO-32 | Protection du dernier administrateur | Suppression, désactivation, rétrogradation refusées ; auto-suppression refusée | M | ✅ Proto | P1 | RF-2 (3,4) |
-| BO-33 | Rôles et **matrice de droits** | Modules × actions (`view, create, edit, delete, publish`) ; dépendances automatiques ; rôle `admin` verrouillé ; rôles personnalisés | M | ✅ Proto | P1 | RF-2 (5) |
-| BO-34 | Rôles par défaut | `admin` (tout), `editor` (« Mpanova » : crée/modifie/publie, ne supprime pas), `viewer` (« Mpamaky » : lecture, ni utilisateurs ni logs) | M | ✅ Proto | P1 | PRD §4.2 |
-| BO-35 | Menu et routes filtrés par droits | Entrée masquée **et** 403 côté API ; page 403 explicite | M | ✅ Proto | P1 | RF-2 (2) |
-| BO-36 | Application immédiate des changements de rôle | Sessions révoquées ⇒ nouveaux droits à la reconnexion | M | 🔨 À faire | P1 | AUTH §4 |
+| BO-30 | Liste des utilisateurs | Recherche, filtre rôle/statut, dernière connexion | M | ✅ Fait | P1 | RF-2 |
+| BO-31 | Créer / modifier / désactiver (« Najanona ») / supprimer | Invitation par e-mail ; désactivation = sessions révoquées | M | ✅ Fait | P1 | RF-2 |
+| BO-32 | Protection du dernier administrateur | Suppression, désactivation, rétrogradation refusées ; auto-suppression refusée | M | ✅ Fait | P1 | RF-2 (3,4) |
+| BO-33 | Rôles et **matrice de droits** | Modules × actions (`view, create, edit, delete, publish`) ; dépendances automatiques ; rôle `admin` verrouillé ; rôles personnalisés | M | ✅ Fait | P1 | RF-2 (5) |
+| BO-34 | Rôles par défaut | `admin` (tout), `editor` (« Mpanova » : crée/modifie/publie, ne supprime pas), `viewer` (« Mpamaky » : lecture, ni utilisateurs ni logs) | M | ✅ Fait | P1 | PRD §4.2 |
+| BO-35 | Menu et routes filtrés par droits | Entrée masquée **et** 403 côté API ; page 403 explicite | M | ✅ Fait | P1 | RF-2 (2) |
+| BO-36 | Application immédiate des changements de rôle | Sessions révoquées ⇒ nouveaux droits à la reconnexion | M | ✅ Fait | P1 | AUTH §4 |
 
 ### Tableau de bord (« Tabilao fanaraha-maso »)
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
@@ -169,7 +170,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-99 | Glossaire (Rakibolana) | Termes « ne pas traduire » et équivalents par langue ; contrôle après traduction | M | 🔨 À faire | P2 | RF-11 (3) |
 | BO-100 | Gestion des langues | Ajouter une langue, activer/désactiver, rendre publique (refusé sans fichier d'interface), langue de repli, ordre | M | 🔨 À faire | P2 | RF-12 |
 | BO-101 | Interface du back office en mg / fr / en | Choix mémorisé dans le profil (`uiLocale`) ; messages d'erreur traduits à partir de `code` | M | 🔨 À faire | P2 | RF-9 (9) |
-| BO-102 | Rôle « Mpandika » (traducteur) et action `translate` | Rôle par défaut ; matrice de droits étendue (module `fiteny`, action `translate`) | M | 🔨 À faire | P1 | RF-10 (3), AUTH §6 |
+| BO-102 | Rôle « Mpandika » (traducteur) et action `translate` | Rôle par défaut ; matrice de droits étendue (module `fiteny`, action `translate`) | M | ✅ Fait | P1 | RF-10 (3), AUTH §6 |
 | BO-103 | Cycle de vie des traductions | Suppression logique, restauration et purge suivent la fiche ; audit (qui, quand, origine) | M | 🔨 À faire | P2 | RF-10 (9,10) |
 | BO-104 | Approbation par une seconde personne obligatoire | Réglage `TRANSLATION_REQUIRE_SECOND_APPROVER` | C | ⛔ Hors v1 (réglage prévu, désactivé) | — | PRD q. 12 |
 | BO-105 | Droits par langue | Un traducteur limité à certaines langues | C | ⛔ Hors v1 | — | AUTH §6 |
@@ -194,11 +195,11 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| API-01 | Socle Express 5 + TypeScript | Structure en couches (route → service → dépôt), validation Zod, enveloppe `{data, meta}`, erreurs RFC 9457, `X-Request-Id` | M | 🔨 À faire | P0 | API §1 |
-| API-02 | Configuration par `.env` + Zod | Aucune valeur en dur ; refus des valeurs `CHANGE_ME` ; règles ESLint | M | 🔨 À faire | P0 | SETUP §2 |
+| API-01 | Socle Express 5 + TypeScript | Structure en couches (route → service → dépôt), validation Zod, enveloppe `{data, meta}`, erreurs RFC 9457, `X-Request-Id` | M | ✅ Fait | P0 | API §1 |
+| API-02 | Configuration par `.env` + Zod | Aucune valeur en dur ; refus des valeurs `CHANGE_ME` ; règles ESLint | M | ✅ Fait | P0 | SETUP §2 |
 | API-03 | Base MySQL + Drizzle + migrations + seed | Schéma de [DATABASE.md](./DATABASE.md) ; seed de référence + contenu historique (`SEED_CONTENT`) | M | 🔨 À faire | P0 | DATABASE |
-| API-04 | Authentification par cookies | Deux cookies httpOnly, JWT court, refresh opaque tourné, CSRF, verrouillage progressif, Argon2id | M | 🔨 À faire | P1 | AUTH |
-| API-05 | Autorisation RBAC `module:action` | Middleware `authorize` sur **toute** route privée (test de couverture) | M | 🔨 À faire | P1 | API §2 |
+| API-04 | Authentification par cookies | Deux cookies httpOnly, JWT court, refresh opaque tourné, CSRF, verrouillage progressif, Argon2id | M | ✅ Fait | P1 | AUTH |
+| API-05 | Autorisation RBAC `module:action` | Middleware `authorize` sur **toute** route privée (test de couverture) | M | ✅ Fait | P1 | API §2 |
 | API-06 | Limitation de débit | Paliers par route (auth plus stricts) | M | 🔨 À faire | P1 | API §1.3 |
 | API-07 | CRUD générique des ressources de contenu | Pagination, tri autorisé, recherche, `ETag`/`If-Match`, soft delete, audit | M | 🔨 À faire | P2 | API §5 |
 | API-08 | Médias | `sharp`, `file-type`, variantes, nettoyage des orphelins | M | 🔨 À faire | P2 | API §5.2 |

@@ -76,7 +76,7 @@ npm run user:create-admin -w apps/api -- --email you@example.org --name "Votre N
 npm run dev                             # api + web + admin
 ```
 
-Vérifications : `curl <API_PUBLIC_URL>/api/v1/health/ready` → `{"status":"ok"}` · ouvrir la landing · se connecter au back office · un courriel de test apparaît dans MailPit (`http://localhost:8025` en local).
+Vérifications : `curl <API_PUBLIC_URL>/api/v1/health/ready` → `{"status":"ok"}` · ouvrir la landing · se connecter au back office · un courriel de test apparaît dans MailPit (`http://localhost:8025` en local). Pour envoyer de vrais courriels, remplacer les `SMTP_*` par le relais de Brevo (tableau du §4.1).
 
 ### 3.1 Docker Compose de développement (`infra/docker-compose.dev.yml`)
 
@@ -157,17 +157,17 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `CSRF_SECRET` * | *(≥ 32 octets)* | Signature des jetons CSRF |
 | `ARGON2_MEMORY_KIB` · `ARGON2_TIME_COST` · `ARGON2_PARALLELISM` | `19456` · `2` · `1` | À relever selon la machine |
 | `PASSWORD_MIN_LENGTH` · `PASSWORD_BREACH_CHECK` | `12` · `false` | |
+| `PASSWORD_HISTORY` | `5` | Nombre de mots de passe récents refusés (0 : pas d'historique) |
 | `LOGIN_MAX_ATTEMPTS` · `LOGIN_LOCK_BASE_SECONDS` · `LOGIN_LOCK_MAX_SECONDS` · `LOGIN_ATTEMPT_RESET_MINUTES` | `5` · `30` · `900` · `30` | Verrouillage progressif |
 | `RESET_TOKEN_TTL_MINUTES` · `INVITE_TOKEN_TTL_HOURS` | `30` · `72` | |
 | `RATE_LIMIT_AUTH_MAX` · `RATE_LIMIT_AUTH_WINDOW_SECONDS` · `RATE_LIMIT_PRIVATE_MAX` · `RATE_LIMIT_PRIVATE_WINDOW_SECONDS` · `RATE_LIMIT_PUBLIC_MAX` · `RATE_LIMIT_PUBLIC_WINDOW_SECONDS` · `RATE_LIMIT_UPLOAD_MAX` · `RATE_LIMIT_UPLOAD_WINDOW_SECONDS` · `RATE_LIMIT_ACTIONS_MAX` · `RATE_LIMIT_ACTIONS_WINDOW_SECONDS` | `10`/`900` · `300`/`60` · `120`/`60` · `30`/`60` · `6`/`3600` | Maximum et fenêtre par groupe de routes ([API.md](./API.md) §1.3) |
-| `SMTP_HOST` * · `SMTP_PORT` * · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASSWORD` | `localhost` · `1025` | Courrier transactionnel (MailPit en local) |
+| `SMTP_HOST` * · `SMTP_PORT` * · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASSWORD` | `localhost` · `1025` | Courrier transactionnel. Envoi réel par **Brevo** : `smtp-relay.brevo.com` · `587` · `false` (STARTTLS exigé dès qu'un identifiant est fourni) · identifiant SMTP · **clé SMTP** (pas la clé d'API), à mettre dans `.env` seulement ; `MAIL_FROM` doit être un expéditeur vérifié dans Brevo. Tests : MailPit ou faux serveur, jamais Brevo |
 | `MAIL_FROM` * | `FJKM Antanetibe <no-reply@example.org>` | Expéditeur |
-| `STORAGE_DRIVER` * | `local` | `local` · `s3` |
-| `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias (hors racine web) |
-| `STORAGE_PUBLIC_BASE_URL` * | `http://localhost:4000/media` | URL publique des médias |
-| `STORAGE_S3_ENDPOINT` · `STORAGE_S3_BUCKET` · `STORAGE_S3_ACCESS_KEY` · `STORAGE_S3_SECRET_KEY` · `STORAGE_S3_REGION` | | Si `s3` |
+| `STORAGE_LOCAL_DIR` | `./var/media` | Dossier des médias, relatif à `apps/api` (ignoré par Git, à sauvegarder) |
+| `STORAGE_PUBLIC_BASE_URL` * | `http://localhost:4000/api/v1/public/media` | URL publique des médias (route de l’API) |
 | `UPLOAD_MAX_BYTES` · `UPLOAD_ALLOWED_MIME` | `8388608` · `image/jpeg,image/png,image/webp` | |
-| `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage |
+| `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage en WebP |
+| `IMAGE_MAX_PIXELS` | `40000000` | Au-delà, l’image est refusée avant décodage (bombes de décompression) |
 | `GA4_PROPERTY_ID` | `123456789` | Vide ⇒ tableau de bord en états vides |
 | `GA4_SERVICE_ACCOUNT_JSON_B64` | | Clé du compte de service (base64) |
 | `ANALYTICS_SYNC_CRON` | `15 2 * * *` | Synchronisation nocturne (UTC) |
@@ -267,7 +267,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |
-| | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) |
+| racine | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) (Docker et navigateurs requis) |
+| racine | `npm run test:e2e` | Parcours Playwright sur une pile jetable ; une première fois : `npx playwright install chromium firefox webkit` |
 | | `npm run sessions:revoke-all` | Urgence : déconnecte tout le monde |
 | | `npm run openapi` | Génère `openapi.json` à partir de `contracts` |
 | | `npm run translations:report -- --locale fr` | Couverture et file de relecture d'une langue (lecture seule) |

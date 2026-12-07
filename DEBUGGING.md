@@ -150,7 +150,7 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 | Déconnexion non propagée aux autres onglets | `BroadcastChannel` indisponible (navigation privée anciennes versions, iframe) | Le filet (retour de focus, pulsation, `401 AUTH_SESSION_REVOKED`) doit couvrir ; vérifier les 3 chemins (E2b de [TESTING.md](./TESTING.md)) |
 | Safari : session perdue | ITP/cookies tiers si domaines différents | Garder admin et API sur le **même domaine** ; `SameSite=Strict` + même site |
 | `423 AUTH_ACCOUNT_LOCKED` | Verrouillage progressif | Attendre `Retry-After` ; en dev : `npm run user:unlock -w apps/api -- --email <email>` (script local, tracé dans l'audit) |
-| E-mails (invitation, mot de passe oublié) jamais reçus | SMTP mal configuré / MailPit non lancé | `SMTP_*` ; en local ouvrir MailPit (`MAILPIT_UI_PORT`) ; regarder `job_runs` et journaux |
+| E-mails (invitation, mot de passe oublié) jamais reçus | SMTP mal configuré / MailPit non lancé | `SMTP_*` ; en local ouvrir MailPit (`MAILPIT_UI_PORT`) ; avec Brevo, vérifier la clé SMTP, l’expéditeur vérifié (`MAIL_FROM`) et le journal d’envoi du compte ; regarder `job_runs` et journaux |
 
 ### 4.2 API
 | Symptôme | Cause probable | Remède |

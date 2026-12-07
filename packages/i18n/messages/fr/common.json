@@ -1,6 +1,76 @@
 {
   "appName": "FJKM Antanetibe Fitiavana",
   "loading": "Chargement…",
-  "notFound": { "title": "Page introuvable", "back": "Retour à l’accueil" },
-  "error": { "title": "Une erreur est survenue", "retry": "Réessayer" }
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l’accueil"
+  },
+  "error": {
+    "title": "Une erreur est survenue",
+    "retry": "Réessayer"
+  },
+  "email": {
+    "invite": {
+      "subject": "Invitation à l’administration de FJKM Antanetibe Fitiavana",
+      "body": "Bonjour {name},\n\nVous êtes invité à gérer le site. Choisissez votre mot de passe ici (valable {hours} heures) :\n{link}"
+    },
+    "reset": {
+      "subject": "Réinitialisation du mot de passe",
+      "body": "Bonjour {name},\n\nUne réinitialisation de votre mot de passe a été demandée. Faites-la ici (valable {minutes} minutes) :\n{link}\n\nSi vous n’êtes pas à l’origine de la demande, ignorez ce message."
+    },
+    "passwordChanged": {
+      "subject": "Votre mot de passe a changé",
+      "body": "Bonjour {name},\n\nVotre mot de passe a changé. Si ce n’est pas vous, contactez tout de suite l’administrateur."
+    }
+  },
+  "errors": {
+    "BAD_REQUEST": "Requête invalide.",
+    "AUTH_REQUIRED": "Connectez-vous d’abord.",
+    "AUTH_INVALID_CREDENTIALS": "Adresse e-mail ou mot de passe incorrect.",
+    "AUTH_TOKEN_EXPIRED": "La session a expiré.",
+    "AUTH_SESSION_REVOKED": "Votre session est terminée. Reconnectez-vous.",
+    "AUTH_REFRESH_REUSED": "Votre session a été coupée par sécurité. Reconnectez-vous.",
+    "FORBIDDEN": "Vous n’avez pas le droit de faire cela.",
+    "AUTH_ACCOUNT_DISABLED": "Ce compte est désactivé. Contactez l’administrateur.",
+    "AUTH_CSRF_INVALID": "Requête refusée. Rechargez la page.",
+    "NOT_FOUND": "Introuvable.",
+    "CONFLICT_UNIQUE": "Cette valeur existe déjà.",
+    "LAST_ADMIN_PROTECTED": "Le dernier administrateur ne peut pas être retiré.",
+    "SELF_DELETE_FORBIDDEN": "Vous ne pouvez pas supprimer votre propre compte.",
+    "ROLE_IN_USE": "Ce rôle est encore utilisé.",
+    "ROLE_LOCKED": "Ce rôle ne peut pas être modifié.",
+    "CONFLICT_VERSION": "Cet élément a changé. Rechargez-le.",
+    "PAYLOAD_TOO_LARGE": "Envoi trop volumineux.",
+    "UNSUPPORTED_MEDIA_TYPE": "Type de fichier non accepté.",
+    "VALIDATION_ERROR": "Certaines données sont invalides.",
+    "LANGUAGE_IN_USE": "Cette langue est utilisée.",
+    "LANGUAGE_IS_SOURCE": "Impossible sur la langue source.",
+    "TRANSLATION_PROVIDER_DISABLED": "La traduction automatique est désactivée.",
+    "LOCALE_NOT_ENABLED": "Cette langue n’est pas activée.",
+    "LOCALE_IS_SOURCE": "On ne traduit pas vers la langue source.",
+    "TRANSLATION_INCOMPLETE": "La traduction est incomplète.",
+    "TRANSLATION_FIELD_UNKNOWN": "Champ de traduction inconnu.",
+    "UI_LOCALE_UNAVAILABLE": "L’interface n’existe pas dans cette langue.",
+    "TRANSLATION_QUOTA_EXCEEDED": "Quota de traduction du jour atteint.",
+    "TRANSLATION_PROVIDER_UNAVAILABLE": "Service de traduction indisponible.",
+    "AUTH_ACCOUNT_LOCKED": "Compte verrouillé temporairement. Réessayez dans {seconds} s.",
+    "PRECONDITION_REQUIRED": "Rechargez la page puis réessayez.",
+    "RATE_LIMITED": "Trop de demandes. Patientez un instant.",
+    "INTERNAL_ERROR": "Une erreur interne est survenue.",
+    "NOT_READY": "Le service n’est pas prêt.",
+    "NETWORK": "Service injoignable. Vérifiez votre connexion."
+  },
+  "fieldErrors": {
+    "required": "Ce champ est obligatoire.",
+    "invalid": "Valeur invalide.",
+    "too_long": "Trop long.",
+    "too_short": "Trop court.",
+    "unknown_field": "Champ inconnu.",
+    "taken": "Déjà utilisé.",
+    "too_common": "Ce mot de passe est trop facile à deviner.",
+    "contains_identity": "Le mot de passe ne doit pas contenir votre nom ou votre e-mail.",
+    "reused": "Vous avez déjà utilisé ce mot de passe récemment.",
+    "invitation_unavailable": "Aucune invitation en attente pour ce compte.",
+    "too_large": "Dimensions trop grandes."
+  }
 }

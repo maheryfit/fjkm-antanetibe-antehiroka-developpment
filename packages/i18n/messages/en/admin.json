@@ -1,5 +1,149 @@
 {
   "title": "Back office",
   "skip": "Skip to content",
-  "building": "The back office is under construction."
+  "building": "The back office is under construction.",
+  "nav": {
+    "label": "Menu",
+    "home": "Home",
+    "users": "Users",
+    "roles": "Roles and rights"
+  },
+  "shell": {
+    "language": "Language",
+    "signOut": "Sign out"
+  },
+  "login": {
+    "title": "Sign in",
+    "intro": "Enter the e-mail address and password of your account.",
+    "email": "E-mail address",
+    "password": "Password",
+    "show": "Show password",
+    "capsLock": "Caps Lock is on.",
+    "remember": "Remember me",
+    "submit": "Sign in",
+    "forgot": "Forgot your password?",
+    "badEmail": "Invalid e-mail format.",
+    "notice": {
+      "revoked": "Your session was closed. Sign in again.",
+      "expired": "Your session expired. Sign in again."
+    }
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "intro": "Enter your e-mail address and we will send a link.",
+    "submit": "Send the link",
+    "sent": "If the account exists, the link has been sent. Check your inbox.",
+    "back": "Back to sign in"
+  },
+  "password": {
+    "resetTitle": "New password",
+    "inviteTitle": "Activate your account",
+    "fresh": "Your new password",
+    "confirm": "Confirm the password",
+    "mismatch": "The two passwords differ.",
+    "submit": "Save",
+    "done": "Password saved. You can now sign in.",
+    "badLink": "This link is invalid or has expired. Ask for a new one."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "text": "Your role does not allow you to see this page.",
+    "home": "Back to home"
+  },
+  "form": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "reload": "Reload",
+    "discardTitle": "Discard your changes?",
+    "discardText": "Your changes are not saved.",
+    "discard": "Discard"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {total}",
+    "size": "Rows per page"
+  },
+  "users": {
+    "add": "Add a user",
+    "search": "Search",
+    "name": "Name",
+    "email": "E-mail",
+    "role": "Role",
+    "allRoles": "All roles",
+    "chooseRole": "Choose a role",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "statusValues": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "pending": "Invitation pending"
+    },
+    "lastLogin": "Last sign-in",
+    "never": "Never",
+    "actions": "Actions",
+    "edit": "Edit",
+    "delete": "Delete",
+    "createTitle": "New user",
+    "editTitle": "Edit user",
+    "language": "Invitation language",
+    "defaultLanguage": "Default language",
+    "resend": "Send the invitation again",
+    "resent": "Invitation sent again.",
+    "signOutAll": "Sign out everywhere",
+    "signedOut": "All their sessions are closed.",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "This account will no longer be able to sign in.",
+    "created": "Invitation sent.",
+    "saved": "Saved.",
+    "deleted": "User deleted.",
+    "undo": "Undo",
+    "restored": "User restored.",
+    "empty": "No matching user."
+  },
+  "roles": {
+    "choose": "Role shown",
+    "add": "New role",
+    "rename": "Rename",
+    "delete": "Delete role",
+    "name": "Role name",
+    "copyFrom": "Copy rights from",
+    "none": "None",
+    "locked": "This role is read-only.",
+    "matrix": "Rights of the role",
+    "module": "Module",
+    "cell": "{module} — {action}",
+    "saveRights": "Save rights",
+    "saved": "Rights saved.",
+    "created": "Role created.",
+    "renamed": "Role renamed.",
+    "deleted": "Role deleted.",
+    "deleteTitle": "Delete the role {name}?",
+    "deleteText": "This cannot be undone.",
+    "members": "{count, plural, one {# account} other {# accounts}}"
+  },
+  "modules": {
+    "dashboard": "Dashboard",
+    "olona": "People",
+    "mpitandrina": "Pastors",
+    "fiainana": "Church life",
+    "fiangonana": "Building",
+    "sampana": "Departments",
+    "jobily": "Jubilees",
+    "logs": "Logs",
+    "mpampiasa": "Users and rights",
+    "monitor": "Monitoring",
+    "toerana": "Places",
+    "fiteny": "Languages"
+  },
+  "actions": {
+    "view": "View",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "publish": "Publish",
+    "translate": "Translate"
+  }
 }

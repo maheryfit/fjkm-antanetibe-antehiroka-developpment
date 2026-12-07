@@ -159,6 +159,17 @@ CREATE TABLE user_tokens (            -- invitation et réinitialisation de mot 
 ) ENGINE=InnoDB;
 ```
 
+```sql
+CREATE TABLE password_history (     -- empreintes des mots de passe précédents (AUTH §8)
+  id            CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id       CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id), KEY ix_ph_user (user_id, created_at),
+  CONSTRAINT fk_ph_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+```
+
 ### 3.2 Contenu
 
 ```sql

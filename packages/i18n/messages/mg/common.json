@@ -1,6 +1,76 @@
 {
   "appName": "FJKM Antanetibe Fitiavana",
   "loading": "Miandry kely…",
-  "notFound": { "title": "Tsy hita ny pejy", "back": "Hiverina any amin’ny fandraisana" },
-  "error": { "title": "Nisy tsy fetezana", "retry": "Avereno" }
+  "notFound": {
+    "title": "Tsy hita ny pejy",
+    "back": "Hiverina any amin’ny fandraisana"
+  },
+  "error": {
+    "title": "Nisy tsy fetezana",
+    "retry": "Avereno"
+  },
+  "email": {
+    "invite": {
+      "subject": "Fanasana ho amin’ny fitantanana FJKM Antanetibe Fitiavana",
+      "body": "Manao ahoana {name},\n\nNasaina hiditra amin’ny fitantanana ny tranonkala ianao. Safidio eto ny teny miafinao (manankery {hours} ora) :\n{link}"
+    },
+    "reset": {
+      "subject": "Famerenana ny teny miafina",
+      "body": "Manao ahoana {name},\n\nNisy nangataka hanova ny teny miafinao. Ato no anaovana azy (manankery {minutes} minitra) :\n{link}\n\nRaha tsy ianao no nangataka dia aza raharahiana ity hafatra ity."
+    },
+    "passwordChanged": {
+      "subject": "Niova ny teny miafinao",
+      "body": "Manao ahoana {name},\n\nNiova ny teny miafinao. Raha tsy ianao no nanao izany dia mifandraisa avy hatrany amin’ny administratera."
+    }
+  },
+  "errors": {
+    "BAD_REQUEST": "Tsy azo ny fangatahana.",
+    "AUTH_REQUIRED": "Mila midira aloha.",
+    "AUTH_INVALID_CREDENTIALS": "Diso ny adiresy mailaka na ny teny miafina.",
+    "AUTH_TOKEN_EXPIRED": "Lany daty ny fidirana.",
+    "AUTH_SESSION_REVOKED": "Tapitra ny fidiranao. Midira indray.",
+    "AUTH_REFRESH_REUSED": "Notapahina ny fidiranao noho ny fiarovana. Midira indray.",
+    "FORBIDDEN": "Tsy manana alalana hanao izany ianao.",
+    "AUTH_ACCOUNT_DISABLED": "Najanona ity kaonty ity. Mifandraisa amin’ny administratera.",
+    "AUTH_CSRF_INVALID": "Tsy nekena ny fangatahana. Avereno vakina ny pejy.",
+    "NOT_FOUND": "Tsy hita.",
+    "CONFLICT_UNIQUE": "Efa misy io.",
+    "LAST_ADMIN_PROTECTED": "Tsy azo esorina ny administratera farany.",
+    "SELF_DELETE_FORBIDDEN": "Tsy azonao fafana ny kaontinao.",
+    "ROLE_IN_USE": "Mbola misy mampiasa io andraikitra io.",
+    "ROLE_LOCKED": "Tsy azo ovaina io andraikitra io.",
+    "CONFLICT_VERSION": "Niova io singa io. Avereno vakina.",
+    "PAYLOAD_TOO_LARGE": "Lehibe loatra ny nalefa.",
+    "UNSUPPORTED_MEDIA_TYPE": "Tsy ekena io karazana rakitra io.",
+    "VALIDATION_ERROR": "Misy diso ny angona nampidirina.",
+    "LANGUAGE_IN_USE": "Mbola ampiasaina io fiteny io.",
+    "LANGUAGE_IS_SOURCE": "Tsy azo atao amin’ny fiteny fototra.",
+    "TRANSLATION_PROVIDER_DISABLED": "Tsy mandeha ny fandikan-teny mandeha ho azy.",
+    "LOCALE_NOT_ENABLED": "Tsy mbola alefa io fiteny io.",
+    "LOCALE_IS_SOURCE": "Tsy azo adika amin’ny fiteny fototra.",
+    "TRANSLATION_INCOMPLETE": "Mbola tsy feno ny dikan-teny.",
+    "TRANSLATION_FIELD_UNKNOWN": "Tsy fantatra io saha io.",
+    "UI_LOCALE_UNAVAILABLE": "Tsy mbola misy amin’io fiteny io ny interface.",
+    "TRANSLATION_QUOTA_EXCEEDED": "Tratra ny fetran’ny fandikan-teny androany.",
+    "TRANSLATION_PROVIDER_UNAVAILABLE": "Tsy misy ny serivisy fandikan-teny.",
+    "AUTH_ACCOUNT_LOCKED": "Voahidy vetivety ny fidirana. Andramo indray afaka {seconds} segondra.",
+    "PRECONDITION_REQUIRED": "Avereno vakina ny pejy dia andramo indray.",
+    "RATE_LIMITED": "Betsaka loatra ny fangatahana. Andraso kely.",
+    "INTERNAL_ERROR": "Nisy olana tao amin’ny rafitra.",
+    "NOT_READY": "Mbola tsy vonona ny serivisy.",
+    "NETWORK": "Tsy tratra ny serivisy. Jereo ny fifandraisanao."
+  },
+  "fieldErrors": {
+    "required": "Tsy maintsy fenoina.",
+    "invalid": "Tsy mety ny sanda.",
+    "too_long": "Lava loatra.",
+    "too_short": "Fohy loatra.",
+    "unknown_field": "Saha tsy fantatra.",
+    "taken": "Efa misy mampiasa.",
+    "too_common": "Mora vinavinaina loatra io teny miafina io.",
+    "contains_identity": "Aza ampidirina ao ny anaranao na ny mailakao.",
+    "reused": "Efa nampiasainao io teny miafina io.",
+    "invitation_unavailable": "Tsy misy fanasana miandry ho an’io kaonty io.",
+    "too_large": "Lehibe loatra."
+  }
 }

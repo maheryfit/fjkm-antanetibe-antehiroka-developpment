@@ -1,0 +1,25 @@
+.region {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-2);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  font: 400 var(--text-sm) / var(--leading-sm) var(--font-body);
+}
+
+.toast[data-tone='danger'] {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}

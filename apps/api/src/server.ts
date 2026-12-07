@@ -1,13 +1,29 @@
 import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { createDb } from './db/client.js';
+import { mount } from './http/mount.js';
+import { systemClock } from './lib/clock.js';
+import { newId } from './lib/ids.js';
+import { smtpMailer } from './lib/mailer.js';
+import { createPermissionCache } from './middleware/authorize.js';
+import { createModules } from './modules/index.js';
 import { assertSourceLanguage, SourceLanguageMismatch } from './db/source-language.js';
 import { createLogger } from './lib/logger.js';
 
 const logger = createLogger(config);
 const database = createDb(config.db);
 
-const server = createApp({ config, logger, checkDb: () => database.ping(config.http.readyTimeoutMs) }).listen(config.http.port, config.http.host, (error) => {
+const permissions = createPermissionCache(database.db);
+const shared = { config, db: database.db, clock: systemClock, permissions };
+const definitions = createModules({ ...shared, ids: newId, logger, mailer: smtpMailer(config) });
+
+const app = createApp({
+  config,
+  logger,
+  checkDb: () => database.ping(config.http.readyTimeoutMs),
+  routes: (router) => mount(router, definitions, shared),
+});
+const server = app.listen(config.http.port, config.http.host, (error) => {
   if (error) {
     logger.fatal({ err: error }, 'écoute impossible');
     process.exit(1);

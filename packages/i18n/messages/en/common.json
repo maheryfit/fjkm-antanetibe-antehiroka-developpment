@@ -1,6 +1,76 @@
 {
   "appName": "FJKM Antanetibe Fitiavana",
   "loading": "Loading…",
-  "notFound": { "title": "Page not found", "back": "Back to the home page" },
-  "error": { "title": "Something went wrong", "retry": "Try again" }
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the home page"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "retry": "Try again"
+  },
+  "email": {
+    "invite": {
+      "subject": "Invitation to the FJKM Antanetibe Fitiavana back office",
+      "body": "Hello {name},\n\nYou are invited to manage the website. Choose your password here (valid for {hours} hours):\n{link}"
+    },
+    "reset": {
+      "subject": "Password reset",
+      "body": "Hello {name},\n\nA password reset was requested for your account. Do it here (valid for {minutes} minutes):\n{link}\n\nIf you did not ask for it, ignore this message."
+    },
+    "passwordChanged": {
+      "subject": "Your password was changed",
+      "body": "Hello {name},\n\nYour password was changed. If it was not you, contact the administrator right away."
+    }
+  },
+  "errors": {
+    "BAD_REQUEST": "Invalid request.",
+    "AUTH_REQUIRED": "Please sign in first.",
+    "AUTH_INVALID_CREDENTIALS": "Wrong e-mail address or password.",
+    "AUTH_TOKEN_EXPIRED": "Your session has expired.",
+    "AUTH_SESSION_REVOKED": "Your session has ended. Sign in again.",
+    "AUTH_REFRESH_REUSED": "Your session was closed for safety. Sign in again.",
+    "FORBIDDEN": "You are not allowed to do this.",
+    "AUTH_ACCOUNT_DISABLED": "This account is disabled. Contact the administrator.",
+    "AUTH_CSRF_INVALID": "Request refused. Reload the page.",
+    "NOT_FOUND": "Not found.",
+    "CONFLICT_UNIQUE": "This value already exists.",
+    "LAST_ADMIN_PROTECTED": "The last administrator cannot be removed.",
+    "SELF_DELETE_FORBIDDEN": "You cannot delete your own account.",
+    "ROLE_IN_USE": "This role is still in use.",
+    "ROLE_LOCKED": "This role cannot be changed.",
+    "CONFLICT_VERSION": "This item has changed. Reload it.",
+    "PAYLOAD_TOO_LARGE": "Upload too large.",
+    "UNSUPPORTED_MEDIA_TYPE": "File type not accepted.",
+    "VALIDATION_ERROR": "Some data is invalid.",
+    "LANGUAGE_IN_USE": "This language is in use.",
+    "LANGUAGE_IS_SOURCE": "Not allowed on the source language.",
+    "TRANSLATION_PROVIDER_DISABLED": "Machine translation is disabled.",
+    "LOCALE_NOT_ENABLED": "This language is not enabled.",
+    "LOCALE_IS_SOURCE": "You cannot translate into the source language.",
+    "TRANSLATION_INCOMPLETE": "The translation is incomplete.",
+    "TRANSLATION_FIELD_UNKNOWN": "Unknown translation field.",
+    "UI_LOCALE_UNAVAILABLE": "The interface is not available in this language.",
+    "TRANSLATION_QUOTA_EXCEEDED": "Daily translation quota reached.",
+    "TRANSLATION_PROVIDER_UNAVAILABLE": "Translation service unavailable.",
+    "AUTH_ACCOUNT_LOCKED": "Account temporarily locked. Try again in {seconds} s.",
+    "PRECONDITION_REQUIRED": "Reload the page and try again.",
+    "RATE_LIMITED": "Too many requests. Wait a moment.",
+    "INTERNAL_ERROR": "Something went wrong on the server.",
+    "NOT_READY": "The service is not ready.",
+    "NETWORK": "Cannot reach the service. Check your connection."
+  },
+  "fieldErrors": {
+    "required": "This field is required.",
+    "invalid": "Invalid value.",
+    "too_long": "Too long.",
+    "too_short": "Too short.",
+    "unknown_field": "Unknown field.",
+    "taken": "Already in use.",
+    "too_common": "This password is too easy to guess.",
+    "contains_identity": "The password must not contain your name or e-mail.",
+    "reused": "You used this password recently.",
+    "invitation_unavailable": "No pending invitation for this account.",
+    "too_large": "Too large."
+  }
 }

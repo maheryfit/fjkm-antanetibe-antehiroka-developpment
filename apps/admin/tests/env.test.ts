@@ -9,6 +9,10 @@ describe('configuration du back office', () => {
   it('lit un environnement complet', () => {
     expect(parseAdminEnv(valid)).toMatchObject({ apiBasePath: '/api/v1', defaultLocale: 'mg' });
   });
+  it('donne des valeurs sûres au canal, à la pulsation et au cache', () => {
+    expect(parseAdminEnv(valid)).toMatchObject({ authChannelName: 'fjkm-auth', heartbeatSeconds: 60, queryStaleSeconds: 30 });
+    expect(() => parseAdminEnv({ ...valid, VITE_AUTH_HEARTBEAT_SECONDS: '0' })).toThrow(/VITE_AUTH_HEARTBEAT_SECONDS/);
+  });
   it('exige le chemin de l’API', () => {
     expect(() => parseAdminEnv({ VITE_DEFAULT_LOCALE: 'mg' })).toThrow(/VITE_API_BASE_PATH/);
   });

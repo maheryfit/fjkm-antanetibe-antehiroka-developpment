@@ -1,0 +1,4 @@
+# Faux positifs vérifiés, un par empreinte. Ne jamais y mettre un vrai secret : le changer.
+
+# apps/api/.env.example : METRICS_BEARER_TOKEN est vide ; la règle lit la ligne suivante comme sa valeur.
+5e13e829ee634cd9f18e2a6413a3727c881376f6:apps/api/.env.example:generic-api-key:128

@@ -145,7 +145,7 @@ Chaque route privée déclare `module:action` ; l'API vérifie la permission **�
 | `DELETE /auth/sessions/{id}` | session + CSRF | Révoque une session précise |
 | `POST /auth/password/forgot` | — | `{ email }` → toujours `202` (pas d'énumération de comptes) |
 | `POST /auth/password/reset` | jeton e-mail | `{ token, password }` → révoque toutes les sessions |
-| `POST /auth/password/change` | session + CSRF | `{ currentPassword, newPassword }` |
+| `POST /auth/password/change` | session + CSRF | `{ currentPassword, newPassword }` ; mot de passe actuel faux compté dans le verrou du compte (`423`) |
 | `POST /auth/invitations/accept` | jeton e-mail | `{ token, password }` active le compte invité |
 | `PATCH /auth/me/preferences` | session + CSRF | `{ uiLocale }` : langue de l'interface et des e-mails (`mg`, `fr`, `en`… parmi les langues d'interface disponibles) |
 
@@ -193,7 +193,7 @@ Aucun jeton n'est présent dans le corps : seul `csrfToken` (inutilisable sans l
 | `PATCH /roles/{id}` | edit | `{ name?, description? }` (refusé si verrouillé) |
 | `PUT /roles/{id}/permissions` | edit | `{ permissions: { "<module>": { "<action>": true } } }` — normalisé côté serveur (dépendance `view`) ; révoque les caches de droits |
 | `DELETE /roles/{id}` | delete | `409 ROLE_IN_USE` ou `ROLE_LOCKED` selon le cas |
-| `GET /permissions/catalog` | view | Modules (id, libellé, actions possibles) |
+| `GET /permissions/catalog` | view | Modules (id, actions possibles) ; libellés côté interface |
 
 Champs et limites : `name` ≤ 80 (requis) · `email` ≤ 120, format valide, **unique** · `roleId` requis · `uiLocale` (optionnel, parmi les langues d'interface disponibles ; l'invitation est envoyée dans cette langue, sinon la langue par défaut).
 
@@ -249,10 +249,11 @@ Content-Type: application/json
 
 | Méthode & chemin | Permission | Description |
 |---|---|---|
-| `POST /media` | edit (module propriétaire) | `multipart/form-data` : `file`, `ownerType`, `ownerId`, `alt?`, `caption?` → `201` |
+| `POST /media` | edit (module propriétaire ; pour une entrée de frise, celui de la frise) | `multipart/form-data` : `file`, `ownerType`, `ownerId`, `alt?`, `caption?` → `201`. Refus : `415` (type), `413` (taille), `422` (`file` : `invalid`, `too_large` ; `ownerId` inconnu ou supprimé) |
 | `PATCH /media/{id}` | edit | `{ alt?, caption? }` |
 | `PUT /media/order` | edit | `{ ownerType, ownerId, mediaIds: [...] }` |
 | `DELETE /media/{id}` | edit | Supprime le fichier et ses variantes |
+| `GET /public/media/{fichier}` | public | Envoie un fichier rangé par l’API (`<ULID>.webp`, variante `<ULID>-<largeur>.webp`) : cache d’un an, `404` pour tout autre nom |
 
 Réponse : `{ id, url, variants: [{ width, url }], width, height, alt, caption, sortOrder }`. Contrôles : types `image/jpeg|png|webp` (par signature), taille ≤ `UPLOAD_MAX_BYTES`, ré-encodage, suppression des métadonnées EXIF.
 
