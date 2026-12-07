@@ -1,0 +1,28 @@
+import { z } from 'zod';
+import { atLeastOne, optionalText, requiredText, yearSchema, type ContentMeta } from './common.js';
+
+const fields = {
+  name: requiredText(80),
+  yearsLabel: optionalText(40),
+  startYear: yearSchema.nullish(),
+  endYear: yearSchema.nullish(),
+  isCurrent: z.boolean(),
+};
+const coherent = (value: { startYear?: number | null | undefined; endYear?: number | null | undefined }) =>
+  value.startYear == null || value.endYear == null || value.endYear >= value.startYear;
+
+export const pastorCreateSchema = z
+  .strictObject({ ...fields, isCurrent: fields.isCurrent.default(false) })
+  .refine(coherent, { message: 'end year before start year', path: ['endYear'] });
+export const pastorPatchSchema = atLeastOne(z.strictObject(fields).partial()).refine(coherent, {
+  message: 'end year before start year',
+  path: ['endYear'],
+});
+
+export interface PastorDto extends ContentMeta {
+  name: string;
+  yearsLabel: string | null;
+  startYear: number | null;
+  endYear: number | null;
+  isCurrent: boolean;
+}
