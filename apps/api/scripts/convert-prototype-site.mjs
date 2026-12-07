@@ -1,17 +1,17 @@
 // Outil à usage unique : copie les textes éditoriaux fixes du prototype (fjkm-antanetibe/src/content.js) en données de seed.
-// Textes inchangés, malgaches seulement. Les références à des fichiers d'image du prototype (img, src, photos) sont écartées :
+// Textes inchangés, malgaches seulement. Les références à des fichiers d'image du prototype (img, img2, src, photos) sont écartées :
 // ces fichiers n'existent pas dans le stockage de l'API. Lancer : node apps/api/scripts/convert-prototype-site.mjs
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 
 const source = await import(pathToFileURL(fileURLToPath(new URL('../../../fjkm-antanetibe/src/content.js', import.meta.url))).href);
-const IMAGE_KEYS = new Set(['img', 'src', 'photos']);
+const isImageKey = (key) => /^img[0-9]*$/.test(key) || key === 'src' || key === 'photos';
 const clean = (value) =>
   Array.isArray(value)
     ? value.map(clean)
     : value && typeof value === 'object'
-      ? Object.fromEntries(Object.entries(value).filter(([key]) => !IMAGE_KEYS.has(key)).map(([key, inner]) => [key, clean(inner)]))
+      ? Object.fromEntries(Object.entries(value).filter(([key]) => !isImageKey(key)).map(([key, inner]) => [key, clean(inner)]))
       : value;
 
 const data = {

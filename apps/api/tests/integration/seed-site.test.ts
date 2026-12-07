@@ -67,7 +67,7 @@ describe('profil et textes fixes du site', () => {
     expect(narrative.jubilee.message.by).toBe('RAJERISON Liva');
     expect(narrative.chantier.figures).toHaveLength(3);
     expect(narrative).toEqual(SITE.narrative);
-    expect(keysDeep(narrative).filter((key) => ['img', 'src', 'photos'].includes(key))).toEqual([]);
+    expect(keysDeep(narrative).filter((key) => /^img[0-9]*$/.test(key) || ['src', 'photos'].includes(key))).toEqual([]);
   });
   it('est idempotent et ne réécrit pas une valeur modifiée', async () => {
     await seedSite(t.db);

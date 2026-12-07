@@ -69,8 +69,7 @@ export const SITE = {
         {
           "name": "Tsangambato (Fit Betsizaraina), Faritra Atsinanana",
           "by": "Naorin’ny sampana Vokovokomanga sy Rantsana Fanantenana, 2016–2018",
-          "alt": "Fiangonana Tsangambato Betsizaraina",
-          "img2": "boky/p25-a"
+          "alt": "Fiangonana Tsangambato Betsizaraina"
         },
         {
           "name": "Ambatolahy, Faritra Melaky",
