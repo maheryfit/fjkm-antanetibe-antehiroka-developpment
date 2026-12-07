@@ -128,6 +128,7 @@ const schema = z.object({
   REVALIDATE_URL: url,
   REVALIDATE_SECRET: required,
   REVALIDATE_TIMEOUT_MS: positive(defaults.REVALIDATE_TIMEOUT_MS),
+  SOFT_DELETE_PURGE_DAYS: positive(defaults.SOFT_DELETE_PURGE_DAYS),
   MONITOR_TARGET_WEB_URL: url.optional(),
   MONITOR_TARGET_API_URL: url.optional(),
   MONITOR_TARGET_CDN_URL: url.optional(),
@@ -273,6 +274,7 @@ function shape(e: z.output<typeof schema>) {
       quality: e.IMAGE_QUALITY,
       variantWidths: e.IMAGE_VARIANT_WIDTHS,
     },
+    retention: { softDeleteDays: e.SOFT_DELETE_PURGE_DAYS },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET, timeoutMs: e.REVALIDATE_TIMEOUT_MS },
     monitor: {
       targets: {

@@ -28,6 +28,7 @@ export function entriesDef(key: TimelineKey): ResourceDef {
   const timelineId = sql`(select ${timelines.id} from ${timelines} where ${timelines.key} = ${key})`;
   return {
     name: 'timeline_entries',
+    ownerType: 'timeline_entry',
     path: `/timelines/${key}/entries`,
     module: MODULES[key],
     table: timelineEntries,
@@ -91,7 +92,6 @@ export function entriesDef(key: TimelineKey): ResourceDef {
       text: row.body,
       personIds: relations.personIds ?? [],
       facts: (row.facts as string[] | null) ?? [],
-      photos: [],
     }),
   };
 }

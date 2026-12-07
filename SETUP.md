@@ -264,6 +264,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run build` / `npm start` | `tsc` → `dist/` ; `node --env-file=.env dist/server.js` |
 | | `npm run db:generate` / `db:migrate` / `db:seed` / `db:check` | Drizzle Kit, migrations, seed, dérive de schéma |
 | | `npm run user:create-admin` | Crée le premier administrateur |
+| | `npm run content:purge` | Supprime pour de bon les contenus supprimés depuis plus de `SOFT_DELETE_PURGE_DAYS` jours, avec leurs photos (la planification viendra en P5) |
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |

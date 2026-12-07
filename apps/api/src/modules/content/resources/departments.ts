@@ -7,6 +7,7 @@ const MAX_SLUG = 60;
 
 export const departmentsDef: ResourceDef = {
   name: 'departments',
+  ownerType: 'department',
   path: '/departments',
   module: 'sampana',
   table: departments,
@@ -30,7 +31,5 @@ export const departmentsDef: ResourceDef = {
     info: row.info ?? null,
     verses: (row.verses as unknown[] | null) ?? [],
     blocks: (row.blocks as unknown[] | null) ?? [],
-    // Branché à la tâche des photos (listPhotos).
-    photos: [],
   }),
 };

@@ -1,7 +1,7 @@
-import { mediaFieldsSchema, MEDIA_OWNER_MODULES } from '@fjkm/contracts';
+import { idParamsSchema, mediaFieldsSchema, mediaOrderSchema, mediaPatchSchema, MEDIA_OWNER_MODULES } from '@fjkm/contracts';
 import { z } from 'zod';
 import type { Config } from '../../config/env.js';
-import { route, type RouteDef } from '../../http/routes.js';
+import { route, type Context, type RouteDef } from '../../http/routes.js';
 import { AppError } from '../../lib/errors.js';
 import { UPLOAD_PATH } from './paths.js';
 import type { MediaService } from './service.js';
@@ -38,6 +38,9 @@ export function mediaFileRoutes(config: Config): RouteDef[] {
 
 const uploadSchema = mediaFieldsSchema.extend({ file: z.instanceof(File) });
 
+const metaOf = (context: Context<unknown, unknown, unknown>) => ({ ip: context.ip, requestId: context.requestId });
+const writes = { anyModule: MEDIA_OWNER_MODULES, action: 'edit' } as const;
+
 export function mediaUploadRoutes(service: MediaService): RouteDef[] {
   return [
     route({
@@ -52,6 +55,31 @@ export function mediaUploadRoutes(service: MediaService): RouteDef[] {
         const { file, ...fields } = body;
         const upload = { ...fields, bytes: Buffer.from(await file.arrayBuffer()) };
         return { status: 201, data: await service.upload(auth, upload, { ip, requestId }) };
+      },
+    }),
+    route({
+      method: 'patch',
+      path: '/media/:id',
+      access: writes,
+      params: idParamsSchema,
+      body: mediaPatchSchema,
+      handler: async (context) => ({ data: await service.update(context.auth, context.params.id, context.body, metaOf(context)) }),
+    }),
+    route({
+      method: 'put',
+      path: '/media/order',
+      access: writes,
+      body: mediaOrderSchema,
+      handler: async (context) => ({ data: await service.reorder(context.auth, context.body, metaOf(context)) }),
+    }),
+    route({
+      method: 'delete',
+      path: '/media/:id',
+      access: writes,
+      params: idParamsSchema,
+      handler: async (context) => {
+        await service.remove(context.auth, context.params.id, metaOf(context));
+        return undefined;
       },
     }),
   ];

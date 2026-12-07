@@ -9,6 +9,7 @@ const MAX_SLUG = 120;
 
 export const personsDef: ResourceDef = {
   name: 'persons',
+  ownerType: 'person',
   path: '/persons',
   module: 'olona',
   table: persons,
@@ -35,7 +36,5 @@ export const personsDef: ResourceDef = {
     groupId: row.groupId,
     yearsLabel: row.yearsLabel ?? null,
     note: row.note ?? null,
-    // Branché à la tâche des photos (listPhotos).
-    photos: [],
   }),
 };

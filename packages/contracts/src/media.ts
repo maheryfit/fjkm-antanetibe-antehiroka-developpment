@@ -16,6 +16,17 @@ export const mediaFieldsSchema = z.strictObject({
   caption: z.string().trim().max(300).optional(),
 });
 
+export const mediaPatchSchema = z
+  .strictObject({ alt: z.string().trim().max(200).nullish(), caption: z.string().trim().max(300).nullish() })
+  .refine((patch) => Object.keys(patch).length > 0, 'at least one field');
+
+/** Liste exacte des photos d'un propriétaire, dans le nouvel ordre. */
+export const mediaOrderSchema = z.strictObject({
+  ownerType: z.enum(MEDIA_OWNER_TYPES),
+  ownerId: idSchema,
+  mediaIds: z.array(idSchema).max(100),
+});
+
 export interface MediaDto {
   id: string;
   url: string;

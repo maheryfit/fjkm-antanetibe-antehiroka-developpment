@@ -1,4 +1,4 @@
-import type { ModuleId } from '@fjkm/contracts';
+import type { MediaOwnerType, ModuleId } from '@fjkm/contracts';
 import type { SQL } from 'drizzle-orm';
 import type { AnyMySqlColumn, MySqlTable } from 'drizzle-orm/mysql-core';
 import type { z } from 'zod';
@@ -61,6 +61,8 @@ export interface ResourceDef extends ResourceExtras {
 
 /** Extensions facultatives d'une définition. */
 export interface ResourceExtras {
+  /** Type de propriétaire des photos de cette ressource. */
+  ownerType?: MediaOwnerType;
   /** Nom de colonne quand il diffère du champ de l'API (`text` ⇒ `body`). */
   columns?: Record<string, string>;
   /** Restriction appliquée à toute lecture et écriture (une frise parmi deux). */

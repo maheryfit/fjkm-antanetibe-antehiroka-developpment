@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { atLeastOne, optionalText, requiredText, yearSchema, type ContentMeta } from './common.js';
+import { atLeastOne, optionalText, requiredText, yearSchema, type ContentMeta, type PhotoDto } from './common.js';
 
 const fields = {
   name: requiredText(80),
@@ -25,4 +25,5 @@ export interface PastorDto extends ContentMeta {
   startYear: number | null;
   endYear: number | null;
   isCurrent: boolean;
+  photos: PhotoDto[];
 }

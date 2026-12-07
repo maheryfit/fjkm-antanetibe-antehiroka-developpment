@@ -5,6 +5,7 @@ import type { ResourceDef } from '../definition.js';
 
 export const pastorsDef: ResourceDef = {
   name: 'pastors',
+  ownerType: 'pastor',
   path: '/pastors',
   module: 'mpitandrina',
   table: pastors,

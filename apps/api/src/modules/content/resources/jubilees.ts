@@ -4,6 +4,7 @@ import type { ResourceDef } from '../definition.js';
 
 export const jubileesDef: ResourceDef = {
   name: 'jubilees',
+  ownerType: 'jubilee',
   path: '/jubilees',
   module: 'jobily',
   table: jubilees,
@@ -22,7 +23,5 @@ export const jubileesDef: ResourceDef = {
     whenLabel: row.whenLabel ?? null,
     leadText: row.leadText ?? null,
     facts: (row.facts as string[] | null) ?? [],
-    // Branché à la tâche des photos (listPhotos).
-    photos: [],
   }),
 };

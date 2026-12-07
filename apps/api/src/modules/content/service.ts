@@ -1,6 +1,7 @@
 import type { ContentMeta } from '@fjkm/contracts';
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
+import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { users } from '../../db/schema/index.js';
 import type { Auth } from '../../http/routes.js';
@@ -10,10 +11,13 @@ import { isDuplicate } from '../../lib/db-errors.js';
 import { AppError } from '../../lib/errors.js';
 import { sortBy } from '../../lib/list-query.js';
 import type { Revalidator } from '../../lib/revalidate.js';
+import { mediaDto } from '../media/dto.js';
+import { photosForMany } from '../media/repository.js';
 import type { Meta } from '../roles/service.js';
 import type { Input, ResourceDef, Row, Tx } from './definition.js';
 
 export interface ContentDependencies {
+  config: Config;
   db: Database;
   clock: Clock;
   ids: () => string;
@@ -29,7 +33,7 @@ interface Outcome {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-export function createResourceService(def: ResourceDef, { db, clock, ids, logger, revalidator }: ContentDependencies) {
+export function createResourceService(def: ResourceDef, { config, db, clock, ids, logger, revalidator }: ContentDependencies) {
   const { table, relations } = def;
   const conflict = (error: unknown) =>
     isDuplicate(error)
@@ -50,6 +54,7 @@ export function createResourceService(def: ResourceDef, { db, clock, ids, logger
   const dtosOf = async (rows: Row[]) => {
     const creators = await creatorsOf(rows);
     const linked = relations ? await relations.load(db, rows.map((row) => row.id)) : undefined;
+    const photos = def.ownerType ? await photosForMany(db, def.ownerType, rows.map((row) => row.id)) : undefined;
     return rows.map((row): ContentMeta & Input => ({
       id: row.id,
       status: row.status,
@@ -60,6 +65,7 @@ export function createResourceService(def: ResourceDef, { db, clock, ids, logger
       createdBy: row.createdBy ? { id: row.createdBy, name: creators.get(row.createdBy) ?? '' } : null,
       deletedAt: row.deletedAt?.toISOString() ?? null,
       ...def.toDto(row, relations ? { [relations.key]: linked?.get(row.id) ?? [] } : {}),
+      ...(photos && { photos: (photos.get(row.id) ?? []).map((photo) => mediaDto(config, photo)) }),
     }));
   };
 
