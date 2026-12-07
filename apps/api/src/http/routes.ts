@@ -34,6 +34,8 @@ export interface Reply {
   data?: unknown;
   meta?: unknown;
   etag?: string | number;
+  /** Corps JSON envoyé tel quel, sans l'enveloppe `{ data }` (document OpenAPI). */
+  raw?: unknown;
   /** Fichier à envoyer à la place d'un corps JSON ; `headers` ne s'appliquent que s'il existe. */
   file?: { root: string; name: string; headers: Record<string, string> };
 }

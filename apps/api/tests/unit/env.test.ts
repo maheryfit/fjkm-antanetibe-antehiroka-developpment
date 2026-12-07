@@ -32,7 +32,7 @@ describe('configuration', () => {
     expect(() => load({ APP_ENV: 'staging', DB_PASSWORD: 'CHANGE_ME' })).toThrow(/CHANGE_ME/);
     expect(load({ APP_ENV: 'local', DB_PASSWORD: 'CHANGE_ME' }).db.password).toBe('CHANGE_ME');
   });
-  it.each(['COOKIE_SECURE', 'DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO'])('refuse %s dangereux en production', (name) => {
+  it.each(['COOKIE_SECURE', 'DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO', 'API_DOCS_ENABLED'])('refuse %s dangereux en production', (name) => {
     const unsafe = name === 'COOKIE_SECURE' ? 'false' : 'true';
     expect(() => load({ APP_ENV: 'production', COOKIE_SECURE: 'true', [name]: unsafe })).toThrow(new RegExp(name));
   });

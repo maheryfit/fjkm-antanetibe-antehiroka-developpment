@@ -3,6 +3,7 @@ import type { Revalidator } from '../lib/revalidate.js';
 import { passwordRoutes } from './auth/password-routes.js';
 import { createPasswordService, type PasswordDependencies } from './auth/password-service.js';
 import { authRoutes } from './auth/routes.js';
+import { openApiRoutes } from '../openapi/route.js';
 import { createAuthService } from './auth/service.js';
 import { contentRoutes } from './content/index.js';
 import { mediaFileRoutes, mediaUploadRoutes } from './media/routes.js';
@@ -17,7 +18,7 @@ export type ModuleDependencies = PasswordDependencies & { revalidator: Revalidat
 /** Toutes les routes métier de l'API. */
 export function createModules(deps: ModuleDependencies): RouteDef[] {
   const auth = createAuthService(deps);
-  return [
+  const routes: RouteDef[] = [
     ...authRoutes(auth, deps.config),
     ...passwordRoutes(createPasswordService(deps, auth)),
     ...userRoutes(createUserService(deps)),
@@ -26,4 +27,7 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...mediaFileRoutes(deps.config),
     ...mediaUploadRoutes(createMediaService(deps)),
   ];
+  // Décrit toutes les routes ci-dessus, lues au moment de la requête.
+  routes.push(...openApiRoutes(deps.config, () => routes));
+  return routes;
 }

@@ -183,7 +183,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
 | `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0.1` | |
 | `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
-| `API_DOCS_ENABLED` | `true` | `false` en production |
+| `API_DOCS_ENABLED` | `false` | Expose `GET /api/v1/openapi.json` (déduit des routes) ; refusé au démarrage en production. `npm run openapi` écrit le même document dans `apps/api/openapi.json` |
 | `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_DEMO` interdit en production |
 | `DEFAULT_LOCALE` * | `mg` | Langue **source** et langue par défaut (doit exister dans `languages` avec `is_source = 1` ; vérifié au démarrage ; ne se change pas une fois du contenu saisi) |
 | `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |

@@ -77,6 +77,10 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
         requestId: String(res.locals.requestId),
       };
       const reply = await def.handler(context);
+      if (reply?.raw !== undefined) {
+        res.status(reply.status ?? 200).json(reply.raw);
+        return;
+      }
       if (reply?.file) {
         await sendFile(res, reply.file);
         return;
