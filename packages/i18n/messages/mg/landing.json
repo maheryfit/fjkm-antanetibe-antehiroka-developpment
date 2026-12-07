@@ -37,5 +37,14 @@
     "allPeople": "Jereo ny olona rehetra voalaza ao amin’ny tantara",
     "facts": "Antsipiriany",
     "photos": "Sary"
+  },
+  "person": {
+    "back": "Hiverina any amin’ny {section}",
+    "entries": "Taona ao amin’ny frise",
+    "photos": "Sary"
+  },
+  "pastors": {
+    "current": "Ankehitriny",
+    "photos": "Sary"
   }
 }

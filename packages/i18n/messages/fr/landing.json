@@ -37,5 +37,14 @@
     "allPeople": "Voir toutes les personnes de l’histoire",
     "facts": "Détails",
     "photos": "Photos"
+  },
+  "person": {
+    "back": "Retour à : {section}",
+    "entries": "Dates dans la frise",
+    "photos": "Photos"
+  },
+  "pastors": {
+    "current": "Actuel",
+    "photos": "Photos"
   }
 }

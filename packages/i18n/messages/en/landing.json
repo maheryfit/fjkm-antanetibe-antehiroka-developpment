@@ -37,5 +37,14 @@
     "allPeople": "See everyone in the story",
     "facts": "Details",
     "photos": "Photos"
+  },
+  "person": {
+    "back": "Back to {section}",
+    "entries": "Dates in the timeline",
+    "photos": "Photos"
+  },
+  "pastors": {
+    "current": "Current",
+    "photos": "Photos"
   }
 }
