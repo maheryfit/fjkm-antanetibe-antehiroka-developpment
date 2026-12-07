@@ -179,7 +179,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `MONITOR_RETENTION_DAYS` | `400` | |
 | `LOG_RETENTION_DAYS_CONNECTION` · `LOG_RETENTION_DAYS_ERRORS` · `AUDIT_RETENTION_DAYS` · `SESSION_PURGE_DAYS` · `TOKEN_PURGE_DAYS` · `SOFT_DELETE_PURGE_DAYS` | `90` · `180` · `730` · `30` · `7` · `30` | [DATABASE.md](./DATABASE.md#6-rétention-tâche-purge) |
 | `EXPORT_MAX_ROWS` | `50000` | |
-| `REVALIDATE_URL` * · `REVALIDATE_SECRET` * | `http://localhost:3000/api/revalidate` | Webhook vers la landing |
+| `REVALIDATE_URL` * · `REVALIDATE_SECRET` * · `REVALIDATE_TIMEOUT_MS` | `http://localhost:3000/api/revalidate` · · `3000` | Webhook vers la landing (en-tête `X-Revalidate-Secret`) ; coupure au délai, l'échec est seulement journalisé |
 | `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
 | `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0.1` | |
 | `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |

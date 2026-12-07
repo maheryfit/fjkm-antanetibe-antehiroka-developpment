@@ -11,7 +11,7 @@ export const persons = mysqlTable(
     id: ulid('id').notNull(),
     slug: varchar('slug', { length: 120 }).notNull(),
     name: varchar('name', { length: 80 }).notNull(),
-    roleLabel: varchar('role_label', { length: 120 }),
+    roleLabel: varchar('role_label', { length: 255 }),
     yearsLabel: varchar('years_label', { length: 40 }),
     note: varchar('note', { length: 300 }),
     groupId: ulid('group_id').notNull(),

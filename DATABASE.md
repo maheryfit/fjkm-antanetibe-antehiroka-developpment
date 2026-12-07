@@ -183,7 +183,7 @@ CREATE TABLE persons (               -- Olona
   id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   slug        VARCHAR(120) NOT NULL,
   name        VARCHAR(80)  NOT NULL,
-  role_label  VARCHAR(120) NULL,                  -- « Dadabe · maritrano… » (max 120)
+  role_label  VARCHAR(255) NULL,                  -- « Dadabe · maritrano… » (max 255 ; un libellé historique dépasse 120)
   years_label VARCHAR(40)  NULL,                  -- « 1886 – 1964 »
   note        VARCHAR(300) NULL,
   group_id    CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
