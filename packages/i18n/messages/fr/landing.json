@@ -23,5 +23,19 @@
     "sectionsTitle": "Voir les rubriques",
     "notFoundHint": "La page a peut-être été déplacée ou supprimée, ou l’adresse est incorrecte.",
     "errorHint": "Un problème est survenu à l’affichage de la page. Réessayez ou revenez à l’accueil."
+  },
+  "timeline": {
+    "view": "Voir le détail",
+    "category": "{label} : {value}"
+  },
+  "entry": {
+    "back": "Retour à : {section}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pager": "Autres étapes de cette frise",
+    "people": "Personnes citées à cette date",
+    "allPeople": "Voir toutes les personnes de l’histoire",
+    "facts": "Détails",
+    "photos": "Photos"
   }
 }

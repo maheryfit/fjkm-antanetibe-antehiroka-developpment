@@ -23,5 +23,19 @@
     "sectionsTitle": "Jereo ireto ampahany ireto",
     "notFoundHint": "Mety ho voafafa na nafindra ny pejy, na diso ny adiresy.",
     "errorHint": "Nisy tsy fetezana tamin’ny fampisehoana ny pejy. Avereno indray na miverena any amin’ny fandraisana."
+  },
+  "timeline": {
+    "view": "Hijery ny antsipiriany",
+    "category": "{label}: {value}"
+  },
+  "entry": {
+    "back": "Hiverina any amin’ny {section}",
+    "previous": "Teo aloha",
+    "next": "Manaraka",
+    "pager": "Zavatra hafa ao amin’ity frise ity",
+    "people": "Olona voalaza amin’ity taona ity",
+    "allPeople": "Jereo ny olona rehetra voalaza ao amin’ny tantara",
+    "facts": "Antsipiriany",
+    "photos": "Sary"
   }
 }

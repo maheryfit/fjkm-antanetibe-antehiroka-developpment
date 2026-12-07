@@ -1,0 +1,17 @@
+.figure {
+  margin: 0;
+}
+
+.image {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.caption {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

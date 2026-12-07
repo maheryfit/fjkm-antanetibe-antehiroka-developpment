@@ -23,5 +23,19 @@
     "sectionsTitle": "Browse the sections",
     "notFoundHint": "The page may have been moved or removed, or the address is incorrect.",
     "errorHint": "Something went wrong displaying this page. Try again or go back to the home page."
+  },
+  "timeline": {
+    "view": "View details",
+    "category": "{label}: {value}"
+  },
+  "entry": {
+    "back": "Back to {section}",
+    "previous": "Previous",
+    "next": "Next",
+    "pager": "Other entries in this timeline",
+    "people": "People mentioned at this date",
+    "allPeople": "See everyone in the story",
+    "facts": "Details",
+    "photos": "Photos"
   }
 }
