@@ -204,6 +204,21 @@ describe('olona : publication et revalidation', () => {
   });
 });
 
+describe('olona : corbeille', () => {
+  it('réserve la corbeille à ceux qui peuvent supprimer', async () => {
+    const admin = await actor('admin');
+    const { id } = (await admin.call('post', '/persons', person())).body.data;
+    await admin.call('delete', `/persons/${id}`, undefined, 1).expect(204);
+    expect((await admin.call('get', '/persons?deleted=true')).body.meta.total).toBe(1);
+    for (const role of ['viewer', 'translator', 'editor']) {
+      const who = await actor(role);
+      const res = await who.call('get', '/persons?deleted=true');
+      expect([res.status, res.body.code]).toEqual([403, 'FORBIDDEN']);
+      expect((await who.call('get', '/persons?deleted=false')).status).toBe(200);
+    }
+  });
+});
+
 describe('olona : droits', () => {
   it('lecteur et traducteur lisent seulement ; l’éditeur écrit et publie sans supprimer', async () => {
     const admin = await actor('admin');

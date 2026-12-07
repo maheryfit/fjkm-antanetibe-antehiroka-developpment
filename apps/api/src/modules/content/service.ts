@@ -1,4 +1,4 @@
-import type { ContentMeta } from '@fjkm/contracts';
+import { canDo, type ContentMeta } from '@fjkm/contracts';
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
 import type { Config } from '../../config/env.js';
@@ -11,6 +11,7 @@ import { isDuplicate } from '../../lib/db-errors.js';
 import { AppError } from '../../lib/errors.js';
 import { sortBy } from '../../lib/list-query.js';
 import type { Revalidator } from '../../lib/revalidate.js';
+import type { PermissionCache } from '../../middleware/authorize.js';
 import { mediaDto } from '../media/dto.js';
 import { photosForMany } from '../media/repository.js';
 import type { Meta } from '../roles/service.js';
@@ -23,6 +24,7 @@ export interface ContentDependencies {
   ids: () => string;
   logger: Logger;
   revalidator: Revalidator;
+  permissions: PermissionCache;
 }
 
 interface Outcome {
@@ -33,7 +35,7 @@ interface Outcome {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-export function createResourceService(def: ResourceDef, { config, db, clock, ids, logger, revalidator }: ContentDependencies) {
+export function createResourceService(def: ResourceDef, { config, db, clock, ids, logger, revalidator, permissions }: ContentDependencies) {
   const { table, relations } = def;
   const conflict = (error: unknown) =>
     isDuplicate(error)
@@ -118,7 +120,11 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
   return {
     get,
 
-    async list(query: Input) {
+    async list(auth: Auth, query: Input) {
+      // La corbeille est réservée à ceux qui peuvent supprimer (et donc restaurer) : le droit de lire ne suffit pas.
+      if (query.deleted && !canDo(await permissions.forRole(auth.roleId), def.module, 'delete')) {
+        throw new AppError('FORBIDDEN', { details: { required: `${def.module}:delete` } });
+      }
       const page = Number(query.page);
       const pageSize = Number(query.pageSize);
       const filters: (SQL | undefined)[] = [query.deleted ? isNotNull(table.deletedAt) : isNull(table.deletedAt), ...(def.filters?.(query) ?? [])];

@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newId } from '../../src/lib/ids.js';
 import { createLogger } from '../../src/lib/logger.js';
+import { createPermissionCache } from '../../src/middleware/authorize.js';
 import { entriesDef } from '../../src/modules/content/resources/timelines.js';
 import { createResourceService } from '../../src/modules/content/service.js';
 import { ORIGIN, START, apiServer, login, type ApiServer } from '../helpers/api.js';
@@ -52,7 +53,7 @@ describe('transactions', () => {
     if (!def.relations) throw new Error('la frise doit porter des liens');
     const broken = { ...def, relations: { ...def.relations, save: async () => { throw new Error('liens en panne'); } } };
     const config = testConfig();
-    const service = createResourceService(broken, { config, db: t.db, clock: () => START, ids: newId, logger: createLogger(config, { write: () => {} }), revalidator: { revalidate: async () => {} } });
+    const service = createResourceService(broken, { config, db: t.db, clock: () => START, ids: newId, logger: createLogger(config, { write: () => {} }), revalidator: { revalidate: async () => {} }, permissions: createPermissionCache(t.db) });
     const person = await rows(t).person();
     await expect(service.create({ userId: admin.id, sessionId: newId(), roleId: admin.roleId }, { label: '1900', text: 'Tantara', personIds: [person], facts: [] }, { ip: '127.0.0.1', requestId: newId() })).rejects.toThrow('liens en panne');
     expect(await count('SELECT COUNT(*) AS total FROM timeline_entries')).toBe(0);

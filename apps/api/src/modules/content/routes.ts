@@ -11,7 +11,7 @@ const versioned = (dto: Input) => ({ data: dto, etag: dto.version as number });
 export function resourceRoutes(def: ResourceDef, service: ResourceService): RouteDef[] {
   const may = (action: 'view' | 'create' | 'edit' | 'delete' | 'publish') => ({ module: def.module, action }) as const;
   return [
-    route({ method: 'get', path: def.path, access: may('view'), query: def.querySchema, handler: async ({ query }) => service.list(query as Input) }),
+    route({ method: 'get', path: def.path, access: may('view'), query: def.querySchema, handler: async ({ auth, query }) => service.list(auth, query as Input) }),
     route({
       method: 'post',
       path: def.path,

@@ -230,7 +230,7 @@ Toutes ces ressources partagent le même schéma de routes, illustré avec `pers
 
 Limites élevées par rapport aux premières spécifications (texte d'entrée 300 → 2000, versets 300 → 600, faits 600 → 4000, rôle 120 → 255) : le contenu historique existant les dépasse.
 
-**Corbeille et photos** : `?deleted=true` liste les éléments supprimés (restaurables avec `POST …/restore`, purgés après `SOFT_DELETE_PURGE_DAYS` par `npm run content:purge`) ; chaque détail et chaque ligne de liste portent `photos[]` (ordre d'affichage) ; l'identifiant d'URL d'une fiche est fixé à la création. Publier, dépublier, modifier ou supprimer une fiche publiée appelle la revalidation de la landing (`REVALIDATE_URL`) sans jamais retarder ni faire échouer la réponse.
+**Corbeille et photos** : `?deleted=true` liste les éléments supprimés (réservé au droit `delete` du module, `403` sinon ; restaurables avec `POST …/restore`, purgés après `SOFT_DELETE_PURGE_DAYS` par `npm run content:purge`) ; chaque détail et chaque ligne de liste portent `photos[]` (ordre d'affichage) ; l'identifiant d'URL d'une fiche est fixé à la création. Publier, dépublier, modifier ou supprimer une fiche publiée appelle la revalidation de la landing (`REVALIDATE_URL`) sans jamais retarder ni faire échouer la réponse.
 
 **Référentiels en lecture seule** : `GET /groups` (droit `olona:view`), `GET /timelines` (droit de lire l'une des deux frises) et `GET /timelines/{key}/categories`. Documentation : `GET /openapi.json` hors production si `API_DOCS_ENABLED`.
 
