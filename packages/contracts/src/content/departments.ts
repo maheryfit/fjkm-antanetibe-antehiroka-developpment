@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { atLeastOne, contentListQuerySchema, optionalText, requiredText, type ContentMeta, type PhotoDto } from './common.js';
 
-export const verseSchema = z.strictObject({ text: requiredText(600), ref: requiredText(40) });
+export const verseSchema = z.strictObject({ text: requiredText(600), ref: z.string().trim().min(1).max(40).optional() });
 /** Blocs libres de la page (`h` titre, `p` paragraphe, `kv` paires clé/valeur, `ul` puces, `after` suite). */
 export const blockSchema = z.strictObject({
   h: requiredText(160),

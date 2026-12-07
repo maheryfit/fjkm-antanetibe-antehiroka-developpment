@@ -55,6 +55,8 @@ describe('limites de la spécification', () => {
     expect(departmentCreateSchema.safeParse({ ...department, verses: [{ ...verse, text: text(600) }] }).success).toBe(true);
     expect(departmentCreateSchema.safeParse({ ...department, verses: [{ ...verse, text: text(601) }] }).success).toBe(false);
     expect(departmentCreateSchema.safeParse({ ...department, verses: [{ ...verse, ref: text(41) }] }).success).toBe(false);
+    // Le prototype a des versets sans référence : elle est facultative.
+    expect(departmentCreateSchema.safeParse({ ...department, verses: [{ text: 'Mampahery' }] }).success).toBe(true);
   });
   it('jobily : n entre 1 et 999, faits bornés en nombre et en taille', () => {
     const jubilee = { title: 'Jobily 100' };
