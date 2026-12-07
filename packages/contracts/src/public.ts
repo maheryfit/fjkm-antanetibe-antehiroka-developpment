@@ -63,3 +63,128 @@ export const siteNarrativeSchema = z.looseObject({
 });
 export const publicSiteSchema = z.object({ profile: siteProfileSchema, narrative: siteNarrativeSchema });
 export type PublicSite = z.infer<typeof publicSiteSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Réponses de lecture : une seule définition pour l'API (types) et la landing (validation).
+// ---------------------------------------------------------------------------------------------
+
+export const publicMetaSchema = z.object({
+  requestedLocale: z.string(),
+  locale: z.string(),
+  fallback: z.boolean(),
+  availableLocales: z.array(z.string()),
+});
+
+const localized = { locale: z.string(), fallback: z.boolean() };
+const nullableText = z.string().nullable();
+
+export const publicPhotoSchema = z.object({
+  url: z.string(),
+  variants: z.array(z.object({ width: z.number(), url: z.string() })),
+  width: z.number(),
+  height: z.number(),
+  alt: nullableText,
+  caption: nullableText,
+});
+
+export const publicPersonSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  roleLabel: nullableText,
+  yearsLabel: nullableText,
+  note: nullableText,
+  ...localized,
+});
+export const publicPersonDetailSchema = publicPersonSchema.extend({
+  groupSlug: z.string(),
+  photos: z.array(publicPhotoSchema),
+  /** Entrées de frise publiées qui parlent de cette personne. */
+  entries: z.array(z.object({ timeline: z.enum(['town-church', 'building']), id: z.string(), label: z.string() })),
+});
+export const publicPersonGroupSchema = z.object({ slug: z.string(), title: z.string(), ...localized, persons: z.array(publicPersonSchema) });
+
+export const publicPastorSchema = z.object({
+  name: z.string(),
+  yearsLabel: nullableText,
+  startYear: z.number().nullable(),
+  endYear: z.number().nullable(),
+  isCurrent: z.boolean(),
+  photos: z.array(publicPhotoSchema),
+});
+
+export const publicEntrySchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  sortYear: z.number().nullable(),
+  categorySlug: nullableText,
+  text: z.string(),
+  facts: z.array(z.string()),
+  persons: z.array(z.object({ slug: z.string(), name: z.string() })),
+  ...localized,
+});
+const entryRef = z.object({ id: z.string(), label: z.string() }).nullable();
+export const publicEntryDetailSchema = publicEntrySchema.extend({ photos: z.array(publicPhotoSchema), previous: entryRef, next: entryRef });
+export const publicTimelineSchema = z.object({
+  key: z.enum(['town-church', 'building']),
+  title: z.string(),
+  categoryLabel: z.string(),
+  categories: z.array(z.object({ slug: z.string(), label: z.string() })),
+  ...localized,
+});
+export const publicTimelineWithEntriesSchema = publicTimelineSchema.extend({ entries: z.array(publicEntrySchema) });
+
+export const publicDepartmentSchema = z.object({
+  slug: z.string(),
+  code: z.string(),
+  name: nullableText,
+  title: z.string(),
+  foundedYear: z.number().nullable(),
+  foundedText: nullableText,
+  info: nullableText,
+  ...localized,
+});
+export const publicDepartmentDetailSchema = publicDepartmentSchema.extend({
+  verses: z.array(z.object({ text: z.string(), ref: z.string().optional() })),
+  blocks: z.array(z.looseObject({ h: z.string() })),
+  photos: z.array(publicPhotoSchema),
+});
+
+export const publicJubileeSchema = z.object({
+  n: z.number(),
+  title: z.string(),
+  whenLabel: nullableText,
+  leadText: nullableText,
+  facts: z.array(z.string()),
+  photos: z.array(publicPhotoSchema),
+  ...localized,
+});
+
+export const publicPlaceSchema = z.object({
+  name: z.string(),
+  type: z.enum(['church', 'parking', 'meeting', 'other']),
+  address: nullableText,
+  lat: z.number(),
+  lng: z.number(),
+  hours: nullableText,
+  notes: nullableText,
+  isMain: z.boolean(),
+  coordinatesConfirmed: z.boolean(),
+  ...localized,
+});
+
+/** Enveloppe `{ data, meta }` d'une lecture publique, validée par la landing. */
+export const publicResponse = <T extends z.ZodType>(data: T) => z.object({ data, meta: publicMetaSchema });
+
+export type PublicPhoto = z.infer<typeof publicPhotoSchema>;
+export type PublicPerson = z.infer<typeof publicPersonSchema>;
+export type PublicPersonDetail = z.infer<typeof publicPersonDetailSchema>;
+export type PublicPersonGroup = z.infer<typeof publicPersonGroupSchema>;
+export type PublicPastor = z.infer<typeof publicPastorSchema>;
+export type PublicEntry = z.infer<typeof publicEntrySchema>;
+export type PublicEntryDetail = z.infer<typeof publicEntryDetailSchema>;
+export type PublicTimeline = z.infer<typeof publicTimelineSchema>;
+export type PublicTimelineWithEntries = z.infer<typeof publicTimelineWithEntriesSchema>;
+export type PublicDepartment = z.infer<typeof publicDepartmentSchema>;
+export type PublicDepartmentDetail = z.infer<typeof publicDepartmentDetailSchema>;
+export type PublicJubilee = z.infer<typeof publicJubileeSchema>;
+export type PublicPlace = z.infer<typeof publicPlaceSchema>;

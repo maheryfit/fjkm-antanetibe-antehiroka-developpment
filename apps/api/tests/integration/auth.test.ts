@@ -242,10 +242,21 @@ describe('couverture des routes', () => {
   it('seules ces routes sont publiques', () => {
     const open = api.definitions.filter((d) => d.access === 'public').map((d) => `${d.method} ${d.path}`).sort();
     expect(open).toEqual([
+      'get /public/departments',
+      'get /public/departments/:slug',
+      'get /public/jubilees',
       'get /public/languages',
       'get /public/media/:file',
+      'get /public/pastors',
+      'get /public/persons',
+      'get /public/persons/:slug',
+      'get /public/places',
+      'get /public/places/main',
       'get /public/site',
       'get /public/sitemap',
+      'get /public/timelines',
+      'get /public/timelines/:key',
+      'get /public/timelines/:key/entries/:id',
       'post /auth/invitations/accept',
       'post /auth/login',
       'post /auth/logout',
