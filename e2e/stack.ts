@@ -35,7 +35,7 @@ const fakeLanding = createHttpServer((req, res) => {
   let body = '';
   req.on('data', (chunk) => (body += chunk));
   req.on('end', () => {
-    revalidations.push({ tags: (JSON.parse(body) as { tags: string[] }).tags, secret: req.headers['x-revalidate-secret'] as string | undefined });
+    revalidations.push({ tags: (JSON.parse(body) as { tags: string[] }).tags, secret: req.headers.authorization });
     res.end('ok');
   });
 });

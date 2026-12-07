@@ -53,8 +53,12 @@ export type PhotoDto = MediaDto;
 export const CONTENT_TAGS = {
   persons: 'persons',
   pastors: 'pastors',
-  timelines: 'timelines',
   departments: 'departments',
   jubilees: 'jubilees',
+  places: 'places',
+  timeline: (key: 'town-church' | 'building') => `timeline:${key}` as const,
 } as const;
+
+/** Une étiquette et ses variantes par langue (`persons`, `persons:fr`) : l'approbation d'une traduction ne rafraîchit que sa langue. */
+export const tagsFor = (tag: string, locales: readonly string[] = []): string[] => [tag, ...locales.map((locale) => `${tag}:${locale}`)];
 

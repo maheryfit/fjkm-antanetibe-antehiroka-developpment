@@ -57,6 +57,14 @@ describe('frises', () => {
     // Sans année, l'entrée passe en premier : « Fanjakan’Andrianampoinimerina » précède 1865 dans l'histoire racontée.
     expect(sorted.body.data.map((e: { id: string }) => e.id)).toEqual([undated.id, dated.id]);
   });
+  it('prévient la landing avec l’étiquette de la frise concernée', async () => {
+    const [town] = await categories(TOWN);
+    const inTown = (await admin.call('post', `${TOWN}/entries`, entry({ categoryId: town?.id }))).body.data;
+    const inBuilding = (await admin.call('post', `${BUILDING}/entries`, entry())).body.data;
+    await admin.call('post', `${TOWN}/entries/${inTown.id}/publish`).expect(200);
+    await admin.call('post', `${BUILDING}/entries/${inBuilding.id}/publish`).expect(200);
+    expect(api.revalidations.calls).toEqual([['timeline:town-church'], ['timeline:building']]);
+  });
   it('garde un texte de 2 000 caractères et refuse au-delà', async () => {
     expect((await admin.call('post', `${BUILDING}/entries`, entry({ text: 'a'.repeat(2000) }))).status).toBe(201);
     expect((await admin.call('post', `${BUILDING}/entries`, entry({ text: 'a'.repeat(2001) }))).status).toBe(422);

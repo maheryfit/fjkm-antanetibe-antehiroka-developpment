@@ -45,7 +45,7 @@ export function entriesDef(key: TimelineKey): ResourceDef {
     fields: ['label', 'categoryId', 'body', 'facts'],
     derived: (values) => ({ sortYear: yearOf(values.label) }),
     conflictField: 'label',
-    tags: [CONTENT_TAGS.timelines],
+    tags: [CONTENT_TAGS.timeline(key)],
     relations: {
       key: 'personIds',
       load: async (db, ids) => {
