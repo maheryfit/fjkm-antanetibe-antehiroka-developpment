@@ -1,8 +1,9 @@
 import { emailSchema } from '@fjkm/contracts';
+import { isUiLocale } from '@fjkm/i18n';
 import { eq, isNull } from 'drizzle-orm';
 import type { Config } from '../config/env.js';
 import type { Database } from '../db/client.js';
-import { roles, sessions, users } from '../db/schema/index.js';
+import { languages, roles, sessions, users } from '../db/schema/index.js';
 import { writeAudit } from '../lib/audit.js';
 import type { Clock } from '../lib/clock.js';
 import { checkPassword } from '../lib/password-policy.js';
@@ -53,4 +54,16 @@ export async function revokeAllSessions({ db, ids, clock }: CommandDependencies)
     .where(isNull(sessions.revokedAt));
   await writeAudit(db, { userId: null, action: 'revoke_all', entity: 'sessions', entityId: null }, ids(), clock());
   return result.affectedRows;
+}
+
+/** Rend une langue publique (AGENTS §7 : décision humaine). Refusée sans messages d'interface : la landing ne saurait pas l'afficher. */
+export async function publishLanguage({ db, ids, clock }: CommandDependencies, code: string): Promise<void> {
+  const [language] = await db.select().from(languages).where(eq(languages.code, code));
+  if (!language) throw new Error(`Langue inconnue : ${code}.`);
+  if (!isUiLocale(code)) throw new Error(`La langue ${code} n’a pas de messages d’interface : ajouter packages/i18n/messages/${code} d’abord.`);
+  if (language.publicEnabled) return;
+  await db.transaction(async (tx) => {
+    await tx.update(languages).set({ publicEnabled: true }).where(eq(languages.code, code));
+    await writeAudit(tx, { userId: null, action: 'language_public', entity: 'languages', entityId: null, changes: { code: [null, code], publicEnabled: [false, true] } }, ids(), clock());
+  });
 }

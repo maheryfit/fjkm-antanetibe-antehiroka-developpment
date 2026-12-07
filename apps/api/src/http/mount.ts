@@ -41,6 +41,7 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
   const sessionLimit = bySession(config.rate.private);
   const publicLimit = byAddress(config.rate.private);
   const uploadLimit = byUser(config.rate.upload);
+  const readLimit = byAddress(config.rate.public);
   const upload = multipartBody(config.upload.maxBytes);
 
   for (const def of definitions) {
@@ -48,6 +49,7 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
     const chain: RequestHandler[] = [parseCookies];
     if (def.limit === 'auth') chain.push(addressLimit);
     if (def.limit === 'private' && def.access === 'public') chain.push(publicLimit);
+    if (def.limit === 'public') chain.push(readLimit);
     if (unsafe) chain.push(origin);
     if (def.access !== 'public') {
       chain.push(session);
@@ -77,6 +79,8 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
         requestId: String(res.locals.requestId),
       };
       const reply = await def.handler(context);
+      if (reply?.cache) res.setHeader('Cache-Control', `public, max-age=${reply.cache.maxAge}, stale-while-revalidate=${reply.cache.stale}`);
+      if (reply?.language) res.setHeader('Content-Language', reply.language);
       if (reply?.raw !== undefined) {
         res.status(reply.status ?? 200).json(reply.raw);
         return;

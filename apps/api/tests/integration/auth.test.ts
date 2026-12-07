@@ -242,7 +242,10 @@ describe('couverture des routes', () => {
   it('seules ces routes sont publiques', () => {
     const open = api.definitions.filter((d) => d.access === 'public').map((d) => `${d.method} ${d.path}`).sort();
     expect(open).toEqual([
+      'get /public/languages',
       'get /public/media/:file',
+      'get /public/site',
+      'get /public/sitemap',
       'post /auth/invitations/accept',
       'post /auth/login',
       'post /auth/logout',

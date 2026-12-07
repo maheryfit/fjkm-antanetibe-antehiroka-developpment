@@ -183,6 +183,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
 | `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0.1` | |
 | `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
+| `PUBLIC_MAX_AGE_SECONDS` · `PUBLIC_STALE_SECONDS` | `60` · `300` | `Cache-Control: public, max-age, stale-while-revalidate` des routes `/public/*` |
 | `API_DOCS_ENABLED` | `false` | Expose `GET /api/v1/openapi.json` (déduit des routes) ; refusé au démarrage en production. `npm run openapi` écrit le même document dans `apps/api/openapi.json` |
 | `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_CONTENT` charge le contenu historique, le lieu principal (position d'exemple, non confirmée) et les textes fixes de la landing (`settings` `site.profile`, `site.narrative`, malgache seulement) ; `SEED_DEMO` interdit en production |
 | `DEFAULT_LOCALE` * | `mg` | Langue **source** et langue par défaut (doit exister dans `languages` avec `is_source = 1` ; vérifié au démarrage ; ne se change pas une fois du contenu saisi) |
@@ -264,6 +265,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run build` / `npm start` | `tsc` → `dist/` ; `node --env-file=.env dist/server.js` |
 | | `npm run db:generate` / `db:migrate` / `db:seed` / `db:check` | Drizzle Kit, migrations, seed, dérive de schéma |
 | | `npm run user:create-admin` | Crée le premier administrateur |
+| | `npm run language:publish -- --code <code>` | Rend une langue publique (refusée sans messages d'interface) ; trace l'action dans l'audit |
 | | `npm run content:purge` | Supprime pour de bon les contenus supprimés depuis plus de `SOFT_DELETE_PURGE_DAYS` jours, avec leurs photos (la planification viendra en P5) |
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
