@@ -145,5 +145,73 @@
     "delete": "Delete",
     "publish": "Publish",
     "translate": "Translate"
+  },
+  "content": {
+    "tabs": {
+      "list": "List",
+      "trash": "Trash"
+    },
+    "add": "Add",
+    "search": "Search",
+    "statusFilter": "Status",
+    "allStatuses": "All statuses",
+    "status": {
+      "label": "Status",
+      "draft": "Draft",
+      "published": "Published"
+    },
+    "actions": {
+      "label": "Actions",
+      "edit": "Edit",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "delete": "Delete",
+      "restore": "Restore"
+    },
+    "createTitle": "New entry",
+    "editTitle": "Edit entry",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteText": "It stays recoverable in the trash for a limited time.",
+    "created": "Entry created.",
+    "saved": "Saved.",
+    "published": "Entry published.",
+    "unpublished": "Entry taken off the site.",
+    "deleted": "Entry deleted.",
+    "restored": "Entry restored.",
+    "undo": "Undo",
+    "empty": "No matching entry.",
+    "emptyTrash": "The trash is empty.",
+    "searchPeople": "Search for a person",
+    "addLine": "Add a line",
+    "removeLine": "Remove",
+    "line": "Line {n}",
+    "verseText": "Verse {n}",
+    "verseRef": "Reference of verse {n}",
+    "addVerse": "Add a verse",
+    "noneChosen": "None",
+    "field": {
+      "name": "Name",
+      "roleLabel": "Role",
+      "groupId": "Group",
+      "yearsLabel": "Years",
+      "note": "Note",
+      "startYear": "Start year",
+      "endYear": "End year",
+      "isCurrent": "Current pastor",
+      "label": "Label",
+      "categoryId": "Category",
+      "text": "Text",
+      "personIds": "Linked people",
+      "facts": "Facts",
+      "code": "Code",
+      "title": "Title",
+      "foundedYear": "Year founded",
+      "foundedText": "Founding (text)",
+      "info": "Information",
+      "verses": "Verses",
+      "n": "Number",
+      "whenLabel": "When",
+      "leadText": "Lead"
+    }
   }
 }

@@ -145,5 +145,73 @@
     "delete": "Supprimer",
     "publish": "Publier",
     "translate": "Traduire"
+  },
+  "content": {
+    "tabs": {
+      "list": "Liste",
+      "trash": "Corbeille"
+    },
+    "add": "Ajouter",
+    "search": "Rechercher",
+    "statusFilter": "Statut",
+    "allStatuses": "Tous les statuts",
+    "status": {
+      "label": "Statut",
+      "draft": "Brouillon",
+      "published": "Publié"
+    },
+    "actions": {
+      "label": "Actions",
+      "edit": "Modifier",
+      "publish": "Publier",
+      "unpublish": "Dépublier",
+      "delete": "Supprimer",
+      "restore": "Restaurer"
+    },
+    "createTitle": "Nouvelle fiche",
+    "editTitle": "Modifier la fiche",
+    "deleteTitle": "Supprimer « {name} » ?",
+    "deleteText": "Elle restera récupérable dans la corbeille pendant un temps limité.",
+    "created": "Fiche créée.",
+    "saved": "Enregistré.",
+    "published": "Fiche publiée.",
+    "unpublished": "Fiche retirée du site.",
+    "deleted": "Fiche supprimée.",
+    "restored": "Fiche restaurée.",
+    "undo": "Rétablir",
+    "empty": "Aucune fiche ne correspond.",
+    "emptyTrash": "La corbeille est vide.",
+    "searchPeople": "Rechercher une personne",
+    "addLine": "Ajouter une ligne",
+    "removeLine": "Retirer",
+    "line": "Ligne {n}",
+    "verseText": "Verset {n}",
+    "verseRef": "Référence du verset {n}",
+    "addVerse": "Ajouter un verset",
+    "noneChosen": "Aucun",
+    "field": {
+      "name": "Nom",
+      "roleLabel": "Rôle",
+      "groupId": "Groupe",
+      "yearsLabel": "Années",
+      "note": "Note",
+      "startYear": "Année de début",
+      "endYear": "Année de fin",
+      "isCurrent": "Pasteur actuel",
+      "label": "Libellé",
+      "categoryId": "Catégorie",
+      "text": "Texte",
+      "personIds": "Personnes liées",
+      "facts": "Faits",
+      "code": "Code",
+      "title": "Titre",
+      "foundedYear": "Année de fondation",
+      "foundedText": "Fondation (texte)",
+      "info": "Informations",
+      "verses": "Versets",
+      "n": "Numéro",
+      "whenLabel": "Date",
+      "leadText": "Introduction"
+    }
   }
 }

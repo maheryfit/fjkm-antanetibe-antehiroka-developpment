@@ -1,6 +1,8 @@
 export { Button, type ButtonProps } from './button/Button';
 export { Card, type CardProps } from './card/Card';
 export { Checkbox, type CheckboxProps } from './field/Checkbox';
+export { MultiSelect, type MultiSelectProps } from './multi-select/MultiSelect';
+export { ListEditor, type ListEditorProps } from './repeater/ListEditor';
 export { Field, type FieldProps } from './field/Field';
 export { ConfirmDialog, Sheet, type ConfirmDialogProps, type SheetProps } from './dialog/Dialog';
 export { Select, type SelectProps } from './select/Select';

@@ -11,13 +11,14 @@ export interface FieldProps {
   multiline?: boolean;
   type?: 'text' | 'email' | 'password';
   autoComplete?: string;
+  inputMode?: 'text' | 'numeric';
   inputRef?: Ref<HTMLInputElement>;
 }
 
 /** Part de maxLength à partir de laquelle le compteur apparaît (DESIGN.md §3.2). */
 const COUNTER_FROM = 0.8;
 
-export function Field({ label, value, onChange, help, error, maxLength, multiline = false, type = 'text', autoComplete, inputRef }: FieldProps) {
+export function Field({ label, value, onChange, help, error, maxLength, multiline = false, type = 'text', autoComplete, inputMode, inputRef }: FieldProps) {
   const id = useId();
   const helpId = `${id}-help`;
   const errorId = `${id}-error`;
@@ -39,7 +40,7 @@ export function Field({ label, value, onChange, help, error, maxLength, multilin
       <label className={styles.label} htmlFor={id}>
         {label}
       </label>
-      {multiline ? <textarea rows={4} {...control} /> : <input ref={inputRef} type={type} autoComplete={autoComplete} {...control} />}
+      {multiline ? <textarea rows={4} {...control} /> : <input ref={inputRef} type={type} autoComplete={autoComplete} inputMode={inputMode} {...control} />}
       {help && (
         <span id={helpId} className={styles.help}>
           {help}
