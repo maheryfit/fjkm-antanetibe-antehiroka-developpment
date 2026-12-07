@@ -16,7 +16,7 @@ const clean = (value) =>
 
 const data = {
   profile: clean(source.site),
-  narrative: clean({ village: source.village, chantier: source.chantier, daughters: source.daughters, jubilee: source.jubilee }),
+  narrative: clean({ village: source.village, stages: source.stages, chantier: source.chantier, daughters: source.daughters, jubilee: source.jubilee }),
 };
 const header = `// Généré par apps/api/scripts/convert-prototype-site.mjs d'après fjkm-antanetibe/src/content.js : ne pas éditer à la main.
 // Textes fixes de la landing, en malgache seulement (ni éditables ni traduits en v1).

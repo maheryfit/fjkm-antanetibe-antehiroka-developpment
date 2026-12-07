@@ -37,6 +37,32 @@ export const SITE = {
         }
       ]
     },
+    "stages": [
+      {
+        "year": "1873",
+        "label": "Trano zozoro"
+      },
+      {
+        "year": "1920",
+        "label": "15 m × 7 m"
+      },
+      {
+        "year": "1957",
+        "label": "20 m × 12 m"
+      },
+      {
+        "year": "1962",
+        "label": "Tilikambo sy lakolosy"
+      },
+      {
+        "year": "2000",
+        "label": "30 m × 12 m"
+      },
+      {
+        "year": "2013–2023",
+        "label": "Rihana R+3"
+      }
+    ],
     "chantier": {
       "intro": "Taona 1957. Raikitra fa hanorina trano lehibe, ary ny kristiana rehetra no nandray anjara. Ny tovolahy ao amin’ny fikambanana “Kristiana tovolahy” no nitaona vato sy biriky, ny vehivavy nantsaka tamin’ny vovo, ary ny zokin-jokiny teo amin’ny fandrahoan-tsakafo.",
       "figures": [

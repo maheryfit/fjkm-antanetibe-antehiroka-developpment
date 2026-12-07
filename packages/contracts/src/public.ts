@@ -51,6 +51,7 @@ export const siteProfileSchema = z.looseObject({
   sendoff: verse,
 });
 export const siteNarrativeSchema = z.looseObject({
+  stages: z.array(z.looseObject({ year: z.string(), label: z.string() })),
   village: z.looseObject({ intro: z.string(), move: z.string(), settle: z.string(), faith: z.string(), facts: z.array(z.looseObject({ big: z.string(), small: z.string() })) }),
   chantier: z.looseObject({ intro: z.string(), figures: z.array(z.looseObject({ big: z.string(), title: z.string(), text: z.string() })), bell: z.string() }),
   daughters: z.looseObject({

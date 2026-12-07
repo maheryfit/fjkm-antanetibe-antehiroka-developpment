@@ -66,6 +66,7 @@ describe('profil et textes fixes du site', () => {
     expect(narrative.daughters.near).toHaveLength(4);
     expect(narrative.jubilee.message.by).toBe('RAJERISON Liva');
     expect(narrative.chantier.figures).toHaveLength(3);
+    expect(narrative.stages.map((stage) => stage.year)).toEqual(['1873', '1920', '1957', '1962', '2000', '2013–2023']);
     expect(narrative).toEqual(SITE.narrative);
     expect(keysDeep(narrative).filter((key) => /^img[0-9]*$/.test(key) || ['src', 'photos'].includes(key))).toEqual([]);
   });
