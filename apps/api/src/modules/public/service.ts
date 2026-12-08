@@ -18,9 +18,14 @@ export const sourceMeta = ({ language, source }: Resolved): PublicMeta => ({
 
 export function createPublicService({ db, config }: { db: Database; config: Config }) {
   async function site(): Promise<PublicSite> {
-    const found = await db.select().from(settings).where(inArray(settings.key, ['site.profile', 'site.narrative']));
+    const found = await db.select().from(settings).where(inArray(settings.key, ['site.profile', 'site.narrative', 'site.olona', 'site.jubilees']));
     const byKey = new Map(found.map((row) => [row.key, row.value]));
-    const parsed = publicSiteSchema.safeParse({ profile: byKey.get('site.profile'), narrative: byKey.get('site.narrative') });
+    const parsed = publicSiteSchema.safeParse({
+      profile: byKey.get('site.profile'),
+      narrative: byKey.get('site.narrative'),
+      olona: byKey.get('site.olona'),
+      jubilees: byKey.get('site.jubilees'),
+    });
     if (!parsed.success) throw new AppError('NOT_FOUND');
     return parsed.data;
   }

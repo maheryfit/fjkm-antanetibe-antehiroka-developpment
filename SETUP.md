@@ -185,6 +185,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
 | `PUBLIC_MAX_AGE_SECONDS` · `PUBLIC_STALE_SECONDS` | `60` · `300` | `Cache-Control: public, max-age, stale-while-revalidate` des routes `/public/*` |
 | `API_DOCS_ENABLED` | `false` | Expose `GET /api/v1/openapi.json` (déduit des routes) ; refusé au démarrage en production. `npm run openapi` écrit le même document dans `apps/api/openapi.json` |
+| `SEED_IMAGES_DIR` | `../../fjkm-antanetibe/public` | Photos du prototype lues par le seed du contenu (relatif à `apps/api`) |
 | `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_CONTENT` charge le contenu historique, le lieu principal (position d'exemple, non confirmée) et les textes fixes de la landing (`settings` `site.profile`, `site.narrative`, malgache seulement) ; `SEED_DEMO` interdit en production |
 | `DEFAULT_LOCALE` * | `mg` | Langue **source** et langue par défaut (doit exister dans `languages` avec `is_source = 1` ; vérifié au démarrage ; ne se change pas une fois du contenu saisi) |
 | `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |

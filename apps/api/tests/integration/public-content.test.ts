@@ -185,7 +185,7 @@ describe('mpitandrina, sampana, jobily, toerana', () => {
     expect(list.body.data.map((p: { type: string }) => p.type)).toEqual(['church']);
     const main = await get('/public/places/main');
     expect(publicResponse(publicPlaceSchema).safeParse(main.body).success).toBe(true);
-    expect(main.body.data).toMatchObject({ lat: -18.85, lng: 47.483, isMain: true, coordinatesConfirmed: false, name: 'FJKM Antanetibe Fitiavana' });
+    expect(main.body.data).toMatchObject({ lat: -18.834934, lng: 47.467408, isMain: true, coordinatesConfirmed: true, name: 'FJKM Antanetibe Fitiavana' });
     await t.query("UPDATE places SET status = 'draft' WHERE is_main = 1");
     expect((await get('/public/places/main')).status).toBe(404);
   });

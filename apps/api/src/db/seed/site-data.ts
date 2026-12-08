@@ -85,6 +85,7 @@ export const SITE = {
       "bell": "Lakolosy miantso ny rehetra, na ny efa mpivavaka na ny tsy mino, ary mampahatsiahy ny fotoana amin’ny Tompo."
     },
     "daughters": {
+      "lead": "“Rehefa tsy manorina isika FJKM dia manorina ny hafa.” Tsy fisaraham-bazana fa fitomboan’ny sehatry ny fitoriana ny filazantsara.",
       "near": [
         "Amboropotsy Fiorenena",
         "Maibahoaka Fahamarinana",

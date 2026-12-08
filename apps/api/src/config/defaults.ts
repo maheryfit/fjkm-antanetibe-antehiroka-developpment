@@ -24,6 +24,8 @@ export const defaults = {
   ARGON2_TIME_COST: 2,
   ARGON2_PARALLELISM: 1,
   STORAGE_LOCAL_DIR: './var/media',
+  /** Photos du prototype de la landing, lues par le seed (`SEED_CONTENT`). */
+  SEED_IMAGES_DIR: '../../fjkm-antanetibe/public',
   UPLOAD_MAX_BYTES: 8_388_608,
   UPLOAD_ALLOWED_MIME: 'image/jpeg,image/png,image/webp',
   IMAGE_MAX_WIDTH: 2000,

@@ -145,6 +145,7 @@ const schema = z.object({
   MONITOR_DEFAULT_SSL_DAYS: integer(defaults.MONITOR_DEFAULT_SSL_DAYS, 1, 90),
   SEED_CONTENT: flag('false'),
   SEED_DEMO: flag('false'),
+  SEED_IMAGES_DIR: z.string().min(1).default(defaults.SEED_IMAGES_DIR),
 });
 
 /** Espaces et retours chariot retirés ; une valeur vide compte comme absente. */
@@ -298,7 +299,7 @@ function shape(e: z.output<typeof schema>) {
       uptimeMin: e.MONITOR_DEFAULT_UPTIME_MIN,
       sslDays: e.MONITOR_DEFAULT_SSL_DAYS,
     },
-    seed: { content: e.SEED_CONTENT, demo: e.SEED_DEMO },
+    seed: { content: e.SEED_CONTENT, demo: e.SEED_DEMO, imagesDir: resolve(API_ROOT, e.SEED_IMAGES_DIR) },
     version: { version: e.APP_VERSION, commit: e.APP_COMMIT, builtAt: e.APP_BUILT_AT },
   };
 }
