@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { languageName } from '../lib/language-names';
 import styles from './LanguageSwitcher.module.css';
 
 export interface SwitcherLanguage {
@@ -15,7 +14,10 @@ interface Props {
   path: string | null;
 }
 
-/** Un lien par langue publique, vers la même page ; chaque nom est écrit dans sa propre langue. */
+/**
+ * Un lien par langue publique, vers la même page. Chaque nom est écrit dans sa propre langue, tel que la table des
+ * langues le donne : l’API Intl dépend du navigateur (Chromium ignore le malgache) et différerait du serveur.
+ */
 export function LanguageSwitcher({ current, languages, path }: Props) {
   const t = useTranslations('landing.language');
   if (languages.length < 2) return null;
@@ -33,7 +35,7 @@ export function LanguageSwitcher({ current, languages, path }: Props) {
               aria-current={code === current ? 'true' : undefined}
               className={styles.link}
             >
-              {languageName(code, code, nameNative, { capitalize: true })}
+              {nameNative}
             </Link>
           </li>
         ))}

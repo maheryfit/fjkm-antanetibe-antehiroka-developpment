@@ -2,7 +2,7 @@
 import { PUBLIC_PATHS } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FallbackNotice } from '../../src/components/FallbackNotice';
 import { LanguageSwitcher } from '../../src/components/LanguageSwitcher';
 import { SiteFooter } from '../../src/components/SiteFooter';
@@ -25,6 +25,15 @@ describe('sélecteur de langue', () => {
     expect(links.map((link) => link.getAttribute('lang'))).toEqual(['mg', 'fr', 'en']);
     expect(links.map((link) => link.textContent)).toEqual(expect.arrayContaining(['Français', 'English']));
     expect(links.filter((link) => link.getAttribute('aria-current') === 'true').map((link) => link.getAttribute('lang'))).toEqual(['fr']);
+  });
+  it('prend chaque nom dans la table des langues, même quand le navigateur ne connaît pas la langue', () => {
+    // Chromium n'a pas les noms en malgache : Intl répondrait dans la langue du navigateur.
+    vi.spyOn(Intl, 'DisplayNames').mockImplementation(function () {
+      return { of: () => 'Malgache' } as unknown as Intl.DisplayNames;
+    });
+    renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/" />);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Malagasy', 'Français', 'English']);
+    vi.restoreAllMocks();
   });
   it('garde la page courante dans chaque lien', () => {
     renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/olona/rakotomanga-i" />);

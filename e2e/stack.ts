@@ -1,7 +1,8 @@
 /*
- * Pile réelle et jetable : MySQL et MailPit en conteneurs, API et back office dans ce processus.
+ * Pile réelle et jetable : MySQL et MailPit en conteneurs, API et back office dans ce processus, landing construite puis lancée à part.
  * Playwright la démarre et l'arrête ; les conteneurs disparaissent avec le processus (Ryuk).
  */
+import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -11,12 +12,13 @@ import { fileURLToPath } from 'node:url';
 import { GenericContainer, Wait } from 'testcontainers';
 import { createServer } from 'vite';
 import { seedReference } from '../apps/api/src/db/seed/reference.js';
-import { createAdmin } from '../apps/api/src/cli/commands.js';
+import { createAdmin, publishLanguage } from '../apps/api/src/cli/commands.js';
+import { seedExtras } from '../apps/api/src/db/seed/extras.js';
 import { systemClock } from '../apps/api/src/lib/clock.js';
 import { newId } from '../apps/api/src/lib/ids.js';
 import { testConfig, validEnv } from '../apps/api/tests/helpers/config.js';
 import { startTestDb } from '../apps/api/tests/helpers/mysql.js';
-import { ADMIN_EMAIL, ADMIN_PORT, ADMIN_URL, API_PORT, HEARTBEAT_SECONDS, LOCK_SECONDS, MAIL_PATH, REVALIDATIONS_PATH, adminPassword } from './env.js';
+import { ADMIN_EMAIL, ADMIN_PORT, ADMIN_URL, API_PORT, HEARTBEAT_SECONDS, LANDING_PORT, LANDING_URL, LOCK_SECONDS, MAIL_PATH, REVALIDATIONS_PATH, TRANSLATED_NOTE, adminPassword } from './env.js';
 
 const mail = await new GenericContainer('axllent/mailpit')
   .withExposedPorts(8025, 1025)
@@ -24,7 +26,7 @@ const mail = await new GenericContainer('axllent/mailpit')
   .start();
 const db = await startTestDb();
 
-// Landing factice : enregistre les demandes de revalidation de l'API.
+// Relais devant la landing : enregistre les demandes de revalidation de l'API puis les lui transmet.
 const revalidations: { tags: string[]; secret: string | undefined }[] = [];
 const fakeLanding = createHttpServer((req, res) => {
   if (req.method === 'GET') return void res.setHeader('content-type', 'application/json').end(JSON.stringify(revalidations));
@@ -36,7 +38,9 @@ const fakeLanding = createHttpServer((req, res) => {
   req.on('data', (chunk) => (body += chunk));
   req.on('end', () => {
     revalidations.push({ tags: (JSON.parse(body) as { tags: string[] }).tags, secret: req.headers.authorization });
-    res.end('ok');
+    void fetch(`${LANDING_URL}/api/revalidate`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: req.headers.authorization ?? '' }, body })
+      .then((answer) => res.writeHead(answer.status).end())
+      .catch(() => res.writeHead(502).end());
   });
 });
 await new Promise<void>((resolve) => fakeLanding.listen(0, '127.0.0.1', resolve));
@@ -63,14 +67,53 @@ const env: Record<string, string> = {
   // Toute la suite partage une adresse : la limite par adresse est testée à part (intégration).
   RATE_LIMIT_AUTH_MAX: '1000',
   RATE_LIMIT_PRIVATE_MAX: '5000',
+  RATE_LIMIT_PUBLIC_MAX: '100000',
   LOGIN_LOCK_BASE_SECONDS: String(LOCK_SECONDS),
 };
 const config = testConfig(env);
 await seedReference(db.db, config);
-await createAdmin({ config, db: db.db, ids: newId, clock: systemClock }, { email: ADMIN_EMAIL, name: 'Mpitantana', password: adminPassword() });
+const deps = { config, db: db.db, ids: newId, clock: systemClock };
+await createAdmin(deps, { email: ADMIN_EMAIL, name: 'Mpitantana', password: adminPassword() });
+// Le contenu vient des migrations ; les photos du prototype s'ajoutent ici.
+await seedExtras(db.db, newId, config);
+await publishLanguage(deps, 'fr');
+await publishLanguage(deps, 'en');
+// Une seule fiche traduite : les parcours de repli et de langue s'appuient sur elle (insertion directe, test seulement).
+await db.query(
+  "INSERT INTO content_translations (entity_type, entity_id, locale, fields, review_status, approved_at, source_hash) SELECT 'person', id, 'fr', ?, 'approved', NOW(3), ? FROM persons WHERE slug = 'rakotomanga-i-1886-1964'",
+  [JSON.stringify({ roleLabel: 'Grand-père · maçon', note: TRANSLATED_NOTE }), 'a'.repeat(64)],
+);
 
 Object.assign(process.env, env);
 await import('../apps/api/src/server.js');
+
+// Landing en production : construite avec les adresses de la pile (les variables publiques sont figées au build).
+const web = fileURLToPath(new URL('../apps/web', import.meta.url));
+const next = fileURLToPath(new URL('../node_modules/next/dist/bin/next', import.meta.url));
+const webEnv = {
+  ...process.env,
+  NODE_ENV: 'production' as const,
+  NEXT_TELEMETRY_DISABLED: '1',
+  API_INTERNAL_URL: `http://localhost:${API_PORT}${env.API_BASE_PATH}`,
+  REVALIDATE_SECRET: env.REVALIDATE_SECRET,
+  NEXT_PUBLIC_SITE_URL: LANDING_URL,
+  NEXT_PUBLIC_DEFAULT_LOCALE: env.DEFAULT_LOCALE,
+  // Long : un changement visible vient du webhook, pas de l'expiration.
+  ISR_REVALIDATE_SECONDS: '3600',
+  LANGUAGES_REVALIDATE_SECONDS: '5',
+};
+await new Promise<void>((resolve, reject) => {
+  const build = spawn(process.execPath, [next, 'build'], { cwd: web, env: webEnv, stdio: ['ignore', 'ignore', 'inherit'] });
+  build.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`build de la landing : code ${code}`))));
+});
+const server = spawn(process.execPath, [next, 'start', '-p', String(LANDING_PORT)], { cwd: web, env: webEnv, stdio: ['ignore', 'ignore', 'inherit'] });
+process.on('exit', () => server.kill());
+for (let attempt = 0; ; attempt += 1) {
+  const up = await fetch(`${LANDING_URL}/robots.txt`).then((answer) => answer.ok, () => false);
+  if (up) break;
+  if (attempt > 120) throw new Error('la landing ne répond pas');
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}
 
 Object.assign(process.env, {
   ADMIN_PORT: String(ADMIN_PORT),
