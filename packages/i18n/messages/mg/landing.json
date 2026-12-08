@@ -83,5 +83,13 @@
   },
   "seo": {
     "description": "Ny tantaran’ny FJKM Antanetibe Fitiavana, Antehiroka."
+  },
+  "loader": {
+    "church": "Eo am-panorenana ny tantaran’ny {title}…",
+    "entry": "Mivavaka sy mamaky ny tantaran’ny {title}…",
+    "people": "Mivavaka sy mamaky ny tantaran’ny olona rehetra…",
+    "jubilee": "Manidina mankany amin’ny tantaran’ny jobily…",
+    "generic": "Eo am-panorenana ny tantara…",
+    "photos": "Sary {loaded}/{total}"
   }
 }

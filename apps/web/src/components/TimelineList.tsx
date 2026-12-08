@@ -31,7 +31,9 @@ export function TimelineList({ timeline, meta, base, locale }: Props) {
               <h2 className={styles.year}>{entry.label}</h2>
               {category && <p className={styles.category}>{t('category', { label: timeline.categoryLabel, value: category })}</p>}
               <p className={styles.excerpt}>{paragraphs(entry.text)[0]}</p>
-              <Link href={`${base}/${entry.id}`}>{t('view')}</Link>
+              <Link href={`${base}/${entry.id}`} data-loader-title={entry.label}>
+                {t('view')}
+              </Link>
             </li>
           );
         })}

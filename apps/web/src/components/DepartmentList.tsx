@@ -15,7 +15,9 @@ export function DepartmentList({ departments, meta, locale }: { departments: Pub
         {departments.map((department) => (
           <li key={department.slug} className={styles.card} lang={department.locale === locale ? undefined : department.locale}>
             <h2>
-              <Link href={`${PUBLIC_PATHS.departments}/${department.slug}`}>{department.title}</Link>
+              <Link href={`${PUBLIC_PATHS.departments}/${department.slug}`} data-loader-title={department.code}>
+                {department.title}
+              </Link>
             </h2>
             <p className={styles.muted}>{[department.code, department.foundedYear].filter(Boolean).join(' · ')}</p>
             {department.info && <p>{department.info}</p>}

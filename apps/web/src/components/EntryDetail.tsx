@@ -68,12 +68,12 @@ export function EntryDetail({ entry, meta, base, section, locale }: Props) {
       {(entry.previous || entry.next) && (
         <nav aria-label={t('pager')} className={styles.pager}>
           {entry.previous && (
-            <Link href={`${base}/${entry.previous.id}`} rel="prev">
+            <Link href={`${base}/${entry.previous.id}`} rel="prev" data-loader-title={entry.previous.label}>
               <span>{t('previous')}</span> <strong>{entry.previous.label}</strong>
             </Link>
           )}
           {entry.next && (
-            <Link href={`${base}/${entry.next.id}`} rel="next" className={styles.next}>
+            <Link href={`${base}/${entry.next.id}`} rel="next" className={styles.next} data-loader-title={entry.next.label}>
               <span>{t('next')}</span> <strong>{entry.next.label}</strong>
             </Link>
           )}

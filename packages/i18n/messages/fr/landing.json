@@ -83,5 +83,13 @@
   },
   "seo": {
     "description": "L’histoire de la FJKM Antanetibe Fitiavana, à Antehiroka."
+  },
+  "loader": {
+    "church": "L’histoire de {title} se construit…",
+    "entry": "Nous prions en lisant l’histoire de {title}…",
+    "people": "Nous prions en lisant l’histoire de chaque personne…",
+    "jubilee": "Envol vers l’histoire des jubilés…",
+    "generic": "L’histoire se construit…",
+    "photos": "Photos {loaded}/{total}"
   }
 }

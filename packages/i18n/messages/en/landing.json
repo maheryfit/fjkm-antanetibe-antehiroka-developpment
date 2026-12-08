@@ -83,5 +83,13 @@
   },
   "seo": {
     "description": "The story of FJKM Antanetibe Fitiavana, Antehiroka."
+  },
+  "loader": {
+    "church": "Building the story of {title}…",
+    "entry": "Praying while reading the story of {title}…",
+    "people": "Praying while reading everyone’s story…",
+    "jubilee": "Flying to the story of the jubilees…",
+    "generic": "Building the story…",
+    "photos": "Photos {loaded}/{total}"
   }
 }

@@ -168,3 +168,27 @@ test('le secret de revalidation n’est dans aucun fichier envoyé au navigateur
   expect(secret).not.toBe('');
   expect(files(folder).filter((file) => readFileSync(file, 'utf8').includes(secret))).toEqual([]);
 });
+
+test('les écrans de chargement s’ouvrent au clic puis laissent la page', async ({ page }) => {
+  test.setTimeout(90_000);
+  const failures: string[] = [];
+  page.on('pageerror', (error) => failures.push(error.message));
+  const screen = page.getByRole('status').filter({ hasText: '…' });
+  const menu = () => page.getByRole('navigation', { name: 'Fitetezana' });
+
+  await page.goto('/mg/sampana');
+  await main(page).getByRole('link', { name: 'Sekoly Alahady' }).click();
+  await expect(screen).toContainText('Eo am-panorenana ny tantaran’ny SA…');
+  await expect(screen).toHaveCount(0, { timeout: 20_000 });
+  await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Sekoly Alahady');
+
+  await menu().getByRole('link', { name: 'Jobily' }).click();
+  await expect(screen).toContainText('jobily');
+  await expect(screen).toHaveCount(0, { timeout: 20_000 });
+
+  await menu().getByRole('link', { name: 'Olona' }).click();
+  await expect(screen).toContainText('Mivavaka');
+  await page.keyboard.press('Escape');
+  await expect(screen).toHaveCount(0);
+  expect(failures).toEqual([]);
+});

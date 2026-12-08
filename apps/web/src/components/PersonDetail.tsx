@@ -31,7 +31,9 @@ export function PersonDetail({ person, meta, locale }: Props) {
             <ul className={styles.entries}>
               {person.entries.map((entry) => (
                 <li key={entry.id}>
-                  <Link href={`${PUBLIC_PATHS.timelines[entry.timeline]}/${entry.id}`}>{entry.label}</Link>
+                  <Link href={`${PUBLIC_PATHS.timelines[entry.timeline]}/${entry.id}`} data-loader-title={entry.label}>
+                    {entry.label}
+                  </Link>
                 </li>
               ))}
             </ul>

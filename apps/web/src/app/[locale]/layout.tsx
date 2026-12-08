@@ -12,6 +12,7 @@ import { SkipLink } from '../../components/SkipLink';
 import { readSite } from '../../features/site';
 import { webEnv } from '../../config/env';
 import { siteLocales } from '../../lib/locales';
+import { RouteLoader } from '../../motion/RouteLoader';
 
 // next/font héberge les polices avec le site : aucune requête vers un tiers à l'exécution.
 const lora = Lora({ subsets: ['latin', 'latin-ext'], variable: '--font-lora', display: 'swap' });
@@ -54,6 +55,7 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
     <html lang={locale} dir={language.direction} className={`${lora.variable} ${openSans.variable}`}>
       <body>
         <NextIntlClientProvider>
+          <RouteLoader />
           <SkipLink />
           <SiteHeader languages={languages} />
           {children}
