@@ -16,10 +16,15 @@ const serious = async (page: Page) =>
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
 const robots = (page: Page) => page.locator('meta[name="robots"]');
 const canonical = (page: Page) => page.locator('link[rel="canonical"]').getAttribute('href');
-const hreflangs = (page: Page) => page.locator('link[rel="alternate"][hreflang]').evaluateAll((links) => links.map((link) => link.getAttribute('hreflang')).sort());
+const hreflangs = (page: Page) =>
+  page
+    .locator('link[rel="alternate"][hreflang]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('hreflang')).sort());
 const untranslated = async (page: Page) => {
   await page.goto('/mg/olona');
-  const hrefs = await page.locator('main a[href^="/mg/olona/"]').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+  const hrefs = await page
+    .locator('main a[href^="/mg/olona/"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
   return (hrefs.find((href) => !href.endsWith(TRANSLATED)) ?? '').replace(/^\/mg/, '');
 };
 const main = (page: Page) => page.getByRole('main');
@@ -48,13 +53,18 @@ test('E15 : toutes les rubriques se parcourent, sans aucun script d’analyse', 
   await menu.getByRole('link', { name: 'Jobily' }).click();
   await expect(main(page).getByRole('heading', { level: 2 })).toHaveCount(7);
   await menu.getByRole('link', { name: 'Toerana' }).click();
-  await expect(main(page).getByRole('link', { name: 'Làlana mankany' })).toHaveAttribute('href', /destination=-18\.834934,47\.467408/);
+  await expect(main(page).getByRole('link', { name: 'Làlana mankany' })).toHaveAttribute(
+    'href',
+    /destination=-18\.834934,47\.467408/,
+  );
   await expect(page.locator('iframe')).toHaveCount(0);
   await expect(page.locator('script[src*="googletagmanager"], script[src*="google-analytics"]')).toHaveCount(0);
   expect(failures).toEqual([]);
 });
 
-test('E17 : la langue suit le navigateur puis le choix mémorisé, et changer de langue garde la page', async ({ browser }) => {
+test('E17 : la langue suit le navigateur puis le choix mémorisé, et changer de langue garde la page', async ({
+  browser,
+}) => {
   const french = await browser.newContext({ baseURL: LANDING_URL, locale: 'fr-FR' });
   const page = await french.newPage();
   await page.goto('/');
@@ -62,9 +72,15 @@ test('E17 : la langue suit le navigateur puis le choix mémorisé, et changer de
   await page.goto('/fr/olona');
   const switcher = page.getByRole('navigation', { name: 'Langue' });
   await expect(switcher.getByRole('link')).toHaveText(['Malagasy', 'Français', 'English']);
+  // Précharger les liens des autres langues ne doit pas changer le choix mémorisé.
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1000);
+  expect((await french.cookies()).find((cookie) => cookie.name === 'fjkm_locale')?.value).toBe('fr');
   await switcher.getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/olona$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.waitForLoadState('networkidle');
+  expect((await french.cookies()).find((cookie) => cookie.name === 'fjkm_locale')?.value).toBe('en');
   await page.goto('/');
   await expect(page).toHaveURL(/\/en$/);
   await french.close();
@@ -78,7 +94,10 @@ test('E17 : la langue suit le navigateur puis le choix mémorisé, et changer de
   await other.close();
 });
 
-test('E18 : une fiche sans traduction s’affiche en malgache, signalée et non indexée ; la traduite non', async ({ page, request }) => {
+test('E18 : une fiche sans traduction s’affiche en malgache, signalée et non indexée ; la traduite non', async ({
+  page,
+  request,
+}) => {
   await page.goto(`/fr${TRANSLATED}`);
   await expect(main(page).getByText(TRANSLATED_NOTE)).toBeVisible();
   await expect(main(page).getByRole('status')).toHaveCount(0);
@@ -132,13 +151,19 @@ test('accessibilité de l’accueil et d’une fiche dans chaque langue publique
 test('@mobile aucune page ne déborde horizontalement', async ({ page }) => {
   for (const path of ['/mg', '/fr/olona', '/mg/fiangonana', '/mg/sampana/sa', '/mg/jobily', '/mg/toerana']) {
     await page.goto(path);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      path,
+    ).toBeLessThanOrEqual(0);
   }
 });
 
 test('le secret de revalidation n’est dans aucun fichier envoyé au navigateur', () => {
   const folder = fileURLToPath(new URL('../apps/web/.next/static', import.meta.url));
-  const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) =>
+      statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)],
+    );
   const secret = validEnv.REVALIDATE_SECRET ?? '';
   expect(secret).not.toBe('');
   expect(files(folder).filter((file) => readFileSync(file, 'utf8').includes(secret))).toEqual([]);

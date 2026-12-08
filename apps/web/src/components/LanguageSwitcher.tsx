@@ -32,6 +32,8 @@ export function LanguageSwitcher({ current, languages, path }: Props) {
               href={`/${code}${safe === '/' ? '' : safe}`}
               lang={code}
               hrefLang={code}
+              // Jamais préchargé : la requête d'une autre langue réécrirait le choix mémorisé (voir proxy.ts).
+              prefetch={false}
               aria-current={code === current ? 'true' : undefined}
               className={styles.link}
             >

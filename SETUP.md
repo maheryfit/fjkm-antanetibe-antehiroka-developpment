@@ -274,6 +274,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |
 | racine | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) (Docker et navigateurs requis) |
 | racine | `npm run test:e2e` | Parcours Playwright sur une pile jetable ; une première fois : `npx playwright install chromium firefox webkit` |
+| racine | `npm run test:lighthouse` | Audit Lighthouse de la landing sur la même pile (Chromium de Playwright) ; budgets en alerte : LCP ≤ 2,5 s, CLS ≤ 0,1, accessibilité et SEO ≥ 95 (les pages en repli, `noindex`, ont un SEO plus bas) |
 | | `npm run sessions:revoke-all` | Urgence : déconnecte tout le monde |
 | | `npm run openapi` | Génère `openapi.json` à partir de `contracts` |
 | | `npm run translations:report -- --locale fr` | Couverture et file de relecture d'une langue (lecture seule) |

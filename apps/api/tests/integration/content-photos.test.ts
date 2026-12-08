@@ -134,3 +134,44 @@ describe('légende, ordre et suppression', () => {
     expect(files()).toHaveLength(2);
   });
 });
+
+describe('la landing est prévenue', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it('à chaque changement de photo d’une fiche publiée : ajout, légende, ordre, suppression', async () => {
+    const admin = await actor('admin');
+    const person = await rows(t).person({ status: 'published' });
+    api.revalidations.calls.length = 0;
+    const first = await admin.upload('person', person);
+    const second = await admin.upload('person', person);
+    expect((await admin.call('patch', `/media/${first.id}`, { caption: 'Taona 1920' })).status).toBe(200);
+    expect((await admin.call('put', '/media/order', { ownerType: 'person', ownerId: person, mediaIds: [second.id, first.id] })).status).toBe(200);
+    expect((await admin.call('delete', `/media/${first.id}`)).status).toBe(204);
+    await settle();
+    expect(api.revalidations.calls).toEqual(Array.from({ length: 5 }, () => ['persons']));
+  });
+  it('avec les étiquettes des deux frises pour la photo d’une entrée', async () => {
+    const admin = await actor('admin');
+    const timeline = (await t.query("SELECT id FROM timelines WHERE `key` = 'building'"))[0]?.id;
+    const entry = await rows(t).insert('timeline_entries', { timeline_id: timeline, label: '1900', body: 'Tantara', status: 'published' });
+    api.revalidations.calls.length = 0;
+    await admin.upload('timeline_entry', entry);
+    await settle();
+    expect(api.revalidations.calls).toEqual([['timeline:town-church', 'timeline:building']]);
+  });
+  it('pas pour les photos d’un brouillon, invisibles sur le site', async () => {
+    const admin = await actor('admin');
+    const person = await rows(t).person();
+    api.revalidations.calls.length = 0;
+    const photo = await admin.upload('person', person);
+    expect((await admin.call('delete', `/media/${photo.id}`)).status).toBe(204);
+    await settle();
+    expect(api.revalidations.calls).toEqual([]);
+  });
+  it('sans bloquer quand la landing ne répond pas', async () => {
+    const admin = await actor('admin');
+    const person = await rows(t).person({ status: 'published' });
+    api.revalidations.mode = 'fail';
+    await expect(admin.upload('person', person)).resolves.toMatchObject({ id: expect.any(String) });
+  });
+});
