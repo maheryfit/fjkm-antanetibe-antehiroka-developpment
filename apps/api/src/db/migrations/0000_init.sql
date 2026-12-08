@@ -8,12 +8,12 @@ CREATE TABLE `analytics_metrics` (
 );
 --> statement-breakpoint
 CREATE TABLE `audit_log` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`ts` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-	`user_id` char(26) character set ascii collate ascii_bin,
+	`user_id` int unsigned,
 	`action` varchar(40) NOT NULL,
 	`entity` varchar(40) NOT NULL,
-	`entity_id` char(26) character set ascii collate ascii_bin,
+	`entity_id` int unsigned,
 	`changes` json,
 	`ip` varchar(45),
 	`request_id` char(26) character set ascii collate ascii_bin,
@@ -21,9 +21,9 @@ CREATE TABLE `audit_log` (
 );
 --> statement-breakpoint
 CREATE TABLE `connection_logs` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`ts` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-	`user_id` char(26) character set ascii collate ascii_bin,
+	`user_id` int unsigned,
 	`email` varchar(190) NOT NULL,
 	`event` enum('login','failed','logout','locked','refresh_reuse','password_reset','password_changed') NOT NULL,
 	`ip` varchar(45),
@@ -35,9 +35,9 @@ CREATE TABLE `connection_logs` (
 );
 --> statement-breakpoint
 CREATE TABLE `content_translations` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`entity_type` varchar(30) NOT NULL,
-	`entity_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`entity_id` int unsigned NOT NULL,
 	`locale` varchar(12) character set ascii collate ascii_bin NOT NULL,
 	`fields` json NOT NULL,
 	`review_status` enum('draft','machine','approved') NOT NULL DEFAULT 'draft',
@@ -48,11 +48,11 @@ CREATE TABLE `content_translations` (
 	`mt_warnings` json,
 	`source_hash` char(64) character set ascii NOT NULL,
 	`is_outdated` boolean NOT NULL DEFAULT false,
-	`approved_by` char(26) character set ascii collate ascii_bin,
+	`approved_by` int unsigned,
 	`approved_at` datetime(3),
 	`version` int unsigned NOT NULL DEFAULT 1,
-	`created_by` char(26) character set ascii collate ascii_bin,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
+	`updated_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	CONSTRAINT `content_translations_id_pk` PRIMARY KEY(`id`),
@@ -64,7 +64,7 @@ CREATE TABLE `content_translations` (
 );
 --> statement-breakpoint
 CREATE TABLE `departments` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`slug` varchar(60) NOT NULL,
 	`code` varchar(40) NOT NULL,
 	`name` varchar(80),
@@ -77,8 +77,8 @@ CREATE TABLE `departments` (
 	`status` enum('draft','published') NOT NULL DEFAULT 'draft',
 	`published_at` datetime(3),
 	`version` int unsigned NOT NULL DEFAULT 1,
-	`created_by` char(26) character set ascii collate ascii_bin,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
+	`updated_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	`deleted_at` datetime(3),
@@ -89,7 +89,7 @@ CREATE TABLE `departments` (
 );
 --> statement-breakpoint
 CREATE TABLE `glossary_terms` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`term` varchar(120) character set utf8mb4 collate utf8mb4_0900_as_cs NOT NULL,
 	`do_not_translate` boolean NOT NULL DEFAULT false,
 	`notes` varchar(300),
@@ -100,7 +100,7 @@ CREATE TABLE `glossary_terms` (
 );
 --> statement-breakpoint
 CREATE TABLE `glossary_translations` (
-	`term_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`term_id` int unsigned NOT NULL,
 	`locale` varchar(12) character set ascii collate ascii_bin NOT NULL,
 	`target_term` varchar(120) NOT NULL,
 	CONSTRAINT `glossary_translations_term_id_locale_pk` PRIMARY KEY(`term_id`,`locale`)
@@ -127,7 +127,7 @@ CREATE TABLE `languages` (
 );
 --> statement-breakpoint
 CREATE TABLE `error_logs` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`fingerprint` char(40) character set ascii NOT NULL,
 	`source` enum('api','web','admin') NOT NULL,
 	`level` enum('warning','error','critical') NOT NULL,
@@ -139,14 +139,14 @@ CREATE TABLE `error_logs` (
 	`first_seen_at` datetime(3) NOT NULL,
 	`last_seen_at` datetime(3) NOT NULL,
 	`resolved_at` datetime(3),
-	`resolved_by` char(26) character set ascii collate ascii_bin,
+	`resolved_by` int unsigned,
 	`sentry_event_id` varchar(40),
 	CONSTRAINT `error_logs_id_pk` PRIMARY KEY(`id`),
 	CONSTRAINT `uq_el_fp` UNIQUE(`fingerprint`)
 );
 --> statement-breakpoint
 CREATE TABLE `job_runs` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`job` varchar(40) NOT NULL,
 	`started_at` datetime(3) NOT NULL,
 	`finished_at` datetime(3),
@@ -157,7 +157,7 @@ CREATE TABLE `job_runs` (
 );
 --> statement-breakpoint
 CREATE TABLE `jubilees` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`n` smallint unsigned NOT NULL,
 	`title` varchar(80) NOT NULL,
 	`when_label` varchar(20),
@@ -166,8 +166,8 @@ CREATE TABLE `jubilees` (
 	`status` enum('draft','published') NOT NULL DEFAULT 'draft',
 	`published_at` datetime(3),
 	`version` int unsigned NOT NULL DEFAULT 1,
-	`created_by` char(26) character set ascii collate ascii_bin,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
+	`updated_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	`deleted_at` datetime(3),
@@ -178,9 +178,9 @@ CREATE TABLE `jubilees` (
 );
 --> statement-breakpoint
 CREATE TABLE `media` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`owner_type` enum('person','pastor','timeline_entry','department','jubilee') NOT NULL,
-	`owner_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`owner_id` int unsigned NOT NULL,
 	`storage_key` varchar(255) NOT NULL,
 	`mime` varchar(40) NOT NULL,
 	`bytes` int unsigned NOT NULL,
@@ -189,13 +189,13 @@ CREATE TABLE `media` (
 	`alt` varchar(200),
 	`caption` varchar(300),
 	`sort_order` smallint NOT NULL DEFAULT 0,
-	`created_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	CONSTRAINT `media_id_pk` PRIMARY KEY(`id`)
 );
 --> statement-breakpoint
 CREATE TABLE `monitor_checks` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`key` varchar(40) NOT NULL,
 	`name` varchar(80) NOT NULL,
 	`kind` enum('http','dns','ssl') NOT NULL DEFAULT 'http',
@@ -208,8 +208,8 @@ CREATE TABLE `monitor_checks` (
 );
 --> statement-breakpoint
 CREATE TABLE `monitor_incidents` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`check_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
+	`check_id` int unsigned NOT NULL,
 	`started_at` datetime(3) NOT NULL,
 	`ended_at` datetime(3),
 	`severity` enum('degraded','down') NOT NULL,
@@ -220,7 +220,7 @@ CREATE TABLE `monitor_incidents` (
 --> statement-breakpoint
 CREATE TABLE `monitor_results` (
 	`id` bigint unsigned AUTO_INCREMENT NOT NULL,
-	`check_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`check_id` int unsigned NOT NULL,
 	`ts` datetime(3) NOT NULL,
 	`status` enum('ok','degraded','down') NOT NULL,
 	`response_ms` int unsigned,
@@ -230,8 +230,16 @@ CREATE TABLE `monitor_results` (
 	CONSTRAINT `monitor_results_id_pk` PRIMARY KEY(`id`)
 );
 --> statement-breakpoint
+CREATE TABLE `password_history` (
+	`id` int unsigned auto_increment NOT NULL,
+	`user_id` int unsigned NOT NULL,
+	`password_hash` varchar(255) NOT NULL,
+	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+	CONSTRAINT `password_history_id_pk` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
 CREATE TABLE `pastors` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`name` varchar(80) NOT NULL,
 	`years_label` varchar(40),
 	`start_year` smallint unsigned,
@@ -240,8 +248,8 @@ CREATE TABLE `pastors` (
 	`status` enum('draft','published') NOT NULL DEFAULT 'draft',
 	`published_at` datetime(3),
 	`version` int unsigned NOT NULL DEFAULT 1,
-	`created_by` char(26) character set ascii collate ascii_bin,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
+	`updated_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	`deleted_at` datetime(3),
@@ -252,7 +260,7 @@ CREATE TABLE `pastors` (
 );
 --> statement-breakpoint
 CREATE TABLE `permissions` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`module` varchar(30) NOT NULL,
 	`action` varchar(20) NOT NULL,
 	CONSTRAINT `permissions_id_pk` PRIMARY KEY(`id`),
@@ -261,7 +269,7 @@ CREATE TABLE `permissions` (
 );
 --> statement-breakpoint
 CREATE TABLE `person_groups` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`slug` varchar(60) NOT NULL,
 	`title` varchar(160) NOT NULL,
 	`sort_order` smallint NOT NULL DEFAULT 0,
@@ -270,18 +278,18 @@ CREATE TABLE `person_groups` (
 );
 --> statement-breakpoint
 CREATE TABLE `persons` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`slug` varchar(120) NOT NULL,
 	`name` varchar(80) NOT NULL,
-	`role_label` varchar(120),
+	`role_label` varchar(255),
 	`years_label` varchar(40),
 	`note` varchar(300),
-	`group_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`group_id` int unsigned NOT NULL,
 	`status` enum('draft','published') NOT NULL DEFAULT 'draft',
 	`published_at` datetime(3),
 	`version` int unsigned NOT NULL DEFAULT 1,
-	`created_by` char(26) character set ascii collate ascii_bin,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
+	`updated_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	`deleted_at` datetime(3),
@@ -291,7 +299,7 @@ CREATE TABLE `persons` (
 );
 --> statement-breakpoint
 CREATE TABLE `places` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`name` varchar(120) NOT NULL,
 	`type` enum('church','parking','meeting','other') NOT NULL DEFAULT 'other',
 	`address` varchar(255),
@@ -304,8 +312,8 @@ CREATE TABLE `places` (
 	`status` enum('draft','published') NOT NULL DEFAULT 'draft',
 	`published_at` datetime(3),
 	`version` int unsigned NOT NULL DEFAULT 1,
-	`created_by` char(26) character set ascii collate ascii_bin,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
+	`updated_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	`deleted_at` datetime(3),
@@ -317,13 +325,13 @@ CREATE TABLE `places` (
 );
 --> statement-breakpoint
 CREATE TABLE `role_permissions` (
-	`role_id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`permission_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`role_id` int unsigned NOT NULL,
+	`permission_id` int unsigned NOT NULL,
 	CONSTRAINT `role_permissions_role_id_permission_id_pk` PRIMARY KEY(`role_id`,`permission_id`)
 );
 --> statement-breakpoint
 CREATE TABLE `roles` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`key` varchar(40) NOT NULL,
 	`name` varchar(80) NOT NULL,
 	`description` varchar(255),
@@ -336,9 +344,9 @@ CREATE TABLE `roles` (
 );
 --> statement-breakpoint
 CREATE TABLE `sessions` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`user_id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`family_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
+	`user_id` int unsigned NOT NULL,
+	`family_id` int unsigned NOT NULL,
 	`refresh_token_hash` char(64) character set ascii NOT NULL,
 	`previous_token_hash` char(64) character set ascii,
 	`remember` boolean NOT NULL DEFAULT false,
@@ -357,14 +365,14 @@ CREATE TABLE `sessions` (
 CREATE TABLE `settings` (
 	`key` varchar(80) NOT NULL,
 	`value` json NOT NULL,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`updated_by` int unsigned,
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	CONSTRAINT `settings_key_pk` PRIMARY KEY(`key`)
 );
 --> statement-breakpoint
 CREATE TABLE `timeline_categories` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`timeline_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
+	`timeline_id` int unsigned NOT NULL,
 	`slug` varchar(40) NOT NULL,
 	`label` varchar(80) NOT NULL,
 	`sort_order` smallint NOT NULL DEFAULT 0,
@@ -373,9 +381,9 @@ CREATE TABLE `timeline_categories` (
 );
 --> statement-breakpoint
 CREATE TABLE `timeline_entries` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`timeline_id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`category_id` char(26) character set ascii collate ascii_bin,
+	`id` int unsigned auto_increment NOT NULL,
+	`timeline_id` int unsigned NOT NULL,
+	`category_id` int unsigned,
 	`label` varchar(30) NOT NULL,
 	`sort_year` smallint,
 	`body` text NOT NULL,
@@ -383,8 +391,8 @@ CREATE TABLE `timeline_entries` (
 	`status` enum('draft','published') NOT NULL DEFAULT 'draft',
 	`published_at` datetime(3),
 	`version` int unsigned NOT NULL DEFAULT 1,
-	`created_by` char(26) character set ascii collate ascii_bin,
-	`updated_by` char(26) character set ascii collate ascii_bin,
+	`created_by` int unsigned,
+	`updated_by` int unsigned,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 	`deleted_at` datetime(3),
@@ -392,14 +400,14 @@ CREATE TABLE `timeline_entries` (
 );
 --> statement-breakpoint
 CREATE TABLE `timeline_entry_persons` (
-	`entry_id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`person_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`entry_id` int unsigned NOT NULL,
+	`person_id` int unsigned NOT NULL,
 	`sort_order` smallint NOT NULL DEFAULT 0,
 	CONSTRAINT `timeline_entry_persons_entry_id_person_id_pk` PRIMARY KEY(`entry_id`,`person_id`)
 );
 --> statement-breakpoint
 CREATE TABLE `timelines` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`key` varchar(30) NOT NULL,
 	`title` varchar(160) NOT NULL,
 	`module` varchar(30) NOT NULL,
@@ -410,8 +418,8 @@ CREATE TABLE `timelines` (
 );
 --> statement-breakpoint
 CREATE TABLE `user_tokens` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
-	`user_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
+	`user_id` int unsigned NOT NULL,
 	`purpose` enum('invite','reset') NOT NULL,
 	`token_hash` char(64) character set ascii NOT NULL,
 	`expires_at` datetime(3) NOT NULL,
@@ -422,11 +430,11 @@ CREATE TABLE `user_tokens` (
 );
 --> statement-breakpoint
 CREATE TABLE `users` (
-	`id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`id` int unsigned auto_increment NOT NULL,
 	`name` varchar(80) NOT NULL,
 	`email` varchar(190) NOT NULL,
 	`password_hash` varchar(255),
-	`role_id` char(26) character set ascii collate ascii_bin NOT NULL,
+	`role_id` int unsigned NOT NULL,
 	`status` enum('active','disabled') NOT NULL DEFAULT 'active',
 	`failed_login_count` smallint unsigned NOT NULL DEFAULT 0,
 	`locked_until` datetime(3),
@@ -461,6 +469,7 @@ ALTER TABLE `jubilees` ADD CONSTRAINT `fk_jubilees_ub` FOREIGN KEY (`updated_by`
 ALTER TABLE `media` ADD CONSTRAINT `fk_media_cb` FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `monitor_incidents` ADD CONSTRAINT `fk_mi_check` FOREIGN KEY (`check_id`) REFERENCES `monitor_checks`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `monitor_results` ADD CONSTRAINT `fk_mr_check` FOREIGN KEY (`check_id`) REFERENCES `monitor_checks`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `password_history` ADD CONSTRAINT `fk_ph_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `pastors` ADD CONSTRAINT `fk_pastors_cb` FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `pastors` ADD CONSTRAINT `fk_pastors_ub` FOREIGN KEY (`updated_by`) REFERENCES `users`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `persons` ADD CONSTRAINT `fk_persons_group` FOREIGN KEY (`group_id`) REFERENCES `person_groups`(`id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -501,6 +510,7 @@ CREATE INDEX `ix_mi` ON `monitor_incidents` (`check_id`,`started_at`);--> statem
 CREATE INDEX `ix_mi_open` ON `monitor_incidents` (`ended_at`);--> statement-breakpoint
 CREATE INDEX `ix_mr` ON `monitor_results` (`check_id`,`ts`);--> statement-breakpoint
 CREATE INDEX `ix_mr_ts` ON `monitor_results` (`ts`);--> statement-breakpoint
+CREATE INDEX `ix_ph_user` ON `password_history` (`user_id`,`created_at`);--> statement-breakpoint
 CREATE INDEX `ix_pastors_list` ON `pastors` (`status`,`deleted_at`,`start_year`);--> statement-breakpoint
 CREATE INDEX `ix_persons_list` ON `persons` (`status`,`deleted_at`,`group_id`,`name`);--> statement-breakpoint
 CREATE INDEX `ix_sessions_user` ON `sessions` (`user_id`,`revoked_at`);--> statement-breakpoint

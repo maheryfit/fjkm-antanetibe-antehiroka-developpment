@@ -1,15 +1,15 @@
 import { foreignKey, index, json, mysqlTable, primaryKey, smallint, text, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { contentColumns, ulid } from './columns.js';
+import { contentColumns, refId, serialId } from './columns.js';
 import { timelineCategories } from './timeline-categories.js';
 import { timelines } from './timelines.js';
 
 export const timelineEntries = mysqlTable(
   'timeline_entries',
   {
-    id: ulid('id').notNull(),
-    timelineId: ulid('timeline_id').notNull(),
-    categoryId: ulid('category_id'),
+    id: serialId(),
+    timelineId: refId('timeline_id').notNull(),
+    categoryId: refId('category_id'),
     label: varchar('label', { length: 30 }).notNull(),
     sortYear: smallint('sort_year'),
     body: text('body').notNull(),

@@ -35,13 +35,12 @@ const PLACES = [
 ] as const;
 
 /** Idempotent : un lieu déjà présent (même nom et même type) n'est pas réécrit, pour garder les corrections de l'équipe. */
-export async function seedPlaces(db: Database, ids: () => string, now: Date = new Date()): Promise<number> {
+export async function seedPlaces(db: Database, now: Date = new Date()): Promise<number> {
   return db.transaction(async (tx) => {
     for (const place of PLACES) {
       const [existing] = await tx.select({ id: places.id }).from(places).where(and(eq(places.name, place.name), eq(places.type, place.type)));
       if (existing) continue;
       await tx.insert(places).values({
-        id: ids(),
         ...place,
         publishedAt: place.status === 'published' ? now : null,
         version: 1,

@@ -13,7 +13,7 @@ import {
   tagsFor,
 } from '../index.js';
 
-const ID = '01HZZZZZZZZZZZZZZZZZZZZZZA';
+const ID = '42';
 const text = (length: number) => 'a'.repeat(length);
 
 describe('limites de la spécification', () => {

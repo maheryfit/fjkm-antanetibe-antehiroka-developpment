@@ -1,4 +1,4 @@
-// Outil à usage unique : écrit la migration de données `0004_content_data.sql` à partir du contenu du seed.
+// Outil à usage unique : écrit la migration de données `0002_content_data.sql` à partir du contenu du seed.
 // Il charge le seed dans un MySQL jetable (Docker), puis recopie les lignes en SQL. Les photos n'y sont pas :
 // leurs fichiers sont produits par `db:seed`. Lancer : npx tsx scripts/generate-content-migration.ts
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,9 +22,9 @@ const t = await startTestDb();
 try {
   await t.reset();
   const config = testConfig({ STORAGE_LOCAL_DIR: folder });
-  await seedReference(t.db, config, newId);
-  await seedContent(t.db, newId);
-  await seedPlaces(t.db, newId);
+  await seedReference(t.db, config);
+  await seedContent(t.db);
+  await seedPlaces(t.db);
   await seedSite(t.db);
   await seedExtras(t.db, newId, config);
 
@@ -75,7 +75,7 @@ try {
   const header = `-- Contenu historique de la FJKM Antanetibe Fitiavana (livre « Tantara » 1873–2023 et prototypes), en malgache.
 -- Généré par scripts/generate-content-migration.ts : ne pas éditer. Les photos sont ajoutées par \`db:seed\`.
 `;
-  writeFileSync(fileURLToPath(new URL('../src/db/migrations/0004_content_data.sql', import.meta.url)), `${header}${statements.join(BREAK)}\n`);
+  writeFileSync(fileURLToPath(new URL('../src/db/migrations/0002_content_data.sql', import.meta.url)), `${header}${statements.join(BREAK)}\n`);
   console.log(`${statements.length} instructions`);
 } finally {
   await t.stop();

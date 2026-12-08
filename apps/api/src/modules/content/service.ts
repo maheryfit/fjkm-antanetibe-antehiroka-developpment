@@ -1,3 +1,4 @@
+import { insertedId } from '../../db/client.js';
 import { canDo, type ContentMeta } from '@fjkm/contracts';
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
@@ -31,6 +32,8 @@ interface Outcome {
   touched: boolean;
   before?: Row;
   changes?: Record<string, unknown>;
+  /** Identifiant attribué à la ligne créée. */
+  created?: string;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -86,14 +89,16 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
     return row;
   };
 
-  const write = async (auth: Auth, meta: Meta, action: string, id: string, work: (tx: Tx, now: Date) => Promise<Outcome>) => {
+  /** `target` est l'identifiant visé ; à la création, il n'existe qu'après le travail, qui le rend. */
+  const write = async (auth: Auth, meta: Meta, action: string, target: string, work: (tx: Tx, now: Date) => Promise<Outcome>) => {
     const outcome = await db
       .transaction(
         async (tx) => {
           const now = clock();
-          const { touched, before, changes } = await work(tx, now);
+          const { touched, before, changes, created } = await work(tx, now);
+          const id = created ?? target;
           if (touched) {
-            await writeAudit(tx, { userId: auth.userId, action, entity: def.name, entityId: id, ip: meta.ip, requestId: meta.requestId, ...(changes && { changes }) }, ids(), now);
+            await writeAudit(tx, { userId: auth.userId, action, entity: def.name, entityId: id, ip: meta.ip, requestId: meta.requestId, ...(changes && { changes }) }, now);
           }
           const [after] = (await tx.select().from(table).where(eq(table.id, id))) as Row[];
           // Le public est concerné quand l'élément l'était avant ou l'est après.
@@ -145,16 +150,16 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
 
     async create(auth: Auth, raw: Input, meta: Meta) {
       const input = toRow(raw);
-      const id = ids();
+      let id = '';
       await write(auth, meta, 'create', id, async (tx, now) => {
         await def.beforeSave?.(tx, input, undefined);
         const values = Object.fromEntries(def.fields.map((key) => [key, input[key] ?? null]));
-        const slug = def.slug ? { [def.slug.column]: def.slug.from(raw) || id.toLowerCase() } : {};
+        const slug = def.slug ? { [def.slug.column]: def.slug.from(raw) || ids().toLowerCase() } : {};
         const row = { ...values, ...slug, ...def.fixed, ...def.derived?.(values) };
-        await tx.insert(table).values({ id, ...row, status: 'draft', version: 1, createdBy: auth.userId, createdAt: now, ...stamp(auth, now) } as never);
+        id = insertedId(await tx.insert(table).values({ ...row, status: 'draft', version: 1, createdBy: auth.userId, createdAt: now, ...stamp(auth, now) } as never));
         const links = relations ? ((input[relations.key] as string[] | undefined) ?? []) : undefined;
         if (relations && links) await relations.save(tx, id, links);
-        return { touched: true, changes: { ...diff({}, values, def.fields), ...(relations && links && { [relations.key]: [null, links] }) } };
+        return { touched: true, created: id, changes: { ...diff({}, values, def.fields), ...(relations && links && { [relations.key]: [null, links] }) } };
       });
       return get(id);
     },

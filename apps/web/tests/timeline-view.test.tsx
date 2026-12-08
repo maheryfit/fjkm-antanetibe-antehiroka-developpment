@@ -23,9 +23,9 @@ const timeline = {
   categories: [],
   locale: 'mg',
   fallback: false,
-  entries: [{ id: '01J00000000000000000000001', label: '1873', sortYear: 1873, categorySlug: null, text: 'x', facts: [], persons: [], locale: 'mg', fallback: false }],
+  entries: [{ id: '41', label: '1873', sortYear: 1873, categorySlug: null, text: 'x', facts: [], persons: [], locale: 'mg', fallback: false }],
 };
-const ID = '01J00000000000000000000001';
+const ID = '41';
 
 describe('pages de frise', () => {
   it('lit la frise dans la langue de la page et la passe au composant', async () => {

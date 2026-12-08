@@ -4,7 +4,6 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditLog, roles, sessions, users } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
-import { newId } from '../../src/lib/ids.js';
 import { ORIGIN, PASSWORD, apiServer, createUser, login, type ApiServer } from '../helpers/api.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -16,7 +15,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   api = apiServer(t);
 });
 afterAll(async () => t?.stop());
@@ -54,7 +53,7 @@ describe('utilisateurs', () => {
     const duplicate = await admin.call('post', '/users', { name: 'X', email: admin.email.toUpperCase(), roleId: await roleId('viewer') });
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.code).toBe('CONFLICT_UNIQUE');
-    const unknown = await admin.call('post', '/users', { name: 'X', email: 'x@example.test', roleId: newId() });
+    const unknown = await admin.call('post', '/users', { name: 'X', email: 'x@example.test', roleId: '999999' });
     expect(unknown.body.errors[0]).toMatchObject({ field: 'roleId' });
   });
   it('liste avec recherche sans accents, filtres, tri et pagination', async () => {
@@ -129,7 +128,7 @@ describe('utilisateurs', () => {
     const admin = await actor('admin');
     const target = await createUser(t, api);
     await admin.call('patch', `/users/${target.id}`, { name: 'Vao' }).set('If-Match', version(1)).expect(200);
-    const [row] = await t.db.select().from(auditLog).where(eq(auditLog.entityId, target.id));
+    const [row] = await t.db.select().from(auditLog).where(and(eq(auditLog.entity, 'users'), eq(auditLog.entityId, target.id)));
     expect(row).toMatchObject({ userId: admin.id, action: 'update', entity: 'users', changes: { name: ['Rasoa', 'Vao'] } });
     expect(row?.requestId).toHaveLength(26);
   });
@@ -207,7 +206,7 @@ describe('autorisation de chaque route', () => {
     const guarded = api.definitions.flatMap((d) => (typeof d.access === 'object' && 'module' in d.access ? [{ ...d, access: d.access }] : []));
     expect(guarded.length).toBeGreaterThan(10);
     for (const def of guarded) {
-      const res = await who.call(def.method, def.path.replace(':id', newId()), def.method === 'get' ? undefined : {});
+      const res = await who.call(def.method, def.path.replace(':id', '999999'), def.method === 'get' ? undefined : {});
       const allowed = matrix[def.access.module]?.[def.access.action] === true;
       expect({ route: `${def.method} ${def.path}`, forbidden: res.status === ERROR_CODES.FORBIDDEN }).toEqual({ route: `${def.method} ${def.path}`, forbidden: !allowed });
     }

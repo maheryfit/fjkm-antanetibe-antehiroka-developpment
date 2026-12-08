@@ -60,7 +60,7 @@ Vérifiées le **3 décembre 2026** (`npm view <paquet> version`, pages de versi
 | Planification | `croner` 11.0.1 | |
 | Médias | `sharp` 0.35.6 (formulaires lus par Node, signature vérifiée par l’API) | |
 | E-mail | `nodemailer` 10.6.3 | |
-| Identifiants | `ulid` 3.0.2 | |
+| Noms de fichiers, corrélation des requêtes | `ulid` 3.0.2 | Les clés des tables sont attribuées par MySQL |
 | Documentation API | `@asteasolutions/zod-to-openapi` 9.1.0 · `swagger-ui-express` 5.0.1 | |
 | Tests | `vitest` 5.1.2 · `supertest` 7.3.2 · `testcontainers` + `@testcontainers/mysql` 12.2.2 · `@playwright/test` 1.65.2 · `@testing-library/react` 16.3.3 · `msw` 3.0.8 · `@axe-core/playwright` 4.14.1 | |
 | Qualité | `eslint` 10.16.0 · `typescript-eslint` 8.74.0 · `prettier` 3.10.1 · `husky` 9.1.7 · `lint-staged` 17.6.3 · `@commitlint/cli` 21.3.0 | |
@@ -247,7 +247,7 @@ apps/admin/
 | B. Prisma | Excellent | Fiables | Moteur supplémentaire, abstraction plus lourde |
 | C. Knex / SQL brut | Moyen | Manuelles | Plus de code à maintenir |
 
-**Décision** : A, pool `mysql2`, **UTC** partout, `utf8mb4`, `InnoDB`, clés `CHAR(26)` ULID. Détail : [DATABASE.md](./DATABASE.md). **Conséquences** : les migrations sont du SQL relu en PR ; pas de modification manuelle de la base en production. **Actions** : [ ] schéma initial ; [ ] seed idempotent ; [ ] job de sauvegarde.
+**Décision** : A, pool `mysql2`, **UTC** partout, `utf8mb4`, `InnoDB`, clés `INT UNSIGNED AUTO_INCREMENT`. Détail : [DATABASE.md](./DATABASE.md). **Conséquences** : les migrations sont du SQL relu en PR ; pas de modification manuelle de la base en production. **Actions** : [ ] schéma initial ; [ ] seed idempotent ; [ ] job de sauvegarde.
 
 ### ADR-007 — Monitoring : Sentry + Prometheus + logs JSON + vérifications synthétiques
 **Contexte.** Exigence : monitoring par paquets côté backend **et** frontend ; le back office doit aussi afficher la santé du site.

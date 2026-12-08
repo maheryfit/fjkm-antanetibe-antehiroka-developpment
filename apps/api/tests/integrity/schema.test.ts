@@ -22,12 +22,17 @@ describe('schéma migré', () => {
     );
     expect(found.map((row) => row.name).sort()).toEqual(TABLES);
   });
-  it('stocke tous les ULID en ascii_bin', async () => {
+  it('numérote chaque ligne en entier auto_increment (bigint pour les mesures), et toute référence a le même type', async () => {
     const columns = await t.query(
-      "SELECT table_name AS t, column_name AS c, collation_name AS collation FROM information_schema.columns WHERE table_schema = DATABASE() AND column_type = 'char(26)'",
+      "SELECT table_name AS t, column_name AS c, column_type AS type, extra AS extra FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name <> '__drizzle_migrations' AND (column_name = 'id' OR column_name LIKE '%\\_id' OR column_name LIKE '%\\_by')",
     );
-    expect(columns.length).toBeGreaterThan(40);
-    expect(columns.filter((column) => column.collation !== 'ascii_bin')).toEqual([]);
+    const keys = columns.filter((column) => column.c === 'id');
+    expect(keys.length).toBeGreaterThan(20);
+    expect(keys.filter((column) => !/^(int|bigint) unsigned$/.test(column.type) || !/auto_increment/i.test(column.extra))).toEqual([]);
+    // request_id corrèle des requêtes HTTP et sentry_event_id vient de Sentry : ce ne sont pas des identifiants de lignes.
+    const references = columns.filter((column) => !['id', 'request_id', 'sentry_event_id'].includes(column.c));
+    expect(references.length).toBeGreaterThan(30);
+    expect(references.filter((column) => column.type !== 'int unsigned').map((column) => `${column.t}.${column.c}`)).toEqual([]);
   });
   it('met à jour updated_at automatiquement', async () => {
     const columns = await t.query(

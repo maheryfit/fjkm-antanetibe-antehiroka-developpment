@@ -23,7 +23,7 @@ beforeAll(async () => {
   folder = mkdtempSync(join(tmpdir(), 'fjkm-extras-'));
   await freshApi(t);
   api = apiServer(t, { STORAGE_LOCAL_DIR: folder });
-  await seedContent(t.db, newId);
+  await seedContent(t.db);
   await seedSite(t.db);
   first = await seedExtras(t.db, newId, api.config);
 }, 600_000);
@@ -59,7 +59,7 @@ describe('compléments du prototype', () => {
     }
   });
   it('garde l’ordre du livre', async () => {
-    const orders = await t.query("SELECT m.sort_order FROM media m JOIN departments d ON d.id = m.owner_id WHERE d.slug = 'svm-rf' ORDER BY m.sort_order");
+    const orders = await t.query("SELECT m.sort_order FROM media m JOIN departments d ON d.id = m.owner_id AND m.owner_type = 'department' WHERE d.slug = 'svm-rf' ORDER BY m.sort_order");
     expect(orders.map((row) => row.sort_order)).toEqual(Array.from({ length: 12 }, (_, index) => index));
   });
   it('conserve les textes des groupes d’olona et les compléments des jobily', async () => {
@@ -68,7 +68,7 @@ describe('compléments du prototype', () => {
     expect(res.body.data.olona).toHaveLength(8);
     expect(res.body.data.olona[0].lead).toContain('Ireo Raiamandreny');
     expect(res.body.data.jubilees['150'].committee).toEqual(['Atoa RAJERISON Liva']);
-    expect(res.body.data.jubilees['150'].galleries.reduce((sum: number, g: { photos: number }) => sum + g.photos, 0)).toBe(await count('SELECT count(*) AS n FROM media m JOIN jubilees j ON j.id = m.owner_id WHERE j.n = 150'));
+    expect(res.body.data.jubilees['150'].galleries.reduce((sum: number, g: { photos: number }) => sum + g.photos, 0)).toBe(await count("SELECT count(*) AS n FROM media m JOIN jubilees j ON j.id = m.owner_id AND m.owner_type = 'jubilee' WHERE j.n = 150"));
   });
   it('ajoute les passages du livre absents des prototypes : avant-propos, mot de l’auteur, orgue', async () => {
     const { book } = (await request(api.app).get('/api/v1/public/site')).body.data;
@@ -92,10 +92,10 @@ describe('compléments du prototype', () => {
   });
   it('est idempotent et ne reprend ni les blocs ni les photos modifiés par l’équipe', async () => {
     await t.query("UPDATE departments SET blocks = JSON_ARRAY(JSON_OBJECT('h', 'Corrigé')) WHERE slug = 'sa'");
-    await t.query("DELETE m FROM media m JOIN departments d ON d.id = m.owner_id WHERE d.slug = 'sa' AND m.sort_order > 0");
+    await t.query("DELETE m FROM media m JOIN departments d ON d.id = m.owner_id AND m.owner_type = 'department' WHERE d.slug = 'sa' AND m.sort_order > 0");
     await expect(seedExtras(t.db, newId, api.config)).resolves.toEqual({ blocks: 0, photos: 0 });
     expect(json((await t.query("SELECT blocks FROM departments WHERE slug = 'sa'"))[0]?.blocks)).toEqual([{ h: 'Corrigé' }]);
-    expect(await count("SELECT count(*) AS n FROM media m JOIN departments d ON d.id = m.owner_id WHERE d.slug = 'sa'")).toBe(1);
+    expect(await count("SELECT count(*) AS n FROM media m JOIN departments d ON d.id = m.owner_id AND m.owner_type = 'department' WHERE d.slug = 'sa'")).toBe(1);
   });
   it('dit clairement quand le dossier des photos manque', async () => {
     await t.query('DELETE FROM media');

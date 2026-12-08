@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SITE } from '../../src/db/seed/site-data.js';
 import { seedPlaces } from '../../src/db/seed/places.js';
 import { seedSite } from '../../src/db/seed/site.js';
-import { newId } from '../../src/lib/ids.js';
 import { freshApi } from '../helpers/content.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
 
@@ -21,7 +20,7 @@ const keysDeep = (value: unknown): string[] =>
 
 describe('lieux', () => {
   it('charge l’église à la position de la landing, lieu principal publié ; le parking en brouillon non confirmé', async () => {
-    await expect(seedPlaces(t.db, newId)).resolves.toBe(2);
+    await expect(seedPlaces(t.db)).resolves.toBe(2);
     const places = await t.query('SELECT name, type, address, hours, notes, is_main, status, coordinates_confirmed, lat, lng FROM places ORDER BY name');
     const church = places.find((p) => p.type === 'church');
     expect(church).toMatchObject({
@@ -39,9 +38,9 @@ describe('lieux', () => {
     expect(await t.query('SELECT id FROM places WHERE main_flag = 1')).toHaveLength(1);
   });
   it('est idempotent et ne reprend pas un lieu modifié par l’équipe', async () => {
-    await seedPlaces(t.db, newId);
+    await seedPlaces(t.db);
     await t.query("UPDATE places SET hours = 'Alahady 09:00', coordinates_confirmed = 0 WHERE type = 'church'");
-    await expect(seedPlaces(t.db, newId)).resolves.toBe(2);
+    await expect(seedPlaces(t.db)).resolves.toBe(2);
     expect(await t.query('SELECT id FROM places')).toHaveLength(2);
     expect((await t.query("SELECT hours, coordinates_confirmed FROM places WHERE type = 'church'"))[0]).toMatchObject({ hours: 'Alahady 09:00', coordinates_confirmed: 0 });
   });

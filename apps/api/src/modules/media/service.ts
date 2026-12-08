@@ -1,3 +1,4 @@
+import { insertedId } from '../../db/client.js';
 import { canDo, type MediaDto, type MediaOwnerType, type ModuleId } from '@fjkm/contracts';
 import { eq } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
@@ -11,7 +12,7 @@ import { reencode } from '../../lib/images.js';
 import { removeFiles, removeMediaFiles, saveFiles } from '../../lib/storage.js';
 import type { PermissionCache } from '../../middleware/authorize.js';
 import type { Meta } from '../roles/service.js';
-import { mediaDto } from './dto.js';
+import { fileStem, mediaDto } from './dto.js';
 import { findMedia, findOwner, fixedModule, nextSortOrder, photosOf } from './repository.js';
 
 export interface MediaDependencies {
@@ -58,10 +59,12 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
       if (!expected) await requireEdit(auth, owner.module);
 
       const { main, variants } = await reencode(input.bytes, config.upload);
-      const id = ids();
+      // Le nom des fichiers est aléatoire : le numéro de la ligne permettrait de deviner les photos des brouillons.
+      const name = ids();
+      let id = '';
       const files = [
-        { name: `${id}.webp`, data: main.data },
-        ...variants.map((variant) => ({ name: `${id}-${variant.width}.webp`, data: variant.data })),
+        { name: `${name}.webp`, data: main.data },
+        ...variants.map((variant) => ({ name: `${name}-${variant.width}.webp`, data: variant.data })),
       ];
       const alt = input.alt || null;
       const caption = input.caption || null;
@@ -73,11 +76,10 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
             const now = clock();
             if (!(await findOwner(tx, ownerType, ownerId, true))) throw unknownOwner();
             sortOrder = await nextSortOrder(tx, ownerType, ownerId);
-            await tx.insert(media).values({
-              id,
+            const inserted = await tx.insert(media).values({
               ownerType,
               ownerId,
-              storageKey: `${id}.webp`,
+              storageKey: `${name}.webp`,
               mime: 'image/webp',
               bytes: main.data.length,
               width: main.width,
@@ -88,10 +90,10 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
               createdBy: auth.userId,
               createdAt: now,
             });
+            id = insertedId(inserted);
             await writeAudit(
               tx,
               { userId: auth.userId, action: 'create', entity: 'media', entityId: id, ip: meta.ip, requestId: meta.requestId, changes: { owner: [null, `${ownerType}:${ownerId}`] } },
-              ids(),
               now,
             );
           },
@@ -105,8 +107,8 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
       const base = config.storage.publicBaseUrl.replace(/[/]$/, '');
       return {
         id,
-        url: `${base}/${id}.webp`,
-        variants: variants.map((variant) => ({ width: variant.width, url: `${base}/${id}-${variant.width}.webp` })),
+        url: `${base}/${name}.webp`,
+        variants: variants.map((variant) => ({ width: variant.width, url: `${base}/${name}-${variant.width}.webp` })),
         width: main.width,
         height: main.height,
         alt,
@@ -129,7 +131,7 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
         const changed = diff(current, next, Object.keys(next));
         if (Object.keys(changed).length > 0) {
           await tx.update(media).set(next).where(eq(media.id, id));
-          await writeAudit(tx, { userId: auth.userId, action: 'update', entity: 'media', entityId: id, ip: meta.ip, requestId: meta.requestId, changes: changed }, ids(), clock());
+          await writeAudit(tx, { userId: auth.userId, action: 'update', entity: 'media', entityId: id, ip: meta.ip, requestId: meta.requestId, changes: changed }, clock());
         }
         return mediaDto(config, { ...current, ...next });
       });
@@ -148,7 +150,7 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
         const exact = mediaIds.length === current.length && new Set(mediaIds).size === mediaIds.length && current.every((row) => mediaIds.includes(row.id));
         if (!exact) throw new AppError('VALIDATION_ERROR', { errors: [{ field: 'mediaIds', code: 'invalid', message: 'Must list exactly the photos of this owner.' }] });
         for (const [sortOrder, id] of mediaIds.entries()) await tx.update(media).set({ sortOrder }).where(eq(media.id, id));
-        await writeAudit(tx, { userId: auth.userId, action: 'reorder', entity: 'media', entityId: null, ip: meta.ip, requestId: meta.requestId, changes: { order: [current.map((row) => row.id), mediaIds] } }, ids(), clock());
+        await writeAudit(tx, { userId: auth.userId, action: 'reorder', entity: 'media', entityId: null, ip: meta.ip, requestId: meta.requestId, changes: { order: [current.map((row) => row.id), mediaIds] } }, clock());
         const byId = new Map(current.map((row) => [row.id, row]));
         return mediaIds.map((id, sortOrder) => mediaDto(config, { ...(byId.get(id) as NonNullable<ReturnType<typeof byId.get>>), sortOrder }));
       });
@@ -160,10 +162,10 @@ export function createMediaService({ config, db, clock, ids, permissions }: Medi
       await requireEdit(auth, await moduleOf(row.ownerType, row.ownerId));
       await db.transaction(async (tx) => {
         await tx.delete(media).where(eq(media.id, id));
-        await writeAudit(tx, { userId: auth.userId, action: 'delete', entity: 'media', entityId: id, ip: meta.ip, requestId: meta.requestId, changes: { owner: [`${row.ownerType}:${row.ownerId}`, null] } }, ids(), clock());
+        await writeAudit(tx, { userId: auth.userId, action: 'delete', entity: 'media', entityId: id, ip: meta.ip, requestId: meta.requestId, changes: { owner: [`${row.ownerType}:${row.ownerId}`, null] } }, clock());
       });
       // Après la validation : un fichier en trop vaut mieux qu'une ligne sans fichier.
-      await removeMediaFiles(config.storage.localDir, id);
+      await removeMediaFiles(config.storage.localDir, fileStem(row.storageKey));
     },
   };
 }

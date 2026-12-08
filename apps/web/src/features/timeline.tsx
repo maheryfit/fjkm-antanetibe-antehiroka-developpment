@@ -16,7 +16,7 @@ import { tagsOf } from '../lib/tags';
 
 export type TimelineKey = keyof typeof PUBLIC_PATHS.timelines;
 const SECTION = { 'town-church': 'fiainana', building: 'fiangonana' } as const;
-const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+const ENTRY_ID = /^[1-9][0-9]{0,9}$/;
 
 const tagsFor = (key: TimelineKey, locale: string) => [...tagsOf(CONTENT_TAGS.timeline(key), locale), ...tagsOf(CONTENT_TAGS.persons, locale)];
 
@@ -25,7 +25,7 @@ export const readTimeline = cache((locale: string, key: TimelineKey) =>
   load(() => publicGet(`/timelines/${key}`, publicTimelineWithEntriesSchema, { locale, tags: tagsFor(key, locale) })),
 );
 export const readEntry = cache((locale: string, key: TimelineKey, id: string) => {
-  if (!ULID.test(id)) notFound();
+  if (!ENTRY_ID.test(id)) notFound();
   return load(() => publicGet(`/timelines/${key}/entries/${id}`, publicEntryDetailSchema, { locale, tags: tagsFor(key, locale) }));
 });
 

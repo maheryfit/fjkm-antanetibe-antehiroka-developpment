@@ -29,7 +29,7 @@ const get = (path: string, headers: Record<string, string> = {}) => {
 const makePublic = (code: string) => t.query('UPDATE languages SET public_enabled = 1 WHERE code = ?', [code]);
 const addApproved = async (type: string, entityId: string, locale: string, fields: object, extra: Record<string, unknown> = {}) =>
   t.query('INSERT INTO content_translations SET ?', [
-    { id: newId(), entity_type: type, entity_id: entityId, locale, fields: JSON.stringify(fields), review_status: 'approved', approved_at: new Date('2026-12-05T10:00:00.000Z'), source_hash: 'a'.repeat(64), ...extra },
+    { entity_type: type, entity_id: entityId, locale, fields: JSON.stringify(fields), review_status: 'approved', approved_at: new Date('2026-12-05T10:00:00.000Z'), source_hash: 'a'.repeat(64), ...extra },
   ]);
 
 describe('langues publiques', () => {
@@ -113,8 +113,8 @@ describe('site', () => {
 
 describe('plan du site', () => {
   const seeded = async () => {
-    await seedContent(t.db, newId);
-    await seedPlaces(t.db, newId);
+    await seedContent(t.db);
+    await seedPlaces(t.db);
   };
   const entry = (res: request.Response, path: string) => res.body.data.find((e: { path: string }) => e.path === path);
 

@@ -14,7 +14,7 @@ Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) · [DATABASE.md](./DATABA
 | Base | `https://<domaine>/api/v1` (admin : même origine via proxy ; landing : `API_INTERNAL_URL` serveur → serveur) |
 | Format | JSON UTF-8, `Content-Type: application/json` (sinon `415`). Exception : `multipart/form-data` pour `/media`. |
 | Casse | champs JSON en `camelCase`, énumérations en `snake_case` ou `kebab-case` selon le domaine |
-| Identifiants | ULID (chaîne de 26 caractères) ; les ressources publiques ont aussi un `slug` |
+| Identifiants | Entier positif transporté comme **chaîne** (`"42"`), à traiter comme opaque ; les ressources publiques ont aussi un `slug` |
 | Dates | ISO 8601 UTC avec millisecondes : `2026-12-03T06:42:41.000Z` |
 | Auth | cookies `httpOnly` (jamais d'en-tête `Authorization` dans les fronts) ; détail dans [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md) |
 | CSRF | toute requête `POST/PUT/PATCH/DELETE` authentifiée envoie `X-CSRF-Token` (obtenu à la connexion / `GET /auth/me`) et un en-tête `Origin` autorisé |

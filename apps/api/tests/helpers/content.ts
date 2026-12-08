@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { newId } from '../../src/lib/ids.js';
 import { seedReference } from '../../src/db/seed/reference.js';
 import { ORIGIN, apiServer, createUser, login, type ApiServer } from './api.js';
 import { testConfig } from './config.js';
@@ -10,7 +9,7 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 /** Base vidée, référentiel chargé, API neuve. */
 export async function freshApi(t: TestDb): Promise<ApiServer> {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   return apiServer(t);
 }
 

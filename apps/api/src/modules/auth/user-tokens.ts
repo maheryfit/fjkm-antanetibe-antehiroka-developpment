@@ -14,7 +14,6 @@ export const invalidToken = () =>
 export async function issueUserToken(
   db: Pick<Database, 'insert' | 'update'>,
   config: Config,
-  ids: () => string,
   { userId, purpose, now }: { userId: string; purpose: Purpose; now: Date },
 ): Promise<string> {
   const token = newOpaqueToken();
@@ -25,7 +24,7 @@ export async function issueUserToken(
     .where(and(eq(userTokens.userId, userId), eq(userTokens.purpose, purpose), isNull(userTokens.usedAt)));
   await db
     .insert(userTokens)
-    .values({ id: ids(), userId, purpose, tokenHash: sha256(token), createdAt: now, expiresAt: new Date(now.getTime() + lifetime) });
+    .values({ userId, purpose, tokenHash: sha256(token), createdAt: now, expiresAt: new Date(now.getTime() + lifetime) });
   return token;
 }
 

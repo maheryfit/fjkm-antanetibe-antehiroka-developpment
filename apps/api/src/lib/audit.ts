@@ -31,6 +31,6 @@ export function diff(
   );
 }
 
-export async function writeAudit(db: Pick<Database, 'insert'>, entry: AuditEntry, id: string, ts: Date): Promise<void> {
-  await db.insert(auditLog).values({ id, ts, ...entry, changes: entry.changes ? maskSensitive(entry.changes) : null });
+export async function writeAudit(db: Pick<Database, 'insert'>, entry: AuditEntry, ts: Date): Promise<void> {
+  await db.insert(auditLog).values({ ts, ...entry, changes: entry.changes ? maskSensitive(entry.changes) : null });
 }

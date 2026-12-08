@@ -86,7 +86,7 @@ Ne jamais inventer une commande : si elle n'est pas dans [SETUP.md](./SETUP.md#5
 
 ### 4.4 Base de données
 - Schéma = [DATABASE.md](./DATABASE.md) ; **toute modification passe par une migration Drizzle** versionnée. Ne **jamais** éditer une migration déjà fusionnée, ni modifier la base à la main.
-- Identifiants **ULID** `CHAR(26)` ; dates en **UTC** `DATETIME(3)` ; noms en `snake_case` ; attention aux **mots réservés MySQL 9** (`groups`, `lead`, …).
+- Identifiants **`INT UNSIGNED AUTO_INCREMENT`** (chaînes opaques dans l’application et l’API ; décision du 2026-12-08) ; dates en **UTC** `DATETIME(3)` ; noms en `snake_case` ; attention aux **mots réservés MySQL 9** (`groups`, `lead`, …).
 - Contraintes (unicité, `CHECK`, clés étrangères, colonnes générées) font partie du schéma : ne pas les remplacer par du code seul.
 - Demander avant : supprimer une colonne/table, changer un type, ajouter un index sur une grande table.
 

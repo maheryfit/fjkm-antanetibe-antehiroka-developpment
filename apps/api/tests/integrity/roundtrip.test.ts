@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, persons } from '../../src/db/schema/index.js';
-import { newId } from '../../src/lib/ids.js';
+import { insertedId } from '../../src/db/client.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
 import { rows } from '../helpers/rows.js';
 
@@ -28,8 +28,7 @@ describe('aller-retour', () => {
     process.env.TZ = 'Indian/Antananarivo';
     try {
       const ts = new Date('2026-12-03T00:30:00.123Z');
-      const id = newId();
-      await t.db.insert(auditLog).values({ id, ts, action: 'create', entity: 'persons' });
+      const id = insertedId(await t.db.insert(auditLog).values({ ts, action: 'create', entity: 'persons' }));
       const [found] = await t.db.select({ ts: auditLog.ts }).from(auditLog).where(eq(auditLog.id, id));
       expect(found?.ts.toISOString()).toBe(ts.toISOString());
       expect((await t.query('SELECT ts FROM audit_log WHERE id = ?', [id]))[0]?.ts).toBe('2026-12-03 00:30:00.123');

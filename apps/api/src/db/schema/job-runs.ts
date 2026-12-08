@@ -1,10 +1,10 @@
 import { index, json, mysqlEnum, mysqlTable, primaryKey, varchar } from 'drizzle-orm/mysql-core';
-import { datetime3, ulid } from './columns.js';
+import { datetime3, serialId } from './columns.js';
 
 export const jobRuns = mysqlTable(
   'job_runs',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     job: varchar('job', { length: 40 }).notNull(),
     startedAt: datetime3('started_at').notNull(),
     finishedAt: datetime3('finished_at'),

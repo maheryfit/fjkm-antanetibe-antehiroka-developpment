@@ -1,10 +1,10 @@
 import { mysqlEnum, mysqlTable, primaryKey, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
-import { ulid } from './columns.js';
+import { serialId } from './columns.js';
 
 export const timelines = mysqlTable(
   'timelines',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     key: varchar('key', { length: 30 }).notNull(),
     title: varchar('title', { length: 160 }).notNull(),
     module: varchar('module', { length: 30 }).notNull(),

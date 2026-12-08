@@ -48,9 +48,9 @@ describe('migration du contenu', () => {
   });
   it('laisse le seed compléter sans rien doubler, et l’API publique sert le tout avec ses photos', async () => {
     const config = testConfig({ STORAGE_LOCAL_DIR: folder });
-    await seedReference(t.db, config, newId);
-    await seedContent(t.db, newId);
-    await seedPlaces(t.db, newId);
+    await seedReference(t.db, config);
+    await seedContent(t.db);
+    await seedPlaces(t.db);
     await seedSite(t.db);
     await expect(seedExtras(t.db, newId, config)).resolves.toEqual({ blocks: 0, photos: 97 });
     expect(await counts()).toEqual(EXPECTED);
@@ -62,7 +62,7 @@ describe('migration du contenu', () => {
   }, 600_000);
   it('ne double rien sur une base déjà remplie, même avec d’autres identifiants', async () => {
     // Cas d'une base chargée par le seed avant l'arrivée de la migration : on rejoue ses instructions dessus.
-    const sql = readFileSync(new URL('../../src/db/migrations/0004_content_data.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../../src/db/migrations/0002_content_data.sql', import.meta.url), 'utf8');
     await t.query("UPDATE departments SET title = 'Corrigé par l’équipe' WHERE slug = 'sa'");
     for (const statement of sql.split('--> statement-breakpoint')) await t.query(statement);
     expect(await counts()).toEqual(EXPECTED);

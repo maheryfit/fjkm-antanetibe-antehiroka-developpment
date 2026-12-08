@@ -1,3 +1,4 @@
+import { insertedId } from '../../db/client.js';
 import type { UserDto } from '@fjkm/contracts';
 import { isUiLocale } from '@fjkm/i18n';
 import { eq } from 'drizzle-orm';
@@ -43,12 +44,12 @@ const emailTaken = (error: unknown) =>
     : error;
 const invalid = (field: string, code: string, message: string) => new AppError('VALIDATION_ERROR', { errors: [{ field, code, message }] });
 
-export function createUserService({ config, db, clock, ids, mailer, logger }: UserDependencies) {
+export function createUserService({ config, db, clock, mailer, logger }: UserDependencies) {
   const write = <T>(auth: Auth, work: (tx: Tx, actor: Actor, now: Date) => Promise<T>) =>
     db.transaction(async (tx) => work(tx, await actorOf(tx, auth), clock()), { isolationLevel: 'read committed' });
 
   const audit = (tx: Tx, auth: Auth, meta: Meta, action: string, entityId: string, changes?: Record<string, unknown>) =>
-    writeAudit(tx, { userId: auth.userId, action, entity: 'users', entityId, ip: meta.ip, requestId: meta.requestId, ...(changes && { changes }) }, ids(), clock());
+    writeAudit(tx, { userId: auth.userId, action, entity: 'users', entityId, ip: meta.ip, requestId: meta.requestId, ...(changes && { changes }) }, clock());
 
   async function roleFor(tx: Tx, actor: Actor, roleId: string) {
     const role = await findRole(tx, roleId);
@@ -75,7 +76,7 @@ export function createUserService({ config, db, clock, ids, mailer, logger }: Us
     const record = await findRecord(db, id);
     if (!record) return;
     const { user } = record;
-    const token = await issueUserToken(db, config, ids, { userId: id, purpose: 'invite', now: clock() });
+    const token = await issueUserToken(db, config, { userId: id, purpose: 'invite', now: clock() });
     const text = renderEmail('invite', emailLocale(config, user.uiLocale), {
       name: user.name,
       link: adminLink(config, 'invitation', token),
@@ -101,11 +102,11 @@ export function createUserService({ config, db, clock, ids, mailer, logger }: Us
 
     async create(auth: Auth, input: { name: string; email: string; roleId: string; uiLocale?: string | undefined }, meta: Meta): Promise<UserDto> {
       if (input.uiLocale && !isUiLocale(input.uiLocale)) throw new AppError('UI_LOCALE_UNAVAILABLE');
-      const id = ids();
+      let id = '';
       await write(auth, async (tx, actor, now) => {
         await roleFor(tx, actor, input.roleId);
         const { name, email, roleId } = input;
-        await tx.insert(users).values({ id, name, email, roleId, uiLocale: input.uiLocale ?? null, createdAt: now, updatedAt: now });
+        id = insertedId(await tx.insert(users).values({ name, email, roleId, uiLocale: input.uiLocale ?? null, createdAt: now, updatedAt: now }));
         await audit(tx, auth, meta, 'create', id, { name: [null, name], email: [null, email], roleId: [null, roleId] });
       }).catch((error: unknown) => {
         throw emailTaken(error);

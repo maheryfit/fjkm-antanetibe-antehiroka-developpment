@@ -5,7 +5,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedContent } from '../../src/db/seed/content.js';
 import { seedPlaces } from '../../src/db/seed/places.js';
 import { seedSite } from '../../src/db/seed/site.js';
-import { newId } from '../../src/lib/ids.js';
 import { type ApiServer } from '../helpers/api.js';
 import { freshApi } from '../helpers/content.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -18,8 +17,8 @@ beforeAll(async () => {
 afterAll(async () => t?.stop());
 beforeEach(async () => {
   api = await freshApi(t);
-  await seedContent(t.db, newId);
-  await seedPlaces(t.db, newId);
+  await seedContent(t.db);
+  await seedPlaces(t.db);
   await seedSite(t.db);
 });
 
@@ -27,7 +26,7 @@ const get = (path: string) => request(api.app).get(`/api/v1${path}`);
 const makePublic = (code: string) => t.query('UPDATE languages SET public_enabled = 1 WHERE code = ?', [code]);
 const addApproved = (type: string, entityId: string, locale: string, fields: object, extra: Record<string, unknown> = {}) =>
   t.query('INSERT INTO content_translations SET ?', [
-    { id: newId(), entity_type: type, entity_id: entityId, locale, fields: JSON.stringify(fields), review_status: 'approved', approved_at: new Date('2026-12-05T10:00:00.000Z'), source_hash: 'a'.repeat(64), ...extra },
+    { entity_type: type, entity_id: entityId, locale, fields: JSON.stringify(fields), review_status: 'approved', approved_at: new Date('2026-12-05T10:00:00.000Z'), source_hash: 'a'.repeat(64), ...extra },
   ]);
 const one = async (sql: string, params: unknown[] = []): Promise<RowDataPacket> => ((await t.query(sql, params))[0] ?? {}) as RowDataPacket;
 const keysDeep = (value: unknown): string[] => (value && typeof value === 'object' ? Object.entries(value).flatMap(([key, inner]) => [key, ...keysDeep(inner)]) : []);
@@ -50,8 +49,8 @@ describe('olona', () => {
   });
   it('rend le détail avec photos ordonnées et entrées de frise liées ; 404 pour brouillon, supprimée ou inconnue', async () => {
     const person = await one("SELECT id, slug FROM persons WHERE status = 'published' AND slug IN (SELECT person_slug FROM (SELECT 'x' AS person_slug) z) OR slug = 'rakotomanga-i-1886-1964' LIMIT 1");
-    await t.query('INSERT INTO media SET ?', [{ id: newId(), owner_type: 'person', owner_id: person.id, storage_key: 'b.webp', mime: 'image/webp', bytes: 1, width: 1000, height: 500, alt: 'Seconde', sort_order: 1 }]);
-    await t.query('INSERT INTO media SET ?', [{ id: newId(), owner_type: 'person', owner_id: person.id, storage_key: 'a.webp', mime: 'image/webp', bytes: 1, width: 300, height: 200, alt: 'Première', caption: 'Taona 1920', sort_order: 0 }]);
+    await t.query('INSERT INTO media SET ?', [{ owner_type: 'person', owner_id: person.id, storage_key: 'b.webp', mime: 'image/webp', bytes: 1, width: 1000, height: 500, alt: 'Seconde', sort_order: 1 }]);
+    await t.query('INSERT INTO media SET ?', [{ owner_type: 'person', owner_id: person.id, storage_key: 'a.webp', mime: 'image/webp', bytes: 1, width: 300, height: 200, alt: 'Première', caption: 'Taona 1920', sort_order: 0 }]);
     const res = await get(`/public/persons/${person.slug}`);
     expect(publicResponse(publicPersonDetailSchema).safeParse(res.body).success).toBe(true);
     expect(res.body.data.photos.map((p: { alt: string }) => p.alt)).toEqual(['Première', 'Seconde']);
@@ -130,7 +129,7 @@ describe('frises', () => {
   it('rend le détail avec photos, précédent et suivant ; extrémités nulles', async () => {
     const list = (await get('/public/timelines/building')).body.data.entries as { id: string; label: string }[];
     const middle = list[3];
-    await t.query('INSERT INTO media SET ?', [{ id: newId(), owner_type: 'timeline_entry', owner_id: middle?.id, storage_key: 'c.webp', mime: 'image/webp', bytes: 1, width: 800, height: 600, alt: 'Sary', sort_order: 0 }]);
+    await t.query('INSERT INTO media SET ?', [{ owner_type: 'timeline_entry', owner_id: middle?.id, storage_key: 'c.webp', mime: 'image/webp', bytes: 1, width: 800, height: 600, alt: 'Sary', sort_order: 0 }]);
     const res = await get(`/public/timelines/building/entries/${middle?.id}`);
     expect(publicResponse(publicEntryDetailSchema).safeParse(res.body).success).toBe(true);
     expect(res.body.data.previous).toEqual({ id: list[2]?.id, label: list[2]?.label });
@@ -144,7 +143,7 @@ describe('frises', () => {
   it('saute un brouillon pour le précédent et le suivant, et le refuse en détail', async () => {
     const all = await t.query("SELECT e.id FROM timeline_entries e JOIN timelines tl ON tl.id = e.timeline_id WHERE tl.`key` = 'building' AND e.status = 'published' ORDER BY e.sort_year, e.id");
     const list = (await get('/public/timelines/building')).body.data.entries as { id: string }[];
-    expect(list.map((e) => e.id).sort()).toEqual(all.map((e) => e.id).sort());
+    expect(list.map((e) => e.id).sort()).toEqual(all.map((e) => String(e.id)).sort());
     const draft = await one("SELECT e.id FROM timeline_entries e JOIN timelines tl ON tl.id = e.timeline_id WHERE tl.`key` = 'building' AND e.status = 'draft' LIMIT 1");
     expect((await get(`/public/timelines/building/entries/${draft.id}`)).status).toBe(404);
     expect(list.map((e) => e.id)).not.toContain(draft.id);

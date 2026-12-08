@@ -37,15 +37,14 @@ async function ownerId(db: Database, owner: Owner): Promise<string | undefined> 
 /** Même traitement qu'un envoi depuis le back office : WebP, variantes, métadonnées abandonnées. */
 async function addPhoto(db: Database, ids: () => string, config: Config, photo: Photo, owner: string, sortOrder: number, now: Date): Promise<void> {
   const { main, variants } = await reencode(await readFile(join(config.seed.imagesDir, photo.file)), config.upload);
-  const id = ids();
-  const files = [{ name: `${id}.webp`, data: main.data }, ...variants.map((variant) => ({ name: `${id}-${variant.width}.webp`, data: variant.data }))];
+  const name = ids();
+  const files = [{ name: `${name}.webp`, data: main.data }, ...variants.map((variant) => ({ name: `${name}-${variant.width}.webp`, data: variant.data }))];
   await saveFiles(config.storage.localDir, files);
   try {
     await db.insert(media).values({
-      id,
       ownerType: photo.owner.type,
       ownerId: owner,
-      storageKey: `${id}.webp`,
+      storageKey: `${name}.webp`,
       mime: 'image/webp',
       bytes: main.data.length,
       width: main.width,

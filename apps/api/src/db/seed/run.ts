@@ -11,11 +11,11 @@ import { seedReference } from './reference.js';
 const logger = createLogger(config);
 const database = createDb(config.db);
 try {
-  await seedReference(database.db, config, newId);
+  await seedReference(database.db, config);
   logger.info('référentiel chargé');
   if (config.seed.content) {
-    logger.info(await seedContent(database.db, newId), 'contenu historique chargé');
-    logger.info({ places: await seedPlaces(database.db, newId) }, 'lieux chargés');
+    logger.info(await seedContent(database.db), 'contenu historique chargé');
+    logger.info({ places: await seedPlaces(database.db) }, 'lieux chargés');
     await seedSite(database.db);
     logger.info('profil et textes du site chargés');
     logger.info(await seedExtras(database.db, newId, config), 'pages des sampana et photos chargées');

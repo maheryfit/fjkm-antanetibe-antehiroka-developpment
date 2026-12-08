@@ -2,7 +2,6 @@ import { departmentCreateSchema, entryCreateSchema, jubileeCreateSchema, pastorC
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CONTENT } from '../../src/db/seed/content-data.js';
 import { seedContent } from '../../src/db/seed/content.js';
-import { newId } from '../../src/lib/ids.js';
 import { actorWith, freshApi } from '../helpers/content.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
 
@@ -14,7 +13,7 @@ beforeAll(async () => {
 afterAll(async () => t?.stop());
 beforeEach(async () => {
   const api = await freshApi(t);
-  await seedContent(t.db, newId);
+  await seedContent(t.db);
   admin = await actorWith(t, api, 'admin');
 });
 
@@ -23,7 +22,7 @@ const count = async (sql: string) => Number((await t.query(sql))[0]?.total);
 
 describe('contenu historique', () => {
   it('charge les effectifs du prototype et les renvoie', async () => {
-    await expect(seedContent(t.db, newId)).resolves.toEqual({ persons: 26, pastors: 10, fiainana: 27, fiangonana: 22, departments: 12, jubilees: 7 });
+    await expect(seedContent(t.db)).resolves.toEqual({ persons: 26, pastors: 10, fiainana: 27, fiangonana: 22, departments: 12, jubilees: 7 });
     expect(await count('SELECT COUNT(*) AS total FROM persons')).toBe(26);
     expect(await count('SELECT COUNT(*) AS total FROM pastors')).toBe(10);
     expect(await count('SELECT COUNT(*) AS total FROM timeline_entries')).toBe(49);
@@ -31,7 +30,7 @@ describe('contenu historique', () => {
     expect(await count('SELECT COUNT(*) AS total FROM jubilees')).toBe(7);
   });
   it('est idempotent : relancer ne duplique rien', async () => {
-    await seedContent(t.db, newId);
+    await seedContent(t.db);
     expect(await count('SELECT COUNT(*) AS total FROM persons')).toBe(26);
     expect(await count('SELECT COUNT(*) AS total FROM timeline_entries')).toBe(49);
     expect(await count('SELECT COUNT(*) AS total FROM timeline_entry_persons')).toBe(34);
@@ -64,7 +63,7 @@ describe('contenu historique', () => {
     expect(linked).toHaveLength([...CONTENT.fiainana, ...CONTENT.fiangonana].filter((e) => e.personSlugs.length > 0).length);
   });
   it('respecte les schémas de l’API : chaque ligne serait acceptée à la création', () => {
-    for (const p of CONTENT.persons) expect(personCreateSchema.safeParse({ name: p.name, roleLabel: p.roleLabel, groupId: '01HZZZZZZZZZZZZZZZZZZZZZZA', yearsLabel: p.yearsLabel, note: p.note }).error).toBeUndefined();
+    for (const p of CONTENT.persons) expect(personCreateSchema.safeParse({ name: p.name, roleLabel: p.roleLabel, groupId: '1', yearsLabel: p.yearsLabel, note: p.note }).error).toBeUndefined();
     for (const p of CONTENT.pastors) expect(pastorCreateSchema.safeParse({ name: p.name, yearsLabel: p.yearsLabel, startYear: p.startYear, endYear: p.endYear, isCurrent: p.isCurrent }).error).toBeUndefined();
     for (const e of [...CONTENT.fiainana, ...CONTENT.fiangonana]) expect(entryCreateSchema.safeParse({ label: e.label, text: e.text }).error).toBeUndefined();
     for (const d of CONTENT.departments) expect(departmentCreateSchema.safeParse({ code: d.code, name: d.name, title: d.title, foundedYear: d.foundedYear, foundedText: d.foundedText, info: d.info, verses: d.verses }).error).toBeUndefined();
@@ -73,7 +72,7 @@ describe('contenu historique', () => {
   it('ne crée aucune photo et exige le référentiel', async () => {
     expect(await count('SELECT COUNT(*) AS total FROM media')).toBe(0);
     await t.reset();
-    await expect(seedContent(t.db, newId)).rejects.toThrow(/référentiel/);
+    await expect(seedContent(t.db)).rejects.toThrow(/référentiel/);
   });
   it('rend le contenu lisible par l’API, trié et paginé', async () => {
     const jubilees = await list('/jubilees');

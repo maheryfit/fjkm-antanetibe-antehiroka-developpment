@@ -45,8 +45,8 @@ describe('anciens liens du prototype', () => {
   });
   it('redirige vers l’entrée de même libellé et même début de texte, dans la langue demandée', async () => {
     const target = LEGACY_ENTRIES.b2 as { label: string; start: string };
-    serve([entry('01J00000000000000000000001', target.label, 'Un autre texte de la même année'), entry('01J00000000000000000000002', target.label, `${target.start} et la suite`)]);
-    await expect(get('b2', 'fr')).resolves.toEqual({ status: 308, location: '/fr/fiangonana/01J00000000000000000000002' });
+    serve([entry('41', target.label, 'Un autre texte de la même année'), entry('42', target.label, `${target.start} et la suite`)]);
+    await expect(get('b2', 'fr')).resolves.toEqual({ status: 308, location: '/fr/fiangonana/42' });
     expect(api.hits.at(-1)).toBe('/api/v1/public/timelines/building?lang=mg');
   });
   it('retombe sur l’accueil pour un identifiant inconnu, une entrée disparue ou une API arrêtée', async () => {

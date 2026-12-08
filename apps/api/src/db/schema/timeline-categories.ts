@@ -1,12 +1,12 @@
 import { foreignKey, mysqlTable, primaryKey, smallint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
-import { ulid } from './columns.js';
+import { refId, serialId } from './columns.js';
 import { timelines } from './timelines.js';
 
 export const timelineCategories = mysqlTable(
   'timeline_categories',
   {
-    id: ulid('id').notNull(),
-    timelineId: ulid('timeline_id').notNull(),
+    id: serialId(),
+    timelineId: refId('timeline_id').notNull(),
     slug: varchar('slug', { length: 40 }).notNull(),
     label: varchar('label', { length: 80 }).notNull(),
     sortOrder: smallint('sort_order').notNull().default(0),

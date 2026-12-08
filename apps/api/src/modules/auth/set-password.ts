@@ -16,7 +16,6 @@ const refuse = (code: string, message: string) =>
 export async function setPassword(
   db: Writer,
   config: Config,
-  ids: () => string,
   user: User,
   password: string,
   now: Date,
@@ -34,7 +33,7 @@ export async function setPassword(
     if (await verifyPassword(hash, password)) throw refuse('reused', 'Password was used recently.');
   }
   if (user.passwordHash) {
-    await db.insert(passwordHistory).values({ id: ids(), userId: user.id, passwordHash: user.passwordHash, createdAt: now });
+    await db.insert(passwordHistory).values({ userId: user.id, passwordHash: user.passwordHash, createdAt: now });
   }
   await db
     .update(users)

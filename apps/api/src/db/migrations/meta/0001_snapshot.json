@@ -1,6 +1,6 @@
 {
-  "id": "f5c7d265-74d0-477f-ab02-c019f6f2422b",
-  "prevId": "418ee6b5-8179-43a5-a9e7-5f818a97498d",
+  "id": "5e709b2e-fd6f-4e41-b342-52d87e6c65cc",
+  "prevId": "e7516661-fab8-4650-a2ce-35a176e10030",
   "version": "5",
   "dialect": "mysql",
   "tables": {
@@ -72,7 +72,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -87,7 +87,7 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -108,7 +108,7 @@
         },
         "entity_id": {
           "name": "entity_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -192,7 +192,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -207,7 +207,7 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -326,7 +326,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -340,7 +340,7 @@
         },
         "entity_id": {
           "name": "entity_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -420,7 +420,7 @@
         },
         "approved_by": {
           "name": "approved_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -442,14 +442,14 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -586,7 +586,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -679,14 +679,14 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -793,7 +793,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -863,7 +863,7 @@
       "columns": {
         "term_id": {
           "name": "term_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1076,7 +1076,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1162,7 +1162,7 @@
         },
         "resolved_by": {
           "name": "resolved_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1230,7 +1230,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1305,7 +1305,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1370,14 +1370,14 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1475,7 +1475,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1489,7 +1489,7 @@
         },
         "owner_id": {
           "name": "owner_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1553,7 +1553,7 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1609,7 +1609,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1693,14 +1693,14 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "check_id": {
           "name": "check_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1796,7 +1796,7 @@
         },
         "check_id": {
           "name": "check_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1887,12 +1887,81 @@
       "uniqueConstraints": {},
       "checkConstraint": {}
     },
+    "password_history": {
+      "name": "password_history",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int unsigned auto_increment",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "int unsigned",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP(3)"
+        }
+      },
+      "indexes": {
+        "ix_ph_user": {
+          "name": "ix_ph_user",
+          "columns": [
+            "user_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "fk_ph_user": {
+          "name": "fk_ph_user",
+          "tableFrom": "password_history",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "password_history_id_pk": {
+          "name": "password_history_id_pk",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
     "pastors": {
       "name": "pastors",
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1958,14 +2027,14 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2072,7 +2141,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2124,7 +2193,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2178,7 +2247,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2199,7 +2268,7 @@
         },
         "role_label": {
           "name": "role_label",
-          "type": "varchar(120)",
+          "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2220,7 +2289,7 @@
         },
         "group_id": {
           "name": "group_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2250,14 +2319,14 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2373,7 +2442,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2469,14 +2538,14 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2578,14 +2647,14 @@
       "columns": {
         "role_id": {
           "name": "role_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "permission_id": {
           "name": "permission_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2637,7 +2706,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2721,21 +2790,21 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "user_id": {
           "name": "user_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "family_id": {
           "name": "family_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2897,7 +2966,7 @@
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2943,14 +3012,14 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "timeline_id": {
           "name": "timeline_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -3019,21 +3088,21 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "timeline_id": {
           "name": "timeline_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "category_id": {
           "name": "category_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -3091,14 +3160,14 @@
         },
         "created_by": {
           "name": "created_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "updated_by": {
           "name": "updated_by",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -3209,14 +3278,14 @@
       "columns": {
         "entry_id": {
           "name": "entry_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "person_id": {
           "name": "person_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -3276,7 +3345,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -3344,14 +3413,14 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "user_id": {
           "name": "user_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -3441,7 +3510,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned auto_increment",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -3469,7 +3538,7 @@
         },
         "role_id": {
           "name": "role_id",
-          "type": "char(26) character set ascii collate ascii_bin",
+          "type": "int unsigned",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false

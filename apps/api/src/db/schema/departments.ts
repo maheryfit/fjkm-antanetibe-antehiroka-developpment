@@ -1,13 +1,13 @@
 import { sql } from 'drizzle-orm';
 import { check, index, json, mysqlTable, primaryKey, smallint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { contentColumns, ulid } from './columns.js';
+import { contentColumns, serialId } from './columns.js';
 
 /** Sampana. */
 export const departments = mysqlTable(
   'departments',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     slug: varchar('slug', { length: 60 }).notNull(),
     code: varchar('code', { length: 40 }).notNull(),
     name: varchar('name', { length: 80 }),

@@ -9,7 +9,7 @@ Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) (ADR-006) · [API.md](./A
 | Sujet | Règle |
 |---|---|
 | Moteur / jeu de caractères | `InnoDB`, `utf8mb4`, collation `utf8mb4_0900_ai_ci` (insensible à la casse et aux accents pour la recherche) |
-| Identifiants | `id CHAR(26)` **ULID** généré par l'application (`ulid`), colonne `ascii_bin` ; triables par date, non devinables, sûrs en URL |
+| Identifiants | `id INT UNSIGNED AUTO_INCREMENT`, attribué par la base ; références du même type. L'application et l'API les traitent comme des **chaînes opaques**. Ils se devinent : tout accès est contrôlé par les droits, et les **fichiers** des photos gardent un nom aléatoire (ULID). `request_id` (corrélation HTTP) reste un ULID |
 | Dates | `DATETIME(3)` en **UTC**. Connexion ouverte avec `time_zone = '+00:00'`. L'affichage en `Indian/Antananarivo` (UTC+3) est fait par les fronts. |
 | Noms | tables au pluriel `snake_case`, colonnes `snake_case`, FK `<table_singulier>_id` |
 | Colonnes communes (contenu) | `status ENUM('draft','published')`, `version INT UNSIGNED` (concurrence optimiste), `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at` (suppression logique) |
@@ -66,7 +66,7 @@ Domaines : **accès** (roles, permissions, role_permissions, users, sessions, us
 
 ```sql
 CREATE TABLE roles (
-  id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id          INT UNSIGNED NOT NULL,
   `key`       VARCHAR(40)  NOT NULL,                 -- 'admin', 'editor', 'viewer', ou slug personnalisé
   name        VARCHAR(80)  NOT NULL,                 -- 'Administratera', …
   description VARCHAR(255) NULL,
@@ -80,7 +80,7 @@ CREATE TABLE roles (
 
 -- Catalogue FIXE des permissions (issu de packages/contracts : modules × actions), rempli par le seed.
 CREATE TABLE permissions (
-  id      CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id      INT UNSIGNED NOT NULL,
   module  VARCHAR(30) NOT NULL,   -- dashboard, olona, mpitandrina, fiainana, fiangonana, sampana, jobily, logs, mpampiasa, monitor, toerana, fiteny
   action  VARCHAR(20) NOT NULL,   -- view, create, edit, delete, publish, translate
   PRIMARY KEY (id),
@@ -89,19 +89,19 @@ CREATE TABLE permissions (
 ) ENGINE=InnoDB;
 
 CREATE TABLE role_permissions (
-  role_id       CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  permission_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  role_id       INT UNSIGNED NOT NULL,
+  permission_id INT UNSIGNED NOT NULL,
   PRIMARY KEY (role_id, permission_id),
   CONSTRAINT fk_rp_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
   CONSTRAINT fk_rp_perm FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE users (
-  id                  CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id                  INT UNSIGNED NOT NULL,
   name                VARCHAR(80)  NOT NULL,
   email               VARCHAR(190) NOT NULL,          -- stocké en minuscules
   password_hash       VARCHAR(255) NULL,              -- Argon2id ; NULL tant que l'invitation n'est pas acceptée
-  role_id             CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  role_id             INT UNSIGNED NOT NULL,
   status              ENUM('active','disabled') NOT NULL DEFAULT 'active',  -- UI : Mavitrika / Najanona
   failed_login_count  SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   locked_until        DATETIME(3) NULL,
@@ -122,9 +122,9 @@ CREATE TABLE users (
 ) ENGINE=InnoDB;
 
 CREATE TABLE sessions (
-  id                   CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,   -- = claim `sid` du JWT
-  user_id              CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  family_id            CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,   -- chaîne de rotation d'un même login
+  id                   INT UNSIGNED NOT NULL,   -- = claim `sid` du JWT
+  user_id              INT UNSIGNED NOT NULL,
+  family_id            INT UNSIGNED NOT NULL,   -- chaîne de rotation d'un même login
   refresh_token_hash   CHAR(64) CHARACTER SET ascii NOT NULL,                     -- SHA-256 du jeton opaque
   previous_token_hash  CHAR(64) CHARACTER SET ascii NULL,                         -- pour détecter la réutilisation
   remember             TINYINT(1) NOT NULL DEFAULT 0,
@@ -145,8 +145,8 @@ CREATE TABLE sessions (
 ) ENGINE=InnoDB;
 
 CREATE TABLE user_tokens (            -- invitation et réinitialisation de mot de passe
-  id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id     CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id          INT UNSIGNED NOT NULL,
+  user_id     INT UNSIGNED NOT NULL,
   purpose     ENUM('invite','reset') NOT NULL,
   token_hash  CHAR(64) CHARACTER SET ascii NOT NULL,
   expires_at  DATETIME(3) NOT NULL,
@@ -161,8 +161,8 @@ CREATE TABLE user_tokens (            -- invitation et réinitialisation de mot 
 
 ```sql
 CREATE TABLE password_history (     -- empreintes des mots de passe précédents (AUTH §8)
-  id            CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id       CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id            INT UNSIGNED NOT NULL,
+  user_id       INT UNSIGNED NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   created_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id), KEY ix_ph_user (user_id, created_at),
@@ -174,24 +174,24 @@ CREATE TABLE password_history (     -- empreintes des mots de passe précédents
 
 ```sql
 CREATE TABLE person_groups (         -- groupes de la page « Olona » (GROUPS est un mot réservé MySQL)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   slug VARCHAR(60) NOT NULL, title VARCHAR(160) NOT NULL, sort_order SMALLINT NOT NULL DEFAULT 0,
   PRIMARY KEY (id), UNIQUE KEY uq_groups_slug (slug)
 ) ENGINE=InnoDB;
 
 CREATE TABLE persons (               -- Olona
-  id          CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id          INT UNSIGNED NOT NULL,
   slug        VARCHAR(120) NOT NULL,
   name        VARCHAR(80)  NOT NULL,
   role_label  VARCHAR(255) NULL,                  -- « Dadabe · maritrano… » (max 255 ; un libellé historique dépasse 120)
   years_label VARCHAR(40)  NULL,                  -- « 1886 – 1964 »
   note        VARCHAR(300) NULL,
-  group_id    CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  group_id    INT UNSIGNED NOT NULL,
   status      ENUM('draft','published') NOT NULL DEFAULT 'draft',
   published_at DATETIME(3) NULL,
   version     INT UNSIGNED NOT NULL DEFAULT 1,
-  created_by  CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
-  updated_by  CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by  INT UNSIGNED NULL,
+  updated_by  INT UNSIGNED NULL,
   created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   deleted_at  DATETIME(3) NULL,
@@ -206,7 +206,7 @@ CREATE TABLE persons (               -- Olona
 ) ENGINE=InnoDB;
 
 CREATE TABLE pastors (               -- Mpitandrina
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   name VARCHAR(80) NOT NULL,
   years_label VARCHAR(40) NULL,                   -- « 1886 – 1888 »
   start_year SMALLINT UNSIGNED NULL, end_year SMALLINT UNSIGNED NULL,   -- pour le tri chronologique
@@ -214,7 +214,7 @@ CREATE TABLE pastors (               -- Mpitandrina
   current_flag TINYINT(1) GENERATED ALWAYS AS (IF(is_current = 1 AND deleted_at IS NULL AND status = 'published', 1, NULL)) STORED,
   status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
   version INT UNSIGNED NOT NULL DEFAULT 1,
-  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by INT UNSIGNED NULL, updated_by INT UNSIGNED NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   deleted_at DATETIME(3) NULL,
@@ -225,7 +225,7 @@ CREATE TABLE pastors (               -- Mpitandrina
 ) ENGINE=InnoDB;
 
 CREATE TABLE timelines (             -- 2 lignes seedées : town-church (module fiainana), building (module fiangonana)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   `key` VARCHAR(30) NOT NULL, title VARCHAR(160) NOT NULL,
   module VARCHAR(30) NOT NULL,                    -- module de droits : fiainana | fiangonana
   layout ENUM('stage','list') NOT NULL DEFAULT 'list',
@@ -234,24 +234,24 @@ CREATE TABLE timelines (             -- 2 lignes seedées : town-church (module 
 ) ENGINE=InnoDB;
 
 CREATE TABLE timeline_categories (   -- catégories (tanana, finoana…) ou étapes de construction (s0…s5)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  timeline_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
+  timeline_id INT UNSIGNED NOT NULL,
   slug VARCHAR(40) NOT NULL, label VARCHAR(80) NOT NULL, sort_order SMALLINT NOT NULL DEFAULT 0,
   PRIMARY KEY (id), UNIQUE KEY uq_tc (timeline_id, slug),
   CONSTRAINT fk_tc_timeline FOREIGN KEY (timeline_id) REFERENCES timelines(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE timeline_entries (      -- Fiainana / Fiangonana (entrées de frise)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  timeline_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  category_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id INT UNSIGNED NOT NULL,
+  timeline_id INT UNSIGNED NOT NULL,
+  category_id INT UNSIGNED NULL,
   label VARCHAR(30) NOT NULL,                     -- « 1873 », « 1790–1800 », « Fanjakan’Andrianampoinimerina »
   sort_year SMALLINT NULL,                        -- dérivé de `label` pour trier
   body TEXT NOT NULL,                             -- max 2000 caractères côté API (le contenu historique dépasse 300)
   facts JSON NULL,
   status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
   version INT UNSIGNED NOT NULL DEFAULT 1,
-  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by INT UNSIGNED NULL, updated_by INT UNSIGNED NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   deleted_at DATETIME(3) NULL,
@@ -262,8 +262,8 @@ CREATE TABLE timeline_entries (      -- Fiainana / Fiangonana (entrées de frise
 ) ENGINE=InnoDB;
 
 CREATE TABLE timeline_entry_persons ( -- « Olona voalaza »
-  entry_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  person_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  entry_id INT UNSIGNED NOT NULL,
+  person_id INT UNSIGNED NOT NULL,
   sort_order SMALLINT NOT NULL DEFAULT 0,
   PRIMARY KEY (entry_id, person_id),
   CONSTRAINT fk_tep_entry FOREIGN KEY (entry_id) REFERENCES timeline_entries(id) ON DELETE CASCADE,
@@ -271,7 +271,7 @@ CREATE TABLE timeline_entry_persons ( -- « Olona voalaza »
 ) ENGINE=InnoDB;
 
 CREATE TABLE departments (           -- Sampana
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   slug VARCHAR(60) NOT NULL, code VARCHAR(40) NOT NULL, name VARCHAR(80) NULL, title VARCHAR(160) NOT NULL,
   founded_year SMALLINT UNSIGNED NULL, founded_text VARCHAR(120) NULL,
   info VARCHAR(300) NULL,
@@ -279,7 +279,7 @@ CREATE TABLE departments (           -- Sampana
   verses JSON NULL,                               -- [{text, ref?}]
   status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
   version INT UNSIGNED NOT NULL DEFAULT 1,
-  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by INT UNSIGNED NULL, updated_by INT UNSIGNED NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   deleted_at DATETIME(3) NULL,
@@ -290,13 +290,13 @@ CREATE TABLE departments (           -- Sampana
 ) ENGINE=InnoDB;
 
 CREATE TABLE jubilees (              -- Jobily
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   n SMALLINT UNSIGNED NOT NULL,                   -- 100, 150…
   title VARCHAR(80) NOT NULL, when_label VARCHAR(20) NULL, lead_text VARCHAR(300) NULL,   -- `lead` est réservé (fonction de fenêtre)
   facts JSON NULL,                                -- ["…", "…"]
   status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
   version INT UNSIGNED NOT NULL DEFAULT 1,
-  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by INT UNSIGNED NULL, updated_by INT UNSIGNED NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   deleted_at DATETIME(3) NULL,
@@ -306,14 +306,14 @@ CREATE TABLE jubilees (              -- Jobily
 ) ENGINE=InnoDB;
 
 CREATE TABLE media (                 -- photos rattachées à n'importe quel contenu
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   owner_type ENUM('person','pastor','timeline_entry','department','jubilee') NOT NULL,
-  owner_id   CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  owner_id   INT UNSIGNED NOT NULL,
   storage_key VARCHAR(255) NOT NULL,              -- chemin/clé dans le stockage (jamais d'URL en dur)
   mime VARCHAR(40) NOT NULL, bytes INT UNSIGNED NOT NULL, width SMALLINT UNSIGNED NOT NULL, height SMALLINT UNSIGNED NOT NULL,
   alt VARCHAR(200) NULL, caption VARCHAR(300) NULL,
   sort_order SMALLINT NOT NULL DEFAULT 0,
-  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by INT UNSIGNED NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
   KEY ix_media_owner (owner_type, owner_id, sort_order),
@@ -322,7 +322,7 @@ CREATE TABLE media (                 -- photos rattachées à n'importe quel con
 -- owner_id n'a pas de FK (polymorphe) : l'intégrité est assurée par le service + job de purge des orphelins + test d'intégrité.
 
 CREATE TABLE places (                -- Toerana
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   name VARCHAR(120) NOT NULL,
   type ENUM('church','parking','meeting','other') NOT NULL DEFAULT 'other',
   address VARCHAR(255) NULL,
@@ -333,7 +333,7 @@ CREATE TABLE places (                -- Toerana
   main_flag TINYINT(1) GENERATED ALWAYS AS (IF(is_main = 1 AND status = 'published' AND deleted_at IS NULL, 1, NULL)) STORED,
   status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
   version INT UNSIGNED NOT NULL DEFAULT 1,
-  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL, updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by INT UNSIGNED NULL, updated_by INT UNSIGNED NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   deleted_at DATETIME(3) NULL,
@@ -373,9 +373,9 @@ CREATE TABLE languages (
 ALTER TABLE users ADD CONSTRAINT fk_users_ui_locale FOREIGN KEY (ui_locale) REFERENCES languages(code) ON DELETE SET NULL;
 
 CREATE TABLE content_translations (   -- une ligne par (fiche, langue non source)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   entity_type VARCHAR(30) CHARACTER SET ascii NOT NULL,                       -- person | person_group | timeline | timeline_category | timeline_entry | department | jubilee | place | media (registre `contracts`)
-  entity_id   CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,        -- polymorphe : pas de FK (voir invariants)
+  entity_id   INT UNSIGNED NOT NULL,        -- polymorphe : pas de FK (voir invariants)
   locale      VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   fields      JSON NOT NULL,                                                  -- { "roleLabel": "…", "note": "…" } : uniquement les champs traduisibles du registre
   review_status ENUM('draft','machine','approved') NOT NULL DEFAULT 'draft',  -- UI : Brouillon / Machine / Approuvé (« Manque » = pas de ligne)
@@ -384,11 +384,11 @@ CREATE TABLE content_translations (   -- une ligne par (fiche, langue non source
   mt_warnings JSON NULL,                                                      -- ex. termes « à ne pas traduire » altérés
   source_hash CHAR(64) CHARACTER SET ascii NOT NULL,                          -- SHA-256 des champs source traduisibles (JSON canonique) au moment de la traduction
   is_outdated TINYINT(1) NOT NULL DEFAULT 0,                                  -- 1 quand la source a changé depuis (UI : Périmé)
-  approved_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  approved_by INT UNSIGNED NULL,
   approved_at DATETIME(3) NULL,
   version INT UNSIGNED NOT NULL DEFAULT 1,
-  created_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
-  updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  created_by INT UNSIGNED NULL,
+  updated_by INT UNSIGNED NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
@@ -406,7 +406,7 @@ CREATE TABLE content_translations (   -- une ligne par (fiche, langue non source
 ) ENGINE=InnoDB;
 
 CREATE TABLE glossary_terms (          -- Rakibolana : termes de référence (écrits en malgache)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   term VARCHAR(120) COLLATE utf8mb4_0900_as_cs NOT NULL,                      -- sensible à la casse et aux accents
   do_not_translate TINYINT(1) NOT NULL DEFAULT 0,                             -- noms propres, sigles : conservés tels quels dans toutes les langues
   notes VARCHAR(300) NULL,
@@ -416,7 +416,7 @@ CREATE TABLE glossary_terms (          -- Rakibolana : termes de référence (é
 ) ENGINE=InnoDB;
 
 CREATE TABLE glossary_translations (   -- équivalents d'un terme, par langue (vide si do_not_translate = 1)
-  term_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  term_id INT UNSIGNED NOT NULL,
   locale VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   target_term VARCHAR(120) NOT NULL,
   PRIMARY KEY (term_id, locale),
@@ -452,9 +452,9 @@ CREATE TABLE glossary_translations (   -- équivalents d'un terme, par langue (v
 
 ```sql
 CREATE TABLE connection_logs (       -- onglet « Logs fidirana »
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   ts DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  user_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  user_id INT UNSIGNED NULL,
   email VARCHAR(190) NOT NULL,
   event ENUM('login','failed','logout','locked','refresh_reuse','password_reset','password_changed') NOT NULL,
   ip VARCHAR(45) NULL, country CHAR(2) NULL, city VARCHAR(80) NULL,
@@ -464,7 +464,7 @@ CREATE TABLE connection_logs (       -- onglet « Logs fidirana »
 ) ENGINE=InnoDB;
 
 CREATE TABLE error_logs (            -- onglet « Logs hadisoana » : une ligne par empreinte
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   fingerprint CHAR(40) CHARACTER SET ascii NOT NULL,        -- SHA-1(source|code|path normalisé|message normalisé)
   source ENUM('api','web','admin') NOT NULL,
   level ENUM('warning','error','critical') NOT NULL,
@@ -472,18 +472,18 @@ CREATE TABLE error_logs (            -- onglet « Logs hadisoana » : une ligne 
   path VARCHAR(255) NOT NULL, message VARCHAR(500) NOT NULL, stack MEDIUMTEXT NULL,
   occurrences INT UNSIGNED NOT NULL DEFAULT 1,
   first_seen_at DATETIME(3) NOT NULL, last_seen_at DATETIME(3) NOT NULL,
-  resolved_at DATETIME(3) NULL, resolved_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  resolved_at DATETIME(3) NULL, resolved_by INT UNSIGNED NULL,
   sentry_event_id VARCHAR(40) NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_el_fp (fingerprint),
   KEY ix_el_seen (last_seen_at), KEY ix_el_open (level, resolved_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE audit_log (             -- qui a modifié quoi
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   ts DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  user_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  user_id INT UNSIGNED NULL,
   action VARCHAR(40) NOT NULL,                              -- create | update | delete | restore | publish | unpublish | role.permissions…
-  entity VARCHAR(40) NOT NULL, entity_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  entity VARCHAR(40) NOT NULL, entity_id INT UNSIGNED NULL,
   changes JSON NULL,                                        -- diff {champ: [avant, après]} ; jamais de secret
   ip VARCHAR(45) NULL, request_id CHAR(26) CHARACTER SET ascii NULL,
   PRIMARY KEY (id), KEY ix_audit_entity (entity, entity_id, ts), KEY ix_audit_user (user_id, ts), KEY ix_audit_ts (ts)
@@ -491,14 +491,14 @@ CREATE TABLE audit_log (             -- qui a modifié quoi
 
 CREATE TABLE settings (              -- paramètres modifiables dans l'interface
   `key` VARCHAR(80) NOT NULL, value JSON NOT NULL,
-  updated_by CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  updated_by INT UNSIGNED NULL,
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`key`)
 ) ENGINE=InnoDB;
 -- Clés : monitor.thresholds {slowMs, uptimeMin, sslDays}, monitor.alerts {emails[], enabled}
 
 CREATE TABLE job_runs (              -- historique des tâches planifiées (analytics-sync, monitor-run, purge)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   job VARCHAR(40) NOT NULL, started_at DATETIME(3) NOT NULL, finished_at DATETIME(3) NULL,
   status ENUM('running','ok','failed') NOT NULL, details JSON NULL, error VARCHAR(500) NULL,
   PRIMARY KEY (id), KEY ix_job_runs (job, started_at)
@@ -509,7 +509,7 @@ CREATE TABLE job_runs (              -- historique des tâches planifiées (anal
 
 ```sql
 CREATE TABLE monitor_checks (        -- cibles surveillées (home, api-olona, api-jobily, cdn, dns…)
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
   `key` VARCHAR(40) NOT NULL, name VARCHAR(80) NOT NULL,
   kind ENUM('http','dns','ssl') NOT NULL DEFAULT 'http',
   target VARCHAR(255) NOT NULL,                              -- URL ou nom d'hôte, construit depuis la configuration au seed
@@ -520,7 +520,7 @@ CREATE TABLE monitor_checks (        -- cibles surveillées (home, api-olona, ap
 
 CREATE TABLE monitor_results (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  check_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  check_id INT UNSIGNED NOT NULL,
   ts DATETIME(3) NOT NULL,
   status ENUM('ok','degraded','down') NOT NULL,
   response_ms INT UNSIGNED NULL, http_status SMALLINT UNSIGNED NULL,
@@ -530,8 +530,8 @@ CREATE TABLE monitor_results (
 ) ENGINE=InnoDB;
 
 CREATE TABLE monitor_incidents (
-  id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  check_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id INT UNSIGNED NOT NULL,
+  check_id INT UNSIGNED NOT NULL,
   started_at DATETIME(3) NOT NULL, ended_at DATETIME(3) NULL,
   severity ENUM('degraded','down') NOT NULL, summary VARCHAR(255) NOT NULL,
   alerted_at DATETIME(3) NULL,
@@ -626,14 +626,14 @@ Règle : toute nouvelle requête de liste doit venir avec son index et un test `
 
 Idempotent (upsert par clé naturelle : `slug`, `key`, `(module, action)`), trois niveaux :
 1. **Référentiel** (toujours) : permissions (issues de `packages/contracts`), rôles `admin` / `editor` / `translator` / `viewer` avec leur matrice, **langues** (`mg` source et publique ; `fr` et `en` traduisibles, **non publiques** tant que l'équipe ne les active pas), **glossaire de départ** (voir ci-dessous), timelines et leurs catégories, groupes d'olona, vérifications de monitoring, paramètres par défaut (seuils lus de `config/defaults.ts`).
-2. **Contenu historique** (`SEED_CONTENT=true`) : le même contenu que la migration `0004_content_data` (voir ci-dessous), plus les **97 photos** (ré-encodées en WebP dans le stockage de l’API, lues dans `SEED_IMAGES_DIR`). Rien de ce qui existe n’est réécrit.
+2. **Contenu historique** (`SEED_CONTENT=true`) : le même contenu que la migration `0002_content_data` (voir ci-dessous), plus les **97 photos** (ré-encodées en WebP dans le stockage de l’API, lues dans `SEED_IMAGES_DIR`). Rien de ce qui existe n’est réécrit.
 3. **Données de démo** (`SEED_DEMO=true`, interdit en production) : utilisateurs de test, logs, résultats de monitoring.
 
 **Glossaire de départ** (à valider par le relecteur) : *ne pas traduire* — `FJKM`, `Antanetibe Fitiavana`, `Antehiroka` ; *équivalents* — `mpitandrina` → pasteur / pastor, `sampana` → département / department, `jobily` → jubilé / jubilee, `fiangonana` → église / church.
 
 Le contenu historique est chargé **en malgache uniquement** ; le seed ne crée **aucune** ligne de `content_translations`.
 
-### Migration de données `0004_content_data`
+### Migration de données `0002_content_data`
 `db:migrate` charge le contenu historique (26 olona, 10 mpitandrina, 27 entrées « fiainana », 22 entrées « fiangonana », 12 sampana avec leurs pages, 7 jobily, 2 lieux, textes du site et passages du livre dans `settings` `site.*`). Le contenu n'est inséré **que si les tables de contenu sont toutes vides** ; les réglages `site.*` absents sont ajoutés. Les photos ne sont pas dans la migration : `db:seed` les produit (fichiers). Le fichier est généré par `apps/api/scripts/generate-content-migration.ts` ; une migration fusionnée ne se modifie jamais : une correction de contenu passe par le back office ou par une nouvelle migration.
 
 Aucun compte administrateur n'est créé par le seed : voir `npm run user:create-admin` ([SETUP.md](./SETUP.md)).

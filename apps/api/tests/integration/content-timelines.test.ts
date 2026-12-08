@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { auditLog } from '../../src/db/schema/index.js';
-import { newId } from '../../src/lib/ids.js';
 import { type ApiServer } from '../helpers/api.js';
 import { actorWith, errorOn, freshApi } from '../helpers/content.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -87,7 +86,7 @@ describe('frises', () => {
   it('refuse une personne inconnue ou en double', async () => {
     const [town] = await categories(TOWN);
     const person = await rows(t).person();
-    expect(errorOn(await admin.call('post', `${TOWN}/entries`, entry({ categoryId: town?.id, personIds: [newId()] })), 'personIds')).toMatchObject({ code: 'invalid' });
+    expect(errorOn(await admin.call('post', `${TOWN}/entries`, entry({ categoryId: town?.id, personIds: ['999999'] })), 'personIds')).toMatchObject({ code: 'invalid' });
     expect((await admin.call('post', `${TOWN}/entries`, entry({ categoryId: town?.id, personIds: [person, person] }))).status).toBe(422);
   });
   it('sépare les deux frises et leurs droits', async () => {

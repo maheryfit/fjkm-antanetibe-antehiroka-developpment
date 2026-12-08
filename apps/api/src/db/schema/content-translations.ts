@@ -1,16 +1,16 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, json, mysqlEnum, mysqlTable, primaryKey, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { datetime3, hash, localeCode, timestamps, ulid, version } from './columns.js';
+import { datetime3, hash, localeCode, refId, serialId, timestamps, version } from './columns.js';
 import { languages } from './languages.js';
 
 /** Une ligne par (fiche, langue non source). entity_id est polymorphe : service, purge et tests d'intégrité. */
 export const contentTranslations = mysqlTable(
   'content_translations',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     entityType: varchar('entity_type', { length: 30 }).notNull(),
-    entityId: ulid('entity_id').notNull(),
+    entityId: refId('entity_id').notNull(),
     locale: localeCode('locale').notNull(),
     fields: json('fields').notNull(),
     reviewStatus: mysqlEnum('review_status', ['draft', 'machine', 'approved']).notNull().default('draft'),
@@ -21,11 +21,11 @@ export const contentTranslations = mysqlTable(
     mtWarnings: json('mt_warnings'),
     sourceHash: hash('source_hash', 64).notNull(),
     isOutdated: boolean('is_outdated').notNull().default(false),
-    approvedBy: ulid('approved_by'),
+    approvedBy: refId('approved_by'),
     approvedAt: datetime3('approved_at'),
     version: version(),
-    createdBy: ulid('created_by'),
-    updatedBy: ulid('updated_by'),
+    createdBy: refId('created_by'),
+    updatedBy: refId('updated_by'),
     ...timestamps(),
   },
   (t) => [

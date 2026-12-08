@@ -66,7 +66,7 @@ const env: Record<string, string> = {
   LOGIN_LOCK_BASE_SECONDS: String(LOCK_SECONDS),
 };
 const config = testConfig(env);
-await seedReference(db.db, config, newId);
+await seedReference(db.db, config);
 await createAdmin({ config, db: db.db, ids: newId, clock: systemClock }, { email: ADMIN_EMAIL, name: 'Mpitantana', password: adminPassword() });
 
 Object.assign(process.env, env);
