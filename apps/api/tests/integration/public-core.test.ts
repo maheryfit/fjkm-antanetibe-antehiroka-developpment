@@ -144,6 +144,12 @@ describe('plan du site', () => {
     expect(entry(res, `/olona/${person?.slug}`).languages).toEqual(['mg', 'fr']);
     expect(entry(res, `/olona/${other?.slug}`).languages).toEqual(['mg']);
     expect(entry(res, '/olona').languages).toEqual(['mg', 'fr']);
+    // Une liste sans aucune fiche traduite, et l'accueil (textes en langue source) : la source seule,
+    // comme la page qui se déclare alors en repli (noindex). Les mpitandrina sont des noms propres.
+    expect(entry(res, '/jobily').languages).toEqual(['mg']);
+    expect(entry(res, '/fiainana').languages).toEqual(['mg']);
+    expect(entry(res, '/').languages).toEqual(['mg']);
+    expect(entry(res, '/mpitandrina').languages).toEqual(['mg', 'fr']);
     expect(entry(res, `/olona/${person?.slug}`).lastModified).toBe('2026-12-05T10:00:00.000Z');
   });
   it('écarte une traduction périmée quand le réglage l’exige', async () => {

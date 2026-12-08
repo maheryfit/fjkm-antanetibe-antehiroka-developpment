@@ -1,0 +1,84 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { alternates, excerpt, jsonLdText, metadataFor } from '../src/lib/seo';
+import robots from '../src/app/robots';
+import sitemap from '../src/app/sitemap';
+import { resetLocalesCache } from '../src/lib/locales';
+import { language, startFakeApi, stubEnv, testEnv, type FakeApi } from './helpers';
+
+let api: FakeApi;
+beforeAll(async () => {
+  api = await startFakeApi();
+});
+afterAll(async () => api.stop());
+beforeEach(() => {
+  stubEnv(testEnv(api.url));
+  api.routes.clear();
+  resetLocalesCache();
+  api.routes.set('/api/v1/public/languages', { body: { data: [language('mg'), language('fr'), language('en')] } });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+const base = { title: 'Titre', description: 'Texte', locale: 'fr', path: '/olona/x', available: ['mg', 'fr'], source: 'mg', fallback: false };
+
+describe('adresses alternatives', () => {
+  it('donne une adresse par langue disponible et x-default vers la source', () => {
+    expect(alternates('/olona/x', ['mg', 'fr'], 'mg')).toEqual({
+      mg: 'http://web.test/mg/olona/x',
+      fr: 'http://web.test/fr/olona/x',
+      'x-default': 'http://web.test/mg/olona/x',
+    });
+    expect(alternates('/', ['mg'], 'mg')).toEqual({ mg: 'http://web.test/mg', 'x-default': 'http://web.test/mg' });
+  });
+});
+
+describe('métadonnées d’une page', () => {
+  it('page traduite : canonique sur elle-même, pas de noindex, Open Graph dans sa langue', () => {
+    const meta = metadataFor(base);
+    expect(meta.alternates?.canonical).toBe('http://web.test/fr/olona/x');
+    expect(Object.keys(meta.alternates?.languages ?? {})).toEqual(['mg', 'fr', 'x-default']);
+    expect(meta.robots).toBeUndefined();
+    expect(meta.openGraph).toMatchObject({ title: 'Titre', description: 'Texte', url: 'http://web.test/fr/olona/x', locale: 'fr_FR', alternateLocale: ['mg_MG'] });
+  });
+  it('page en repli : noindex et canonique vers la langue source', () => {
+    const meta = metadataFor({ ...base, available: ['mg'], fallback: true });
+    expect(meta.robots).toEqual({ index: false, follow: true });
+    expect(meta.alternates?.canonical).toBe('http://web.test/mg/olona/x');
+    expect(Object.keys(meta.alternates?.languages ?? {})).toEqual(['mg', 'x-default']);
+  });
+  it('résume un texte long sans couper un mot', () => {
+    const long = `${'mot '.repeat(80)}fin`;
+    const short = excerpt(`${long}\nautre paragraphe`);
+    expect(short.length).toBeLessThanOrEqual(161);
+    expect(short.endsWith('mot…')).toBe(true);
+    expect(excerpt('Court.')).toBe('Court.');
+  });
+});
+
+describe('données structurées', () => {
+  it('échappe tout ce qui fermerait le script', () => {
+    const text = jsonLdText({ name: '</script><script>alert(1)</script> & \u2028' });
+    expect(text).not.toContain('<');
+    expect(text).not.toContain('>');
+    expect(text).not.toContain('&');
+    expect(text).not.toContain('\u2028');
+    expect(JSON.parse(text).name).toBe('</script><script>alert(1)</script> & \u2028');
+  });
+});
+
+describe('sitemap.xml et robots.txt', () => {
+  it('n’annonce que les versions disponibles dans les langues du site', async () => {
+    api.routes.set('/api/v1/public/sitemap', { body: { data: [{ path: '/', lastModified: '2026-12-01T00:00:00.000Z', languages: ['mg'] }, { path: '/olona/x', lastModified: '2026-12-02T00:00:00.000Z', languages: ['mg', 'fr', 'xx'] }] } });
+    const entries = await sitemap();
+    expect(entries.map((e) => e.url)).toEqual(['http://web.test/mg', 'http://web.test/mg/olona/x', 'http://web.test/fr/olona/x']);
+    expect(entries[1]?.alternates?.languages).toEqual({ mg: 'http://web.test/mg/olona/x', fr: 'http://web.test/fr/olona/x' });
+    expect(entries[1]?.lastModified).toBe('2026-12-02T00:00:00.000Z');
+  });
+  it('API arrêtée : un sitemap vide, jamais une erreur', async () => {
+    await expect(sitemap()).resolves.toEqual([]);
+  });
+  it('robots.txt autorise le site, écarte les routes techniques et donne le sitemap', () => {
+    expect(robots()).toEqual({ rules: [{ userAgent: '*', allow: '/', disallow: ['/api/'] }], sitemap: 'http://web.test/sitemap.xml' });
+  });
+});

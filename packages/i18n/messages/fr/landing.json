@@ -77,5 +77,8 @@
     "mapTitle": "Carte des environs de {name}",
     "mapNotice": "La carte vient d’un autre site ; elle n’est chargée que si vous le demandez.",
     "unconfirmed": "La position exacte n’est pas encore confirmée."
+  },
+  "seo": {
+    "description": "L’histoire de la FJKM Antanetibe Fitiavana, à Antehiroka."
   }
 }

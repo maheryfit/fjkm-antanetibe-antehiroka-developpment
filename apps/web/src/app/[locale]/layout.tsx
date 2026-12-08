@@ -10,6 +10,7 @@ import { SiteFooter } from '../../components/SiteFooter';
 import { SiteHeader } from '../../components/SiteHeader';
 import { SkipLink } from '../../components/SkipLink';
 import { readSite } from '../../features/site';
+import { webEnv } from '../../config/env';
 import { siteLocales } from '../../lib/locales';
 
 // next/font héberge les polices avec le site : aucune requête vers un tiers à l'exécution.
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: LocaleProps): Promise<Metadat
   const { locale } = await params;
   if (!(await siteLocales()).languages.some(({ code }) => code === locale)) return {};
   const t = await getTranslations({ locale, namespace: 'common' });
-  return { title: t('appName') };
+  return { title: { default: t('appName'), template: `%s · ${t('appName')}` }, metadataBase: new URL(webEnv().siteUrl) };
 }
 
 /** Verset d'envoi du pied de page ; le site reste affichable quand l'API ne répond pas. */

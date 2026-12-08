@@ -1,3 +1,6 @@
+import { PUBLIC_PATHS } from '@fjkm/contracts';
+import { pageMetadata } from '../../../../../lib/page-metadata';
+import { excerpt } from '../../../../../lib/seo';
 import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { PersonView, personStaticParams, readPerson } from '../../../../../features/people';
@@ -11,8 +14,8 @@ export const generateStaticParams = ({ params }: { params: { locale: string } })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
-  const { data } = await readPerson(locale, slug);
-  return { title: data.name };
+  const { data, meta } = await readPerson(locale, slug);
+  return pageMetadata(locale, `${PUBLIC_PATHS.persons}/${slug}`, data.name, meta, excerpt(data.note ?? data.roleLabel ?? ''));
 }
 
 export default async function PersonPage({ params }: Props) {

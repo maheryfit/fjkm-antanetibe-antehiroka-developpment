@@ -1,3 +1,5 @@
+import { PUBLIC_PATHS } from '@fjkm/contracts';
+import { pageMetadata } from '../../../../lib/page-metadata';
 import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { TimelineView, readTimeline } from '../../../../features/timeline';
@@ -8,8 +10,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const { data } = await readTimeline(locale, 'building');
-  return { title: data.title };
+  const { data, meta } = await readTimeline(locale, 'building');
+  return pageMetadata(locale, PUBLIC_PATHS.timelines.building, data.title, meta);
 }
 
 export default async function TimelinePage({ params }: Props) {

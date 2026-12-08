@@ -1,5 +1,5 @@
 import { PUBLIC_PATHS, publicSiteSchema, type PublicMeta, type PublicSite, type SitemapEntry } from '@fjkm/contracts';
-import { and, eq, inArray, isNull, max } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { contentTranslations, departments, jubilees, pastors, persons, places, settings, timelineEntries, timelines } from '../../db/schema/index.js';
@@ -63,10 +63,12 @@ export function createPublicService({ db, config }: { db: Database; config: Conf
       page(path, at, languages);
       return at;
     };
-    const listOf = (path: string, latest: Date | null | undefined) => {
-      if (latest) page(path, latest, everywhere);
+    // Une liste existe dans une langue dès qu'une de ses fiches y est traduite ; sinon la page se déclare en repli
+    // (noindex) et n'est pas annoncée. Même règle que la `meta` des listes.
+    const withAny = (keys: string[]) => [source, ...others.filter((code) => keys.some((key) => translated.get(key)?.locales.has(code)))];
+    const listOf = (path: string, latest: Date | null | undefined, languages: string[]) => {
+      if (latest) page(path, latest, languages);
     };
-
     const people = await db.select({ id: persons.id, slug: persons.slug, at: persons.updatedAt }).from(persons).where(and(eq(persons.status, PUBLISHED), isNull(persons.deletedAt)));
     const people_at = people.map((row) => detail(`${PUBLIC_PATHS.persons}/${row.slug}`, 'person', row.id, row.at));
     const stories = await db
@@ -85,18 +87,23 @@ export function createPublicService({ db, config }: { db: Database; config: Conf
     const units_at = units.map((row) => detail(`${PUBLIC_PATHS.departments}/${row.slug}`, 'department', row.id, row.at));
 
     const newestOf = (dates: Date[]) => dates.reduce<Date | null>((best, date) => (!best || date > best ? date : best), null);
-    const latest = async (table: typeof pastors | typeof jubilees | typeof places) => {
-      const [row] = await db.select({ at: max(table.updatedAt) }).from(table).where(and(eq(table.status, PUBLISHED), isNull(table.deletedAt)));
-      return row?.at ?? null;
-    };
-    listOf(PUBLIC_PATHS.timelines['town-church'], story_at.get(PUBLIC_PATHS.timelines['town-church']));
-    listOf(PUBLIC_PATHS.timelines.building, story_at.get(PUBLIC_PATHS.timelines.building));
-    listOf(PUBLIC_PATHS.persons, newestOf(people_at));
-    listOf(PUBLIC_PATHS.pastors, await latest(pastors));
-    listOf(PUBLIC_PATHS.departments, newestOf(units_at));
-    listOf(PUBLIC_PATHS.jubilees, await latest(jubilees));
-    listOf(PUBLIC_PATHS.place, await latest(places));
-    page(PUBLIC_PATHS.home, newest, everywhere);
+    const published = async (table: typeof pastors | typeof jubilees | typeof places) =>
+      db.select({ id: table.id, at: table.updatedAt }).from(table).where(and(eq(table.status, PUBLISHED), isNull(table.deletedAt)));
+    const storyKeys = (key: 'town-church' | 'building') => stories.filter((row) => row.key === key).map((row) => `timeline_entry:${row.id}`);
+    for (const key of ['town-church', 'building'] as const) {
+      const path = PUBLIC_PATHS.timelines[key];
+      listOf(path, story_at.get(path), withAny(storyKeys(key)));
+    }
+    listOf(PUBLIC_PATHS.persons, newestOf(people_at), withAny(people.map((row) => `person:${row.id}`)));
+    // Des noms propres : rien à traduire, la page existe dans toutes les langues.
+    listOf(PUBLIC_PATHS.pastors, newestOf((await published(pastors)).map((row) => row.at)), everywhere);
+    listOf(PUBLIC_PATHS.departments, newestOf(units_at), withAny(units.map((row) => `department:${row.id}`)));
+    const feasts = await published(jubilees);
+    listOf(PUBLIC_PATHS.jubilees, newestOf(feasts.map((row) => row.at)), withAny(feasts.map((row) => `jubilee:${row.id}`)));
+    const spots = await published(places);
+    listOf(PUBLIC_PATHS.place, newestOf(spots.map((row) => row.at)), withAny(spots.map((row) => `place:${row.id}`)));
+    // L'accueil n'a que des textes en langue source (v1).
+    page(PUBLIC_PATHS.home, newest, [source]);
     return entries.sort((a, b) => a.path.localeCompare(b.path));
   }
 

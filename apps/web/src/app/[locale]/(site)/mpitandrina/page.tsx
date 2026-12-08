@@ -1,6 +1,8 @@
+import { PUBLIC_PATHS } from '@fjkm/contracts';
 import type { Metadata } from 'next';
+import { pageMetadata } from '../../../../lib/page-metadata';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { PastorsView } from '../../../../features/people';
+import { PastorsView, readPastors } from '../../../../features/people';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -9,7 +11,8 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'landing.nav' });
-  return { title: t('mpitandrina') };
+  const { meta } = await readPastors(locale);
+  return pageMetadata(locale, PUBLIC_PATHS.pastors, t('mpitandrina'), meta);
 }
 
 export default async function PastorsPage({ params }: Props) {
