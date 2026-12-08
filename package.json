@@ -21,13 +21,15 @@
     "test:e2e": "npm run build:packages && playwright test -c e2e/playwright.config.ts",
     "test:security": "npm run build:packages && npm run test:integration -w apps/api -- guards auth lockout passwords administration && playwright test -c e2e/playwright.config.ts --project=chromium --grep @security",
     "check": "npm run build:packages && npm run lint && npm run typecheck && npm test",
-    "i18n:check": "npm run i18n:check -w @fjkm/i18n"
+    "i18n:check": "npm run i18n:check -w @fjkm/i18n",
+    "test:lighthouse": "npm run build:packages && tsx e2e/lighthouse.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@lhci/cli": "0.16.1",
     "@playwright/test": "1.65.2",
     "eslint": "10.16.0",
     "husky": "9.1.7",

@@ -1,0 +1,17 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["http://localhost:4576/mg", "http://localhost:4576/fr", "http://localhost:4576/en", "http://localhost:4576/mg/olona/rakotomanga-i-1886-1964"],
+      "numberOfRuns": 1,
+      "settings": { "chromeFlags": "--headless=new" }
+    },
+    "assert": {
+      "assertions": {
+        "largest-contentful-paint": ["warn", { "maxNumericValue": 2500 }],
+        "cumulative-layout-shift": ["warn", { "maxNumericValue": 0.1 }],
+        "categories:accessibility": ["warn", { "minScore": 0.95 }],
+        "categories:seo": ["warn", { "minScore": 0.95 }]
+      }
+    }
+  }
+}

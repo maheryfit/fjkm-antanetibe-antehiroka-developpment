@@ -17,8 +17,9 @@ interface Options<S extends SceneApi> {
 }
 
 /**
- * Cycle de vie d'une scène décorative : montée seulement si le mouvement est accepté et WebGL disponible,
- * en pause hors écran, libérée au démontage. Les options doivent être stables (définies au niveau du module).
+ * Cycle de vie d'une scène décorative : seulement si le mouvement est accepté et WebGL disponible ; chargée la
+ * première fois qu'elle arrive à l'écran, en pause hors écran, libérée au démontage. Les options doivent être
+ * stables (définies au niveau du module).
  */
 export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Options<S>) {
   const host = useRef<HTMLDivElement>(null);
@@ -30,39 +31,54 @@ export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Optio
     const canvasElement = canvas.current;
     if (reduced || !hostElement || !canvasElement || !hasWebGL()) return undefined;
     let cancelled = false;
-    let release = () => {};
-    void load()
-      .then(async ({ create }) => {
-        if (cancelled) return;
-        const scene = await create(canvasElement, hostElement, { reduced: false });
-        if (cancelled) {
-          scene.dispose();
-          return;
-        }
-        const detach = onReady?.(scene);
-        const resize = new ResizeObserver(() => scene.resize());
-        resize.observe(hostElement);
-        const visible = new IntersectionObserver((entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) {
-            scene.stop();
+    let requested = false;
+    let onScreen = false;
+    let scene: S | undefined;
+    let detach = () => {};
+    let resize: ResizeObserver | undefined;
+
+    const run = (ready: S) => {
+      if (!onScreen) {
+        ready.stop();
+        return;
+      }
+      ready.start();
+      onVisible?.(ready);
+    };
+    const mount = () =>
+      void load()
+        .then(async ({ create }) => {
+          if (cancelled) return;
+          const created = await create(canvasElement, hostElement, { reduced: false });
+          if (cancelled) {
+            created.dispose();
             return;
           }
-          scene.start();
-          onVisible?.(scene);
-        });
-        visible.observe(hostElement);
-        release = () => {
-          detach?.();
-          resize.disconnect();
-          visible.disconnect();
-          scene.dispose();
-        };
-      })
-      // Un décor qui échoue ne casse pas la page : l'erreur est signalée au navigateur (et à la supervision).
-      .catch((error: unknown) => window.reportError?.(error));
+          scene = created;
+          detach = onReady?.(created) ?? detach;
+          resize = new ResizeObserver(() => created.resize());
+          resize.observe(hostElement);
+          run(created);
+        })
+        // Un décor qui échoue ne casse pas la page : l'erreur est signalée au navigateur (et à la supervision).
+        .catch((error: unknown) => window.reportError?.(error));
+
+    const visibility = new IntersectionObserver((entries) => {
+      onScreen = entries.some((entry) => entry.isIntersecting);
+      if (scene) run(scene);
+      else if (onScreen && !requested) {
+        requested = true;
+        mount();
+      }
+    });
+    visibility.observe(hostElement);
+
     return () => {
       cancelled = true;
-      release();
+      visibility.disconnect();
+      resize?.disconnect();
+      detach();
+      scene?.dispose();
     };
   }, [reduced, load, onVisible, onReady]);
 

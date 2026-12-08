@@ -45,6 +45,15 @@ describe('particules du jubilé', () => {
     unmount();
     expect(calls).toContain('jubilee:dispose');
   });
+  it('ne sont ni téléchargées ni créées tant que la section n’est pas à l’écran', async () => {
+    motion(false);
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    const { create } = await import('../../src/motion/scenes/jubilee.js');
+    vi.mocked(create).mockClear();
+    render(<JubileeScene />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(create).not.toHaveBeenCalled();
+  });
   it('restent absentes avec le mouvement réduit', async () => {
     motion(true);
     render(<JubileeScene />);
