@@ -2,6 +2,7 @@ import type { PublicMeta, PublicTimelineWithEntries } from '@fjkm/contracts';
 import { useTranslations } from 'next-intl';
 import { Link } from '../i18n/navigation';
 import { paragraphs } from '../lib/text';
+import { TimelineScene } from '../motion/TimelineScene';
 import { FallbackNotice } from './FallbackNotice';
 import styles from './TimelineList.module.css';
 
@@ -21,7 +22,8 @@ export function TimelineList({ timeline, meta, base, locale }: Props) {
     <main id="contenu" className={styles.page}>
       <h1>{timeline.title}</h1>
       {meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}
-      <ol className={styles.list}>
+      {timeline.key === 'building' && <TimelineScene target="frise-liste" />}
+      <ol id="frise-liste" className={styles.list}>
         {timeline.entries.map((entry) => {
           const category = entry.categorySlug ? labels.get(entry.categorySlug) : undefined;
           return (

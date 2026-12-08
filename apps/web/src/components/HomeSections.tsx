@@ -2,6 +2,7 @@ import { PUBLIC_PATHS, type PublicMeta, type PublicSite } from '@fjkm/contracts'
 import { useTranslations } from 'next-intl';
 import { Link } from '../i18n/navigation';
 import { HeroScene } from '../motion/HeroScene';
+import { JubileeScene } from '../motion/JubileeScene';
 import { BookSections } from './BookSections';
 import { FallbackNotice } from './FallbackNotice';
 import styles from './Blocks.module.css';
@@ -124,6 +125,7 @@ export function HomeSections({ site, meta, locale }: { site: PublicSite; meta: P
 
       <section className={styles.section} id="jobily" aria-labelledby="t-jobily">
         <h2 id="t-jobily">{t('jubilee')}</h2>
+        <JubileeScene />
         <div className={styles.section} lang={lang}>
           <figure className={styles.quote}>
             <blockquote>
