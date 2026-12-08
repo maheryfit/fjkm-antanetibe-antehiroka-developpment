@@ -1,6 +1,7 @@
 import { PUBLIC_PATHS, type PublicMeta, type PublicSite } from '@fjkm/contracts';
 import { useTranslations } from 'next-intl';
 import { Link } from '../i18n/navigation';
+import { BookSections } from './BookSections';
 import { FallbackNotice } from './FallbackNotice';
 import styles from './Blocks.module.css';
 
@@ -132,6 +133,8 @@ export function HomeSections({ site, meta, locale }: { site: PublicSite; meta: P
           {jubilee.thanks && <p>{jubilee.thanks}</p>}
         </div>
       </section>
+
+      {site.book && <BookSections book={site.book} musicians={site.olona?.find((group) => group.id === 'zava-maneno')} sourceLocale={meta.locale} />}
     </main>
   );
 }

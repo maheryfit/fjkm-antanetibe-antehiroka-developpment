@@ -23,7 +23,7 @@ describe('pages olona et mpitandrina', () => {
   it('lit les olona dans la langue de la page', async () => {
     api.routes.set('/api/v1/public/persons', { body: { data: groups, meta: meta('fr') } });
     const element = await PersonsView({ locale: 'fr' });
-    expect(api.hits).toEqual(['/api/v1/public/persons?lang=fr']);
+    expect(api.hits).toContain('/api/v1/public/persons?lang=fr');
     expect(element.props).toMatchObject({ locale: 'fr', groups });
   });
   it('lit une fiche ; un slug inconnu ou invalide ⇒ 404 ; une panne reste une erreur', async () => {

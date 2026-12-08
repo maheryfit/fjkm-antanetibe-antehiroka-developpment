@@ -70,6 +70,19 @@ describe('compléments du prototype', () => {
     expect(res.body.data.jubilees['150'].committee).toEqual(['Atoa RAJERISON Liva']);
     expect(res.body.data.jubilees['150'].galleries.reduce((sum: number, g: { photos: number }) => sum + g.photos, 0)).toBe(await count('SELECT count(*) AS n FROM media m JOIN jubilees j ON j.id = m.owner_id WHERE j.n = 150'));
   });
+  it('ajoute les passages du livre absents des prototypes : avant-propos, mot de l’auteur, orgue', async () => {
+    const { book } = (await request(api.app).get('/api/v1/public/site')).body.data;
+    expect(book.foreword.paragraphs[0].startsWith('Fifaliana ho ahy RAZAFIARIZAKA Roland')).toBe(true);
+    expect(book.foreword.verses.map((v: { ref: string }) => v.ref)).toEqual(['Salamo 1:1', 'Matio 28:20b']);
+    expect(book.foreword.by).toBe('RAZAFIARIZAKA Roland');
+    expect(book.authorNote.elders).toHaveLength(4);
+    expect(book.authorNote.by).toBe('RAZAFINDRAKOTO Jean Robert');
+    expect(book.organ.paragraphs.join(' ')).toContain('Orgue tuyaux');
+  });
+  it('complète les versets du SLK avec les deux autres du livre', async () => {
+    const res = await request(api.app).get('/api/v1/public/departments/slk');
+    expect(res.body.data.verses.map((v: { ref: string }) => v.ref)).toEqual(['I Kor 15:58', 'I Tim 6:12', 'Josoa 24:15b']);
+  });
   it('sert les photos par l’API publique', async () => {
     const res = await request(api.app).get('/api/v1/public/departments/sa');
     expect(res.body.data.photos).toHaveLength(4);

@@ -78,7 +78,19 @@ export const siteJubileesSchema = z.record(
     galleries: z.array(z.object({ h: z.string(), photos: z.number().int().min(0) })).optional(),
   }),
 );
-export const publicSiteSchema = z.object({ profile: siteProfileSchema, narrative: siteNarrativeSchema, olona: siteOlonaSchema.optional(), jubilees: siteJubileesSchema.optional() });
+/** Passages du livre absents des prototypes (avant-propos, mot de l'auteur, orgue). */
+export const siteBookSchema = z.looseObject({
+  foreword: z.looseObject({ paragraphs: z.array(z.string()), verses: z.array(verse), by: z.string(), role: z.string() }),
+  authorNote: z.looseObject({ paragraphs: z.array(z.string()), elders: z.array(z.string()), closing: z.array(z.string()), by: z.string(), role: z.string() }),
+  organ: z.looseObject({ verse, paragraphs: z.array(z.string()) }),
+});
+export const publicSiteSchema = z.object({
+  profile: siteProfileSchema,
+  narrative: siteNarrativeSchema,
+  olona: siteOlonaSchema.optional(),
+  jubilees: siteJubileesSchema.optional(),
+  book: siteBookSchema.optional(),
+});
 export type PublicSite = z.infer<typeof publicSiteSchema>;
 
 // ---------------------------------------------------------------------------------------------

@@ -626,12 +626,15 @@ Règle : toute nouvelle requête de liste doit venir avec son index et un test `
 
 Idempotent (upsert par clé naturelle : `slug`, `key`, `(module, action)`), trois niveaux :
 1. **Référentiel** (toujours) : permissions (issues de `packages/contracts`), rôles `admin` / `editor` / `translator` / `viewer` avec leur matrice, **langues** (`mg` source et publique ; `fr` et `en` traduisibles, **non publiques** tant que l'équipe ne les active pas), **glossaire de départ** (voir ci-dessous), timelines et leurs catégories, groupes d'olona, vérifications de monitoring, paramètres par défaut (seuils lus de `config/defaults.ts`).
-2. **Contenu historique** (`SEED_CONTENT=true`) : importe le contenu du livre (26 olona, 10 mpitandrina, 27 entrées « fiainana », 22 entrées « fiangonana », 12 sampana, 7 jobily) depuis `src/db/seed/content/*.json`, tous en `published`, auteur `système`.
+2. **Contenu historique** (`SEED_CONTENT=true`) : le même contenu que la migration `0004_content_data` (voir ci-dessous), plus les **97 photos** (ré-encodées en WebP dans le stockage de l’API, lues dans `SEED_IMAGES_DIR`). Rien de ce qui existe n’est réécrit.
 3. **Données de démo** (`SEED_DEMO=true`, interdit en production) : utilisateurs de test, logs, résultats de monitoring.
 
 **Glossaire de départ** (à valider par le relecteur) : *ne pas traduire* — `FJKM`, `Antanetibe Fitiavana`, `Antehiroka` ; *équivalents* — `mpitandrina` → pasteur / pastor, `sampana` → département / department, `jobily` → jubilé / jubilee, `fiangonana` → église / church.
 
 Le contenu historique est chargé **en malgache uniquement** ; le seed ne crée **aucune** ligne de `content_translations`.
+
+### Migration de données `0004_content_data`
+`db:migrate` charge le contenu historique (26 olona, 10 mpitandrina, 27 entrées « fiainana », 22 entrées « fiangonana », 12 sampana avec leurs pages, 7 jobily, 2 lieux, textes du site et passages du livre dans `settings` `site.*`). Le contenu n'est inséré **que si les tables de contenu sont toutes vides** ; les réglages `site.*` absents sont ajoutés. Les photos ne sont pas dans la migration : `db:seed` les produit (fichiers). Le fichier est généré par `apps/api/scripts/generate-content-migration.ts` ; une migration fusionnée ne se modifie jamais : une correction de contenu passe par le back office ou par une nouvelle migration.
 
 Aucun compte administrateur n'est créé par le seed : voir `npm run user:create-admin` ([SETUP.md](./SETUP.md)).
 

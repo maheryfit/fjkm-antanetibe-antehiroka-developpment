@@ -7,6 +7,8 @@ import { PersonDetail } from '../components/PersonDetail';
 import { PersonGroupList } from '../components/PersonGroupList';
 import { publicGet } from '../lib/api';
 import { load } from '../lib/load';
+import { siteLocales } from '../lib/locales';
+import { readSite } from './site';
 import { tagsOf } from '../lib/tags';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -30,7 +32,13 @@ export const readPastors = cache((locale: string) => load(() => publicGet('/past
 
 export async function PersonsView({ locale }: { locale: string }) {
   const { data, meta } = await readPersons(locale);
-  return <PersonGroupList groups={data} meta={meta} locale={locale} />;
+  const { source } = await siteLocales();
+  // Les textes du livre sont un plus : la liste des personnes reste lisible sans eux.
+  const texts = await readSite(locale).then(
+    (site) => site.data.olona,
+    () => undefined,
+  );
+  return <PersonGroupList groups={data} meta={meta} locale={locale} {...(texts && { texts })} sourceLocale={source} />;
 }
 
 export async function PersonView({ locale, slug }: { locale: string; slug: string }) {

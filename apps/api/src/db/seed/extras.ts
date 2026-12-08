@@ -7,6 +7,7 @@ import { reencode } from '../../lib/images.js';
 import { removeFiles, saveFiles } from '../../lib/storage.js';
 import type { Database } from '../client.js';
 import { departments, jubilees, media, pastors, persons, settings, timelineEntries, timelines } from '../schema/index.js';
+import { BOOK } from './book-data.js';
 import { EXTRAS } from './extras-data.js';
 
 type Photo = (typeof EXTRAS.photos)[number];
@@ -94,7 +95,15 @@ export async function seedExtras(db: Database, ids: () => string, config: Config
     }
   }
 
-  for (const [key, value] of Object.entries({ 'site.olona': EXTRAS.olona, 'site.jubilees': EXTRAS.jubilees })) {
+  // Versets du livre ajoutés seulement tant que la liste est celle d'origine : une saisie de l'équipe est gardée.
+  const [slk] = await db.select({ id: departments.id, verses: departments.verses }).from(departments).where(and(eq(departments.slug, 'slk'), isNull(departments.deletedAt)));
+  const verses = Array.isArray(slk?.verses) ? (slk.verses as { ref?: string }[]) : [];
+  if (slk && verses.length === 1 && verses[0]?.ref === 'I Kor 15:58') {
+    await db.update(departments).set({ verses: [...verses, ...BOOK.slkVerses], updatedAt: now }).where(eq(departments.id, slk.id));
+  }
+
+  const book = { foreword: BOOK.foreword, authorNote: BOOK.authorNote, organ: BOOK.organ };
+  for (const [key, value] of Object.entries({ 'site.olona': EXTRAS.olona, 'site.jubilees': EXTRAS.jubilees, 'site.book': book })) {
     await db.insert(settings).values({ key, value }).onDuplicateKeyUpdate({ set: { key: sql`\`key\`` } });
   }
   return { blocks, photos };

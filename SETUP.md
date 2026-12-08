@@ -66,7 +66,7 @@ cp infra/.env.example       infra/.env
 
 # 2) Base de données + courrier de test
 docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up -d
-npm run db:migrate -w apps/api
+npm run db:migrate -w apps/api          # schéma + contenu historique (photos : db:seed)
 SEED_CONTENT=true npm run db:seed -w apps/api
 
 # 3) Premier administrateur (mot de passe saisi au terminal, jamais stocké en clair)
