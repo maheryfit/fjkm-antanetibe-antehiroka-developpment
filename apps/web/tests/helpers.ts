@@ -50,5 +50,6 @@ export const testEnv = (apiUrl: string) => ({
   REVALIDATE_SECRET: 'test-only-secret-value',
   NEXT_PUBLIC_SITE_URL: 'http://web.test',
   NEXT_PUBLIC_DEFAULT_LOCALE: 'mg',
-  API_TIMEOUT_MS: '400',
+  // Large : sous charge, la première requête d'un test peut prendre plusieurs centaines de millisecondes.
+  API_TIMEOUT_MS: '5000',
 });

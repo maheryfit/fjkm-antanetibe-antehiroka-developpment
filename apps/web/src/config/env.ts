@@ -23,6 +23,7 @@ const schema = z.object({
   NEXT_PUBLIC_LOCALE_DETECTION: flag('true'),
   NEXT_PUBLIC_LOCALE_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).default(DEFAULT_COOKIE_NAME),
   NEXT_PUBLIC_LOCALE_COOKIE_DAYS: positive(DEFAULT_COOKIE_DAYS).pipe(z.number().max(MAX_COOKIE_DAYS)),
+  NEXT_PUBLIC_MAPS_EMBED_API_KEY: z.string().max(200).optional(),
   WEB_PORT: z.coerce.number().int().min(1).default(DEFAULT_PORT),
 });
 
@@ -44,6 +45,7 @@ export function parseWebEnv(env: Record<string, string | undefined>) {
     defaultLocale: e.NEXT_PUBLIC_DEFAULT_LOCALE,
     localeDetection: e.NEXT_PUBLIC_LOCALE_DETECTION,
     localeCookie: { name: e.NEXT_PUBLIC_LOCALE_COOKIE_NAME, days: e.NEXT_PUBLIC_LOCALE_COOKIE_DAYS },
+    mapsEmbedKey: e.NEXT_PUBLIC_MAPS_EMBED_API_KEY,
     port: e.WEB_PORT,
   };
 }

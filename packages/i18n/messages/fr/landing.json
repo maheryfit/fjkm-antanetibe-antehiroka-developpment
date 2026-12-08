@@ -1,6 +1,16 @@
 {
   "home": {
-    "jubilee": "Jubilé des 150 ans (1873–2023)"
+    "read": "Voir l’histoire",
+    "village": "Antanetibe et ses habitants",
+    "church": "L’histoire du temple",
+    "life": "La vie de la ville et de l’église",
+    "chantier": "La construction du temple",
+    "daughters": "Églises fondées aux alentours",
+    "built": "Construites depuis Antanetibe",
+    "near": "Autour d’Antanetibe (1–2 km)",
+    "together": "Églises qui cheminent ensemble",
+    "regions": "Quartiers des fidèles",
+    "jubilee": "Jubilé d’or"
   },
   "nav": {
     "skip": "Aller au contenu",
@@ -46,5 +56,26 @@
   "pastors": {
     "current": "Actuel",
     "photos": "Photos"
+  },
+  "department": {
+    "back": "Retour à : {section}",
+    "founded": "Fondation",
+    "verses": "Versets retenus pour le jubilé",
+    "photos": "Photos"
+  },
+  "jubilee": {
+    "committee": "Comité",
+    "message": "Message",
+    "verse": "Verset",
+    "photos": "Photos"
+  },
+  "place": {
+    "address": "Adresse",
+    "hours": "Horaires",
+    "directions": "Itinéraire",
+    "showMap": "Afficher la carte",
+    "mapTitle": "Carte des environs de {name}",
+    "mapNotice": "La carte vient d’un autre site ; elle n’est chargée que si vous le demandez.",
+    "unconfirmed": "La position exacte n’est pas encore confirmée."
   }
 }

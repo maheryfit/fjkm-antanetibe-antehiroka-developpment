@@ -42,6 +42,7 @@ describe('publicGet', () => {
     await expect(publicGet('/persons', publicPersonGroupSchema.array(), options)).rejects.toMatchObject({ status: 500, code: 'UPSTREAM_ERROR' });
   });
   it('coupe après le délai configuré', async () => {
+    vi.stubEnv('API_TIMEOUT_MS', '300');
     api.routes.set('/api/v1/public/persons', { body: { data: [], meta: meta() }, delayMs: 1500 });
     await expect(publicGet('/persons', publicPersonGroupSchema.array(), options)).rejects.toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' });
   });

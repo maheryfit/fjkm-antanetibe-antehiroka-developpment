@@ -1,6 +1,16 @@
 {
   "home": {
-    "jubilee": "150th jubilee (1873–2023)"
+    "read": "See the story",
+    "village": "Antanetibe and its people",
+    "church": "The story of the church building",
+    "life": "Life of the town and the church",
+    "chantier": "Building the church",
+    "daughters": "Churches founded nearby",
+    "built": "Built from Antanetibe",
+    "near": "Around Antanetibe (1–2 km)",
+    "together": "Churches walking together",
+    "regions": "Where members live",
+    "jubilee": "Golden jubilee"
   },
   "nav": {
     "skip": "Skip to content",
@@ -46,5 +56,26 @@
   "pastors": {
     "current": "Current",
     "photos": "Photos"
+  },
+  "department": {
+    "back": "Back to {section}",
+    "founded": "Founded",
+    "verses": "Verses chosen for the jubilee",
+    "photos": "Photos"
+  },
+  "jubilee": {
+    "committee": "Committee",
+    "message": "Message",
+    "verse": "Verse",
+    "photos": "Photos"
+  },
+  "place": {
+    "address": "Address",
+    "hours": "Times",
+    "directions": "Directions",
+    "showMap": "Show the map",
+    "mapTitle": "Map around {name}",
+    "mapNotice": "The map comes from another website; it is only loaded when you ask for it.",
+    "unconfirmed": "The exact position is not confirmed yet."
   }
 }

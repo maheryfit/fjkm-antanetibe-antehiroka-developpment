@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { blockSchema } from './content/departments.js';
 
 /** Langue publique : ce que le sélecteur de la landing a besoin de savoir. */
 export interface PublicLanguage {
@@ -55,6 +56,7 @@ export const siteNarrativeSchema = z.looseObject({
   village: z.looseObject({ intro: z.string(), move: z.string(), settle: z.string(), faith: z.string(), facts: z.array(z.looseObject({ big: z.string(), small: z.string() })) }),
   chantier: z.looseObject({ intro: z.string(), figures: z.array(z.looseObject({ big: z.string(), title: z.string(), text: z.string() })), bell: z.string() }),
   daughters: z.looseObject({
+    lead: z.string().optional(),
     near: z.array(z.string()),
     built: z.array(z.looseObject({ name: z.string(), by: z.string(), alt: z.string().optional() })),
     together: z.array(z.string()),
@@ -62,7 +64,21 @@ export const siteNarrativeSchema = z.looseObject({
   }),
   jubilee: z.looseObject({ message: z.looseObject({ text: z.string(), by: z.string(), role: z.string() }), thanks: z.string().optional() }),
 });
-export const publicSiteSchema = z.object({ profile: siteProfileSchema, narrative: siteNarrativeSchema });
+/** Textes des groupes d'olona du livre, y compris les listes sans fiches (`kind: 'list'`). */
+export const siteOlonaSchema = z.array(
+  z.looseObject({ id: z.string(), title: z.string(), lead: z.string().optional(), kind: z.string().optional(), items: z.array(z.tuple([z.string(), z.string()])).optional() }),
+);
+/** Compléments des jobily (comité, message, verset, titres de la galerie), indexés par numéro. */
+export const siteJubileesSchema = z.record(
+  z.string(),
+  z.looseObject({
+    committee: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    verse: verse.optional(),
+    galleries: z.array(z.object({ h: z.string(), photos: z.number().int().min(0) })).optional(),
+  }),
+);
+export const publicSiteSchema = z.object({ profile: siteProfileSchema, narrative: siteNarrativeSchema, olona: siteOlonaSchema.optional(), jubilees: siteJubileesSchema.optional() });
 export type PublicSite = z.infer<typeof publicSiteSchema>;
 
 // ---------------------------------------------------------------------------------------------
@@ -146,7 +162,7 @@ export const publicDepartmentSchema = z.object({
 });
 export const publicDepartmentDetailSchema = publicDepartmentSchema.extend({
   verses: z.array(z.object({ text: z.string(), ref: z.string().optional() })),
-  blocks: z.array(z.looseObject({ h: z.string() })),
+  blocks: z.array(z.looseObject(blockSchema.shape)),
   photos: z.array(publicPhotoSchema),
 });
 

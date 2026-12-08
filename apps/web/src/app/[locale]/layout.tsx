@@ -6,13 +6,11 @@ import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { publicSiteSchema } from '@fjkm/contracts';
 import { SiteFooter } from '../../components/SiteFooter';
 import { SiteHeader } from '../../components/SiteHeader';
 import { SkipLink } from '../../components/SkipLink';
-import { publicGet } from '../../lib/api';
+import { readSite } from '../../features/site';
 import { siteLocales } from '../../lib/locales';
-import { LANDING_TAGS, tagsOf } from '../../lib/tags';
 
 // next/font héberge les polices avec le site : aucune requête vers un tiers à l'exécution.
 const lora = Lora({ subsets: ['latin', 'latin-ext'], variable: '--font-lora', display: 'swap' });
@@ -35,7 +33,7 @@ export async function generateMetadata({ params }: LocaleProps): Promise<Metadat
 /** Verset d'envoi du pied de page ; le site reste affichable quand l'API ne répond pas. */
 async function loadSendoff(locale: string) {
   try {
-    const { data, meta } = await publicGet('/site', publicSiteSchema, { locale, tags: tagsOf(LANDING_TAGS.site, locale) });
+    const { data, meta } = await readSite(locale);
     return { sendoff: data.profile.sendoff, lang: meta.locale };
   } catch {
     return null;
