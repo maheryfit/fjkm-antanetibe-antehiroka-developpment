@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PastorsView, PersonView, PersonsView, personStaticParams } from '../src/features/people';
+import { PastorsView, PersonView, PersonsView } from '../src/features/people';
 import { meta, startFakeApi, stubEnv, testEnv, type FakeApi } from './helpers';
 
 let api: FakeApi;
@@ -39,11 +39,5 @@ describe('pages olona et mpitandrina', () => {
   it('lit les mpitandrina', async () => {
     api.routes.set('/api/v1/public/pastors', { body: { data: [], meta: meta() } });
     expect((await PastorsView({ locale: 'mg' })).props).toMatchObject({ pastors: [] });
-  });
-  it('prépare une page par personne, aucune quand l’API est arrêtée', async () => {
-    api.routes.set('/api/v1/public/persons', { body: { data: groups, meta: meta() } });
-    await expect(personStaticParams('mg')).resolves.toEqual([{ slug: 'rakotomanga-i' }]);
-    vi.stubEnv('API_INTERNAL_URL', 'http://127.0.0.1:9/api/v1');
-    await expect(personStaticParams('mg')).resolves.toEqual([]);
   });
 });

@@ -209,7 +209,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `REVALIDATE_SECRET` * | serveur | | Même valeur que côté API |
 | `ISR_REVALIDATE_SECONDS` | serveur | `300` | Rafraîchissement de repli |
 | `NEXT_PUBLIC_SITE_URL` * | public | `http://localhost:3000` | URL canonique (sitemap, Open Graph) |
-| `NEXT_PUBLIC_API_MEDIA_HOST` | public | `localhost:4000` | Hôte autorisé pour `next/image` |
+| `NEXT_PUBLIC_API_MEDIA_HOST` | public | `localhost:4000` | Hôte des photos autorisé par la Content-Security-Policy (défaut : celui d'`API_INTERNAL_URL`) ; il doit être celui de `STORAGE_PUBLIC_BASE_URL` côté API |
 | `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | public | | Vide ⇒ aucun script GA |
 | `NEXT_PUBLIC_CONSENT_REQUIRED` | public | `true` | Bandeau de consentement |
 | `NEXT_PUBLIC_MAPS_EMBED_API_KEY` | public | | Clé Maps Embed, **restreinte par référent** |

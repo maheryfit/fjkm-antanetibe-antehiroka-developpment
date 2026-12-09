@@ -50,13 +50,3 @@ export async function PastorsView({ locale }: { locale: string }) {
   const { data, meta } = await readPastors(locale);
   return <PastorList pastors={data} meta={meta} />;
 }
-
-/** Fiches à préparer au build ; l'API arrêtée donne une liste vide (pages rendues à la demande). */
-export async function personStaticParams(locale: string): Promise<{ slug: string }[]> {
-  try {
-    const { data } = await publicGet('/persons', groupsSchema, { locale, tags: tagsOf(CONTENT_TAGS.persons, locale) });
-    return data.flatMap((group) => group.persons.map((person) => ({ slug: person.slug })));
-  } catch {
-    return [];
-  }
-}

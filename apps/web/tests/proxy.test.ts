@@ -57,3 +57,37 @@ describe('routage par langue', () => {
     expect(location(await call('/', { cookie: 'fjkm_locale=en', 'accept-language': 'fr' }))).toBe('http://web.test/mg');
   });
 });
+
+describe('politique de sécurité du contenu (AUTHENTICATION & SECURITY §9.1)', () => {
+  const policyOf = (res: Response) => res.headers.get('content-security-policy') ?? '';
+  const directive = (policy: string, name: string) => policy.split('; ').find((part) => part.startsWith(`${name} `)) ?? '';
+  const nonceOf = (policy: string) => /'nonce-([A-Za-z0-9+/=_-]+)'/.exec(policy)?.[1] ?? '';
+
+  it('autorise les seuls scripts du site portant le nonce de la requête', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_MEDIA_HOST', 'media.test:4000');
+    const res = await call('/mg/olona');
+    const policy = policyOf(res);
+    const nonce = nonceOf(policy);
+    expect(nonce.length).toBeGreaterThanOrEqual(20);
+    expect(directive(policy, 'script-src')).toBe(`script-src 'self' 'nonce-${nonce}'`);
+    expect(policy).not.toContain('unsafe-eval');
+    expect(directive(policy, 'default-src')).toBe("default-src 'self'");
+    expect(directive(policy, 'img-src')).toBe("img-src 'self' data: blob: media.test:4000");
+    expect(directive(policy, 'frame-src')).toBe('frame-src https://www.google.com https://www.openstreetmap.org');
+    for (const part of ["frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'", "connect-src 'self'"]) expect(policy).toContain(part);
+  });
+  it('transmet la politique et le nonce au rendu de la page', async () => {
+    const res = await call('/fr');
+    const nonce = nonceOf(policyOf(res));
+    expect(res.headers.get('x-middleware-request-x-nonce')).toBe(nonce);
+    expect(res.headers.get('x-middleware-request-content-security-policy')).toBe(policyOf(res));
+  });
+  it('change de nonce à chaque requête, y compris sur une page introuvable', async () => {
+    expect(nonceOf(policyOf(await call('/mg')))).not.toBe(nonceOf(policyOf(await call('/mg'))));
+    expect(nonceOf(policyOf(await call('/xx')))).not.toBe('');
+  });
+  it('sans hôte des médias configuré, prend celui de l’API', async () => {
+    const policy = policyOf(await call('/mg'));
+    expect(directive(policy, 'img-src')).toBe(`img-src 'self' data: blob: ${new URL(api.url).host}`);
+  });
+});

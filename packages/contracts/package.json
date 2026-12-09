@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./paths": { "types": "./dist/paths.d.ts", "default": "./dist/paths.js" },
+    "./translations": { "types": "./dist/translations.d.ts", "default": "./dist/translations.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

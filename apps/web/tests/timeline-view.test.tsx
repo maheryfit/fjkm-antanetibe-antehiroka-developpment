@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EntryView, TimelineView, entryStaticParams } from '../src/features/timeline';
+import { EntryView, TimelineView } from '../src/features/timeline';
 import { meta, startFakeApi, stubEnv, testEnv, type FakeApi } from './helpers';
 
 let api: FakeApi;
@@ -50,11 +50,5 @@ describe('pages de frise', () => {
     api.routes.set(`/api/v1/public/timelines/building/entries/${ID}`, { body: { data: detail, meta: meta() } });
     const element = await EntryView({ locale: 'mg', timeline: 'building', id: ID });
     expect(element.props).toMatchObject({ base: '/fiangonana', section: 'fiangonana' });
-  });
-  it('prépare une page par entrée, et aucune quand l’API est arrêtée', async () => {
-    api.routes.set('/api/v1/public/timelines/town-church', { body: { data: timeline, meta: meta() } });
-    await expect(entryStaticParams('mg', 'town-church')).resolves.toEqual([{ id: ID }]);
-    vi.stubEnv('API_INTERNAL_URL', 'http://127.0.0.1:9/api/v1');
-    await expect(entryStaticParams('mg', 'town-church')).resolves.toEqual([]);
   });
 });

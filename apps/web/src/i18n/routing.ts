@@ -1,4 +1,5 @@
-import { UI_LOCALES } from '@fjkm/i18n';
+// Point d'entrée léger : `@fjkm/i18n` embarquerait tous les catalogues de messages et `zod` dans le navigateur.
+import { UI_LOCALES } from '@fjkm/contracts/translations';
 import { defineRouting } from 'next-intl/routing';
 import { defaultLocale } from '../config/locale';
 

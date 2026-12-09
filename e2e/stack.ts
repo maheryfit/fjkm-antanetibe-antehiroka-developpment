@@ -3,7 +3,7 @@
  * Playwright la démarre et l'arrête ; les conteneurs disparaissent avec le processus (Ryuk).
  */
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -97,11 +97,15 @@ const webEnv = {
   API_INTERNAL_URL: `http://localhost:${API_PORT}${env.API_BASE_PATH}`,
   REVALIDATE_SECRET: env.REVALIDATE_SECRET,
   NEXT_PUBLIC_SITE_URL: LANDING_URL,
+  // Les photos viennent du serveur du back office : la politique de contenu doit le permettre.
+  NEXT_PUBLIC_API_MEDIA_HOST: new URL(ADMIN_URL).host,
   NEXT_PUBLIC_DEFAULT_LOCALE: env.DEFAULT_LOCALE,
   // Long : un changement visible vient du webhook, pas de l'expiration.
   ISR_REVALIDATE_SECONDS: '3600',
   LANGUAGES_REVALIDATE_SECONDS: '5',
 };
+// Dossier de build neuf : le cache de lecture d'un lancement précédent contient les photos d'une autre base.
+rmSync(join(web, '.next'), { recursive: true, force: true });
 await new Promise<void>((resolve, reject) => {
   const build = spawn(process.execPath, [next, 'build'], { cwd: web, env: webEnv, stdio: ['ignore', 'ignore', 'inherit'] });
   build.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`build de la landing : code ${code}`))));

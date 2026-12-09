@@ -31,16 +31,7 @@ export interface SitemapEntry {
 /** `lang` est lu comme `unknown` : une valeur répétée ou hostile est refusée par le résolveur, jamais renvoyée. */
 export const publicQuerySchema = z.strictObject({ lang: z.unknown().optional() });
 
-/** Chemins de la landing, sans segment de langue (une seule liste pour l'API, le sitemap et les pages). */
-export const PUBLIC_PATHS = {
-  home: '/',
-  timelines: { 'town-church': '/fiainana', building: '/fiangonana' },
-  persons: '/olona',
-  pastors: '/mpitandrina',
-  departments: '/sampana',
-  jubilees: '/jobily',
-  place: '/toerana',
-} as const;
+export { PUBLIC_PATHS } from './paths.js';
 
 const verse = z.looseObject({ text: z.string(), ref: z.string() });
 export const siteProfileSchema = z.looseObject({

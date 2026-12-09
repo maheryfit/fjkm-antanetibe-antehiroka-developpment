@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DepartmentView, DepartmentsView, departmentStaticParams } from '../src/features/departments';
+import { DepartmentView, DepartmentsView } from '../src/features/departments';
 import { HomeView } from '../src/features/home';
 import { JubileesView } from '../src/features/jubilees';
 import { mapEmbedUrl } from '../src/config/maps';
@@ -32,7 +32,6 @@ describe('vues des dernières pages', () => {
     expect((await DepartmentView({ locale: 'fr', slug: 'sa' })).props).toMatchObject({ verseLang: 'mg' });
     await expect(DepartmentView({ locale: 'fr', slug: 'inconnu' })).rejects.toMatchObject(notFoundDigest);
     await expect(DepartmentView({ locale: 'fr', slug: '../x' })).rejects.toMatchObject(notFoundDigest);
-    await expect(departmentStaticParams('fr')).resolves.toEqual([{ slug: 'sa' }]);
   });
   it('jobily : lit les jubilés et les compléments du site ; sans site, la liste reste', async () => {
     api.routes.set('/api/v1/public/jubilees', { body: { data: [], meta: meta() } });

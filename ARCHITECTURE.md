@@ -212,6 +212,8 @@ apps/admin/
 **Décision** : A, avec **Zod** comme unique source de validation et de génération OpenAPI ; couches routes → controller → service → repository. **Conséquences** : discipline d'équipe nécessaire (Express ne l'impose pas) ; la règle « pas de SQL hors repository » est vérifiée en revue et par une règle ESLint `no-restricted-imports`. **Actions** : [ ] gabarit de module ; [ ] règle ESLint ; [ ] `app.ts` exporté pour Supertest.
 
 ### ADR-003 — Landing en Next.js (SSR + ISR) plutôt que SPA
+
+> **2026-12-08** : la CSP à nonce ([AUTHENTICATION & SECURITY §9.1](./AUTHENTICATION%20%26%20SECURITY.md)), prioritaire, impose de rendre chaque page **à la requête** : un HTML figé ne porterait pas le nonce. Le cache et la revalidation par étiquettes s'appliquent désormais aux **lectures de l'API**, plus au HTML.
 **Contexte.** Le prototype est une SPA Vite. Le public a besoin de SEO (recherche d'un nom, d'une date), de partage (Open Graph) et de rapidité sur réseau lent.
 
 | Option | SEO/partage | Perf mobile | Coût |

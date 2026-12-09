@@ -176,6 +176,8 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 | Contenu publié non visible | Revalidation non déclenchée | Vérifier l'appel webhook (journal API `revalidate`), `REVALIDATE_SECRET` identique des deux côtés, URL `REVALIDATE_URL` joignable depuis l'API ; en dernier recours `POST /api/revalidate` manuel avec la balise |
 | Contenu supprimé encore visible | Cache CDN/proxy en amont | Purger ; vérifier `Cache-Control` de `/public/*` et `s-maxage` |
 | Erreur d'hydratation | Rendu serveur ≠ client (dates, `Math.random`, `window`) | Formatage de dates avec fuseau fixe ; code navigateur dans `useEffect` ; `suppressHydrationWarning` seulement pour l'horloge affichée |
+| Photos absentes, console `Content-Security-Policy … img-src` | L'hôte des photos n'est pas dans la politique | `NEXT_PUBLIC_API_MEDIA_HOST` = hôte de `STORAGE_PUBLIC_BASE_URL` |
+| Un script ajouté ne s'exécute pas | CSP à nonce | Passer par Next (`next/script`) qui porte le nonce ; ne jamais ajouter `unsafe-inline` |
 | Une scène 3D joue deux fois ou reste après avoir quitté la page | Mode strict React / double montage | Tout passe par `apps/web/src/motion/useScene.ts` (annulation et `dispose()`) ; ne pas monter une scène autrement |
 | Aucune scène 3D | Mouvement réduit demandé, ou WebGL indisponible | Normal : le texte reste complet |
 | Ancien lien `#taona-…` mène à l'accueil | L'entrée a changé (libellé ou début du texte) ou n'est plus publiée | Table `apps/web/src/legacy/table.ts` (`node apps/web/scripts/legacy-table.mjs`) ; la route `/api/legacy/{id}` cherche l'entrée dans la langue source |

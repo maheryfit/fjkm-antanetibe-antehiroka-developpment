@@ -29,12 +29,3 @@ export async function DepartmentView({ locale, slug }: { locale: string; slug: s
   const { source } = await siteLocales();
   return <DepartmentDetail department={data} meta={meta} locale={locale} verseLang={source} />;
 }
-
-export async function departmentStaticParams(locale: string): Promise<{ slug: string }[]> {
-  try {
-    const { data } = await publicGet('/departments', listSchema, options(locale));
-    return data.map((department) => ({ slug: department.slug }));
-  } catch {
-    return [];
-  }
-}

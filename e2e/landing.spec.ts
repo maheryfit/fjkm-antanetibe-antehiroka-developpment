@@ -192,3 +192,31 @@ test('les écrans de chargement s’ouvrent au clic puis laissent la page', asyn
   await expect(screen).toHaveCount(0);
   expect(failures).toEqual([]);
 });
+
+test('la politique de contenu à nonce ne bloque rien de ce que le site utilise', async ({ page }) => {
+  test.setTimeout(90_000);
+  const violations: string[] = [];
+  await page.exposeFunction('reportViolation', (text: string) => violations.push(text));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      void (window as unknown as { reportViolation: (text: string) => void }).reportViolation(`${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+  const first = await page.goto('/mg');
+  const policy = first?.headers()['content-security-policy'] ?? '';
+  expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+'/);
+  const second = (await page.goto('/mg'))?.headers()['content-security-policy'];
+  expect(second).not.toBe(policy);
+
+  // Le script a bien démarré : le sélecteur et les liens sont vivants (hydratation).
+  await page.goto('/mg/sampana/sa');
+  await expect(main(page).locator('img').first()).toBeVisible();
+  const photo = main(page).locator('img').first();
+  // Les photos se chargent à l'approche de l'écran : on la fait venir, puis on attend que la politique l'ait laissée passer.
+  await photo.scrollIntoViewIfNeeded();
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await page.goto('/mg/toerana');
+  await main(page).getByRole('button', { name: 'Aseho ny sarintany' }).click();
+  await expect(page.locator('iframe')).toHaveCount(1);
+  expect(violations).toEqual([]);
+});

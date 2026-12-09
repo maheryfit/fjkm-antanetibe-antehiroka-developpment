@@ -1,4 +1,5 @@
-import { PUBLIC_PATHS } from '@fjkm/contracts';
+// Importé aussi par les pages d'erreur (navigateur) : jamais le point d'entrée complet des contrats.
+import { PUBLIC_PATHS } from '@fjkm/contracts/paths';
 
 /** Rubriques du site, dans l'ordre d'affichage ; la clé est celle de `landing.nav.*`. */
 export const SECTIONS = [

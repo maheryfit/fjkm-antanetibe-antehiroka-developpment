@@ -19,7 +19,7 @@ describe('en-têtes de sécurité (AUTHENTICATION & SECURITY §9.1)', () => {
       'Cross-Origin-Opener-Policy': 'same-origin',
     });
   });
-  it('interdisent l’encadrement, les objets embarqués et le détournement de base ou de formulaire', async () => {
-    expect((await headers()).values['Content-Security-Policy']).toBe("frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'");
+  it('laissent la politique de contenu au proxy : une seule, avec son nonce', async () => {
+    expect((await headers()).values['Content-Security-Policy']).toBeUndefined();
   });
 });

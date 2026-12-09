@@ -38,13 +38,3 @@ export async function EntryView({ locale, timeline, id }: { locale: string; time
   const { data, meta } = await readEntry(locale, timeline, id);
   return <EntryDetail entry={data as PublicEntryDetail} meta={meta} base={PUBLIC_PATHS.timelines[timeline]} section={SECTION[timeline]} locale={locale} />;
 }
-
-/** Entrées à préparer au build ; l'API arrêtée donne une liste vide (les pages sont alors rendues à la demande). */
-export async function entryStaticParams(locale: string, key: TimelineKey): Promise<{ id: string }[]> {
-  try {
-    const { data } = await publicGet(`/timelines/${key}`, publicTimelineWithEntriesSchema, { locale, tags: tagsFor(key, locale) });
-    return data.entries.map((entry) => ({ id: entry.id }));
-  } catch {
-    return [];
-  }
-}

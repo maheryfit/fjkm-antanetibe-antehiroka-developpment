@@ -3,6 +3,7 @@ import '../globals.css';
 import type { Metadata } from 'next';
 import { Lora, Open_Sans } from 'next/font/google';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -22,9 +23,6 @@ interface LocaleProps {
   params: Promise<{ locale: string }>;
 }
 
-// Les langues viennent de la table `languages` (GET /public/languages), pas d'une liste écrite ici.
-export const generateStaticParams = async () => (await siteLocales()).languages.map(({ code }) => ({ locale: code }));
-
 export async function generateMetadata({ params }: LocaleProps): Promise<Metadata> {
   const { locale } = await params;
   if (!(await siteLocales()).languages.some(({ code }) => code === locale)) return {};
@@ -43,6 +41,9 @@ async function loadSendoff(locale: string) {
 }
 
 export default async function LocaleLayout({ children, params }: LocaleProps & { children: ReactNode }) {
+  // Chaque page est rendue à la requête : le nonce de la CSP (proxy.ts) change à chaque fois, un HTML figé ne le
+  // porterait pas. Les lectures de l'API restent en cache et suivent leurs étiquettes. Les langues viennent de la table.
+  await connection();
   const { locale } = await params;
   const { languages } = await siteLocales();
   const language = languages.find(({ code }) => code === locale);

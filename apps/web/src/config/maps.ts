@@ -5,6 +5,9 @@ const OSM_EMBED = 'https://www.openstreetmap.org/export/embed.html';
 /** Marge (en degrés) autour du point dans la carte OpenStreetMap : environ 500 m. */
 const MAP_MARGIN = 0.005;
 
+/** Sites autorisés à s'afficher dans la page (les cartes). */
+export const MAP_FRAME_ORIGINS = [new URL(GOOGLE_EMBED).origin, new URL(OSM_EMBED).origin] as const;
+
 const round = (value: number) => Math.round(value * 1_000_000) / 1_000_000;
 
 export const directionsUrl = (lat: number, lng: number): string => `${GOOGLE_DIRECTIONS}&destination=${lat},${lng}`;
