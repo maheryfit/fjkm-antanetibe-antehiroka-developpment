@@ -76,7 +76,10 @@ export const SYNC_STATES = ['never', 'ok', 'failed', 'not_configured'] as const;
 export const syncStatusSchema = z.object({
   configured: z.boolean(),
   status: z.enum(SYNC_STATES),
+  /** Dernière synchronisation réussie. */
   syncedAt: z.string().nullable(),
+  /** Dernière tentative, réussie ou non : change à chaque passage, ce qui permet d'attendre la fin d'un passage lancé. */
+  attemptedAt: z.string().nullable().optional(),
   /** Raison d'un échec, sans donnée sensible. */
   error: z.string().optional(),
 });

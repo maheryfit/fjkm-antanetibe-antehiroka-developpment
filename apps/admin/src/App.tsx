@@ -4,6 +4,7 @@ import { Guard } from './auth/guard';
 import { ForgotPage } from './features/auth/ForgotPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { SetPasswordPage } from './features/auth/SetPasswordPage';
+import { DashboardPage } from './features/dashboard/DashboardPage';
 import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, PASTORS, PERSONS } from './features/content/configs';
 import { ResourcePage } from './features/content/ResourcePage';
 import { RolesPage } from './features/roles/RolesPage';
@@ -13,7 +14,7 @@ import { Shell } from './features/shell/Shell';
 import { UsersPage } from './features/users/UsersPage';
 
 const SCREENS = {
-  home: undefined,
+  home: <DashboardPage />,
   persons: <ResourcePage config={PERSONS} />,
   pastors: <ResourcePage config={PASTORS} />,
   fiainana: <ResourcePage config={FIAINANA} />,

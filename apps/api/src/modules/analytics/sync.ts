@@ -19,6 +19,7 @@ export type SyncResult =
 interface StoredState {
   status: 'ok' | 'failed';
   syncedAt: string | null;
+  attemptedAt: string;
   error?: string;
 }
 type MetricName = (typeof analyticsMetrics.metric.enumValues)[number];
@@ -47,7 +48,7 @@ export async function readSyncStatus({ config, db }: Pick<SyncDependencies, 'con
   if (!config.analytics.configured) return { configured: false, status: 'not_configured', syncedAt: null };
   const state = await readState(db, config.analytics.stateKey);
   if (!state) return { configured: true, status: 'never', syncedAt: null };
-  return { configured: true, status: state.status, syncedAt: state.syncedAt, ...(state.error && { error: state.error }) };
+  return { configured: true, status: state.status, syncedAt: state.syncedAt, attemptedAt: state.attemptedAt, ...(state.error && { error: state.error }) };
 }
 
 /**
@@ -76,7 +77,7 @@ export async function syncAnalytics({ config, db, clock }: SyncDependencies, ran
         if (!(error instanceof Ga4Error)) throw error;
         const database = tx as unknown as Database;
         const key = config.analytics.stateKey;
-        await writeState(database, key, { status: 'failed', syncedAt: (await readState(database, key))?.syncedAt ?? null, error: error.code });
+        await writeState(database, key, { status: 'failed', syncedAt: (await readState(database, key))?.syncedAt ?? null, attemptedAt: now.toISOString(), error: error.code });
         return { status: 'failed', rows: 0, error: error.code } as const;
       }
       let rows = 0;
@@ -92,7 +93,7 @@ export async function syncAnalytics({ config, db, clock }: SyncDependencies, ran
         }
         rows += found.length;
       }
-      await writeState(tx as unknown as Database, config.analytics.stateKey, { status: 'ok', syncedAt: now.toISOString() });
+      await writeState(tx as unknown as Database, config.analytics.stateKey, { status: 'ok', syncedAt: now.toISOString(), attemptedAt: now.toISOString() });
       return { status: 'ok', rows } as const;
     } finally {
       await tx.execute(sql`SELECT RELEASE_LOCK(${config.analytics.lockName})`);

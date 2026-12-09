@@ -161,3 +161,18 @@ describe('client HTTP', () => {
     expect(out).not.toHaveBeenCalled();
   });
 });
+
+describe('réponses 202 et 204', () => {
+  it('rend le corps d’un 202 quand il y en a un (état d’une demande acceptée)', async () => {
+    server.use(http.post(`${BASE}/analytics/sync`, () => HttpResponse.json({ data: { status: 'started' } }, { status: 202 })));
+    expect((await client().post<{ status: string }>('/analytics/sync')).data).toEqual({ status: 'started' });
+  });
+  it('accepte un 202 sans corps et un 204', async () => {
+    server.use(
+      http.post(`${BASE}/a`, () => new HttpResponse(null, { status: 202 })),
+      http.delete(`${BASE}/b`, () => new HttpResponse(null, { status: 204 })),
+    );
+    expect((await client().post('/a')).data).toBeUndefined();
+    expect((await client().del('/b')).data).toBeUndefined();
+  });
+});

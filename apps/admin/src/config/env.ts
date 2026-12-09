@@ -13,6 +13,12 @@ const schema = z.object({
   VITE_AUTH_CHANNEL_NAME: z.string().min(1).default('fjkm-auth'),
   VITE_AUTH_HEARTBEAT_SECONDS: z.coerce.number().int().positive().default(60),
   VITE_QUERY_STALE_SECONDS: z.coerce.number().int().min(0).default(30),
+  // Tableau de bord : les chiffres sont gardés une heure (ils ne changent qu'à la synchronisation).
+  VITE_ANALYTICS_STALE_SECONDS: z.coerce.number().int().min(0).default(3600),
+  VITE_ANALYTICS_OUTDATED_HOURS: z.coerce.number().int().positive().default(36),
+  VITE_ANALYTICS_STATUS_POLL_SECONDS: z.coerce.number().int().positive().default(3),
+  VITE_ANALYTICS_YEARS_SHOWN: z.coerce.number().int().min(1).max(10).default(5),
+  VITE_ANALYTICS_DEFAULT_YEARS: z.coerce.number().int().min(1).max(10).default(3),
 });
 
 export function parseAdminEnv(env: Record<string, unknown>) {
@@ -30,6 +36,13 @@ export function parseAdminEnv(env: Record<string, unknown>) {
     authChannelName: e.VITE_AUTH_CHANNEL_NAME,
     heartbeatSeconds: e.VITE_AUTH_HEARTBEAT_SECONDS,
     queryStaleSeconds: e.VITE_QUERY_STALE_SECONDS,
+    analytics: {
+      staleSeconds: e.VITE_ANALYTICS_STALE_SECONDS,
+      outdatedHours: e.VITE_ANALYTICS_OUTDATED_HOURS,
+      statusPollSeconds: e.VITE_ANALYTICS_STATUS_POLL_SECONDS,
+      yearsShown: e.VITE_ANALYTICS_YEARS_SHOWN,
+      defaultYears: Math.min(e.VITE_ANALYTICS_DEFAULT_YEARS, e.VITE_ANALYTICS_YEARS_SHOWN),
+    },
   };
 }
 

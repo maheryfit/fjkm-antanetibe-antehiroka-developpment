@@ -70,7 +70,7 @@ describe('première synchronisation', () => {
   });
   it('note le succès dans l’état de la synchronisation', async () => {
     await run();
-    expect(await readSyncStatus({ config: config(), db: t.db })).toEqual({ configured: true, status: 'ok', syncedAt: NOON.toISOString() });
+    expect(await readSyncStatus({ config: config(), db: t.db })).toEqual({ configured: true, status: 'ok', syncedAt: NOON.toISOString(), attemptedAt: NOON.toISOString() });
   });
 });
 
@@ -107,7 +107,7 @@ describe('pannes', () => {
     const result = await run(new Date(NOON.getTime() + 3_600_000));
     expect(result).toMatchObject({ status: 'failed', rows: 0, error: 'GA4_UNAVAILABLE' });
     expect(await metrics()).toEqual(before);
-    expect(await readSyncStatus({ config: config(), db: t.db })).toEqual({ configured: true, status: 'failed', syncedAt: NOON.toISOString(), error: 'GA4_UNAVAILABLE' });
+    expect(await readSyncStatus({ config: config(), db: t.db })).toEqual({ configured: true, status: 'failed', syncedAt: NOON.toISOString(), attemptedAt: new Date(NOON.getTime() + 3_600_000).toISOString(), error: 'GA4_UNAVAILABLE' });
   });
   it('une panne au milieu des rapports n’écrit rien', async () => {
     ga.state.failAfter = 2; // visiteurs et pays répondent, les pages échouent
