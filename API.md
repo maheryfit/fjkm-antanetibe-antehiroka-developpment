@@ -14,7 +14,7 @@ Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) · [DATABASE.md](./DATABA
 | Base | `https://<domaine>/api/v1` (admin : même origine via proxy ; landing : `API_INTERNAL_URL` serveur → serveur) |
 | Format | JSON UTF-8, `Content-Type: application/json` (sinon `415`). Exception : `multipart/form-data` pour `/media`. |
 | Casse | champs JSON en `camelCase`, énumérations en `snake_case` ou `kebab-case` selon le domaine |
-| Identifiants | ULID (chaîne de 26 caractères) ; les ressources publiques ont aussi un `slug` |
+| Identifiants | Entier positif transporté comme **chaîne** (`"42"`), à traiter comme opaque ; les ressources publiques ont aussi un `slug` |
 | Dates | ISO 8601 UTC avec millisecondes : `2026-12-03T06:42:41.000Z` |
 | Auth | cookies `httpOnly` (jamais d'en-tête `Authorization` dans les fronts) ; détail dans [AUTHENTICATION & SECURITY.md](./AUTHENTICATION%20%26%20SECURITY.md) |
 | CSRF | toute requête `POST/PUT/PATCH/DELETE` authentifiée envoie `X-CSRF-Token` (obtenu à la connexion / `GET /auth/me`) et un en-tête `Origin` autorisé |
@@ -79,7 +79,7 @@ Les champs `title`, `detail` et `errors[].message` sont **en anglais** (diagnost
 | 422 | `VALIDATION_ERROR` | Données invalides (liste `errors[]`) |
 | 423 | `AUTH_ACCOUNT_LOCKED` | Compte verrouillé temporairement (`retryAfterSeconds`, en-tête `Retry-After`) |
 | 428 | `PRECONDITION_REQUIRED` | `If-Match` manquant |
-| 422 | `LOCALE_NOT_ENABLED` | Langue inconnue ou non traduisible (`translation_enabled = 0`) |
+| 422 | `LOCALE_NOT_ENABLED` | Langue inconnue ou non publique (`/public/*`), ou non traduisible (`translation_enabled = 0`, traductions) |
 | 422 | `LOCALE_IS_SOURCE` | Tentative de traduire vers la langue source |
 | 422 | `TRANSLATION_INCOMPLETE` | Approbation refusée : champs source non vides sans traduction (`errors[]` = champs manquants) |
 | 422 | `TRANSLATION_FIELD_UNKNOWN` | Clé hors du registre des champs traduisibles |
@@ -378,13 +378,15 @@ Lecture seule, **sans authentification**, ne renvoie que le contenu `published` 
 | `GET /public/sitemap` | Liste `{ path, lastModified, languages: [codes avec traduction approuvée] }` pour `sitemap.xml` et les `hreflang` |
 | `GET /public/languages` | Langues `public_enabled` : `{ code, nameNative, direction, isSource, fallbackCode }` pour le sélecteur de langue |
 
-**Langue** : toutes les routes ci-dessus acceptent `?lang=<code>` (défaut `mg`). Une langue inconnue ou non publique → `400 LOCALE_NOT_ENABLED`. Le contenu est composé ainsi : fiche `published` + traduction `approved` (et non périmée si `TRANSLATION_SERVE_OUTDATED=false`) pour la langue demandée, sinon repli sur `fallbackCode` puis sur le malgache. La réponse l'indique :
+**Langue** : toutes les routes ci-dessus acceptent `?lang=<code>` (défaut : la langue source). Seul `?lang=` choisit la langue : ni `Accept-Language` ni cookie. Une valeur inconnue, non publique, mal formée ou répétée → `422 LOCALE_NOT_ENABLED` (la valeur n'est jamais renvoyée). Un paramètre inconnu → `422`. Le contenu est composé ainsi : fiche `published` + traduction `approved` (et non périmée si `TRANSLATION_SERVE_OUTDATED=false`) pour la langue demandée, sinon repli sur `fallbackCode` puis sur le malgache. La réponse l'indique :
 ```json
-{ "data": { "id": "…", "slug": "rakotomanga-i-1886-1964", "name": "RAKOTOMANGA I",
+{ "data": { "slug": "rakotomanga-i-1886-1964", "name": "RAKOTOMANGA I",
             "roleLabel": "…", "note": "…", "locale": "fr", "fallback": false },
   "meta": { "requestedLocale": "fr", "locale": "fr", "fallback": false, "availableLocales": ["mg", "fr"] } }
 ```
-Pour une **liste**, chaque élément porte son propre `locale` / `fallback` (un même écran peut mêler des fiches traduites et des fiches en repli, jamais deux langues **dans** une fiche). `Content-Language` est renvoyé pour les détails. `availableLocales` alimente les `hreflang` et le sélecteur (seules les langues approuvées pour cette page).
+Pour une **liste**, chaque élément porte son propre `locale` / `fallback` (un même écran peut mêler des fiches traduites et des fiches en repli, jamais deux langues **dans** une fiche). Une traduction qui ne couvre pas **tous** les champs remplis de la source est ignorée en entier (repli). `Content-Language` est renvoyé pour les détails. `availableLocales` alimente les `hreflang` et le sélecteur : pour un détail, la source et les langues où la fiche est servie en entier ; pour une liste, toutes les langues publiques. Les versets (`verses`) ne sont jamais traduits ; les mpitandrina (noms propres) n'ont pas de repli.
+
+**Cache** : `Cache-Control: public, max-age=<PUBLIC_MAX_AGE_SECONDS>, stale-while-revalidate=<PUBLIC_STALE_SECONDS>`, `ETag` (réponse `304` à `If-None-Match`), aucun cookie. Limite `RATE_LIMIT_PUBLIC_*` par adresse : un `next build` qui lit beaucoup de pages depuis une seule adresse doit la relever. `GET /public/site` répond `404` tant que `npm run db:seed` (`SEED_CONTENT`) n'a pas chargé le profil.
 
 **Webhook de revalidation** (API → landing) : `POST {REVALIDATE_URL}` avec `Authorization: Bearer <REVALIDATE_SECRET>` et `{ "tags": ["persons", "timeline:town-church", "persons:fr"] }`. Échec = journalisé (les pages se rafraîchissent à l'expiration ISR de toute façon).
 

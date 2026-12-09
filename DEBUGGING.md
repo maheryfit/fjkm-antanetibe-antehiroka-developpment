@@ -176,9 +176,15 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 | Contenu publié non visible | Revalidation non déclenchée | Vérifier l'appel webhook (journal API `revalidate`), `REVALIDATE_SECRET` identique des deux côtés, URL `REVALIDATE_URL` joignable depuis l'API ; en dernier recours `POST /api/revalidate` manuel avec la balise |
 | Contenu supprimé encore visible | Cache CDN/proxy en amont | Purger ; vérifier `Cache-Control` de `/public/*` et `s-maxage` |
 | Erreur d'hydratation | Rendu serveur ≠ client (dates, `Math.random`, `window`) | Formatage de dates avec fuseau fixe ; code navigateur dans `useEffect` ; `suppressHydrationWarning` seulement pour l'horloge affichée |
-| Animations GSAP/Three jouent deux fois | Mode strict React / double montage | Nettoyer dans le `return` du `useEffect` (`ctx.revert()`, `dispose()`) |
-| Ancien lien `#taona-…` ne mène nulle part | Redirections non migrées | Table de redirections dans `apps/web` (voir [FEATURE.md](./FEATURE.md#landing)) |
-| Build échoue : `fetch failed` sur `/public/*` | API indisponible pendant `next build` | Démarrer l'API avant le build ; ou `generateStaticParams` tolérant avec repli |
+| Photos absentes, console `Content-Security-Policy … img-src` | L'hôte des photos n'est pas dans la politique | `NEXT_PUBLIC_API_MEDIA_HOST` = hôte de `STORAGE_PUBLIC_BASE_URL` |
+| Un script ajouté ne s'exécute pas | CSP à nonce | Passer par Next (`next/script`) qui porte le nonce ; ne jamais ajouter `unsafe-inline` |
+| Une scène 3D joue deux fois ou reste après avoir quitté la page | Mode strict React / double montage | Tout passe par `apps/web/src/motion/useScene.ts` (annulation et `dispose()`) ; ne pas monter une scène autrement |
+| Aucune scène 3D | Mouvement réduit demandé, ou WebGL indisponible | Normal : le texte reste complet |
+| Ancien lien `#taona-…` mène à l'accueil | L'entrée a changé (libellé ou début du texte) ou n'est plus publiée | Table `apps/web/src/legacy/table.ts` (`node apps/web/scripts/legacy-table.mjs`) ; la route `/api/legacy/{id}` cherche l'entrée dans la langue source |
+| Build avec l'API arrêtée | Toléré : les pages sont rendues à la demande, aucun état vide n'est figé | Rien à faire ; démarrer l'API avant de servir |
+| `429` pendant `next build` | La landing lit beaucoup de pages depuis une seule adresse | Relever `RATE_LIMIT_PUBLIC_MAX` pour l'hôte de la landing |
+| Une page `/fr` ou `/en` est `noindex` avec un bandeau | Le contenu n'est pas traduit (l'accueil reste en malgache en v1) | Normal (LP-23) : traduire et approuver la fiche |
+| Une langue publique manque dans le sélecteur | Pas de messages d'interface (`packages/i18n/messages/<code>`), ou liste encore en mémoire | `LANGUAGES_REVALIDATE_SECONDS` (attendre) ou revalider la balise `languages` |
 | GA chargé sans consentement | Script inclus en dur | Chargement conditionnel par le gestionnaire de consentement (test E15) |
 
 ### 4.4 Back office (React)

@@ -1,20 +1,20 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, mysqlTable, primaryKey, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { contentColumns, ulid } from './columns.js';
+import { contentColumns, refId, serialId } from './columns.js';
 import { personGroups } from './person-groups.js';
 
 /** Olona. L'index FULLTEXT ft_persons est ajouté par une migration personnalisée. */
 export const persons = mysqlTable(
   'persons',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     slug: varchar('slug', { length: 120 }).notNull(),
     name: varchar('name', { length: 80 }).notNull(),
     roleLabel: varchar('role_label', { length: 255 }),
     yearsLabel: varchar('years_label', { length: 40 }),
     note: varchar('note', { length: 300 }),
-    groupId: ulid('group_id').notNull(),
+    groupId: refId('group_id').notNull(),
     ...contentColumns(),
     activeSlug: varchar('active_slug', { length: 120 }).generatedAlwaysAs(sql`if(deleted_at is null, slug, null)`, {
       mode: 'stored',

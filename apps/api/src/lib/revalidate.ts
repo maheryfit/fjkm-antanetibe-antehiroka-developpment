@@ -14,7 +14,7 @@ export function httpRevalidator(config: Config, logger: Logger): Revalidator {
       try {
         const response = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-revalidate-secret': secret },
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${secret}` },
           body: JSON.stringify({ tags }),
           signal: AbortSignal.timeout(timeoutMs),
         });

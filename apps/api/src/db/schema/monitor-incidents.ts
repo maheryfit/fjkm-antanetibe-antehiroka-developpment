@@ -1,12 +1,12 @@
 import { foreignKey, index, mysqlEnum, mysqlTable, primaryKey, varchar } from 'drizzle-orm/mysql-core';
-import { datetime3, ulid } from './columns.js';
+import { datetime3, refId, serialId } from './columns.js';
 import { monitorChecks } from './monitor-checks.js';
 
 export const monitorIncidents = mysqlTable(
   'monitor_incidents',
   {
-    id: ulid('id').notNull(),
-    checkId: ulid('check_id').notNull(),
+    id: serialId(),
+    checkId: refId('check_id').notNull(),
     startedAt: datetime3('started_at').notNull(),
     endedAt: datetime3('ended_at'),
     severity: mysqlEnum('severity', ['degraded', 'down']).notNull(),

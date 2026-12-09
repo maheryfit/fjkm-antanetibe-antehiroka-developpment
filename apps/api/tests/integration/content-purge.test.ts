@@ -22,7 +22,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   folder = mkdtempSync(join(tmpdir(), 'fjkm-purge-'));
   api = apiServer(t, { STORAGE_LOCAL_DIR: folder });
   admin = await signedAdmin();
@@ -94,7 +94,7 @@ describe('purge des contenus supprimés', () => {
     const photo = await admin.upload('person', person);
     await t.query('UPDATE persons SET deleted_at = ? WHERE id = ?', [START, person]);
     // Une clé étrangère sans cascade : la suppression de la personne échoue, après celle des photos.
-    await t.query('CREATE TABLE purge_blocker (person_id CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, CONSTRAINT fk_blocker FOREIGN KEY (person_id) REFERENCES persons (id))');
+    await t.query('CREATE TABLE purge_blocker (person_id INT UNSIGNED NOT NULL, CONSTRAINT fk_blocker FOREIGN KEY (person_id) REFERENCES persons (id))');
     await t.query('INSERT INTO purge_blocker SET ?', [{ person_id: person }]);
     await expect(purge(30, 31)).rejects.toThrow();
     expect(await t.query('SELECT id FROM media WHERE id = ?', [photo])).toHaveLength(1);

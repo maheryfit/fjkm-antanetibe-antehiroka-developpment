@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedReference } from '../../src/db/seed/reference.js';
-import { newId } from '../../src/lib/ids.js';
 import { PASSWORD, apiServer, createUser, type ApiServer } from '../helpers/api.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -12,7 +11,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   api = apiServer(t);
 });
 afterAll(async () => t?.stop());

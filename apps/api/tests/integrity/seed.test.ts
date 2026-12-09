@@ -3,12 +3,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { languages, monitorChecks, permissions, rolePermissions, roles, settings } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
 import { assertSourceLanguage } from '../../src/db/source-language.js';
-import { newId } from '../../src/lib/ids.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
 
 const targets = { MONITOR_TARGET_WEB_URL: 'http://web.test', MONITOR_TARGET_API_URL: 'http://api.test/ready' };
-const seed = (env: Record<string, string> = {}) => seedReference(t.db, testConfig({ ...targets, ...env }), newId);
+const seed = (env: Record<string, string> = {}) => seedReference(t.db, testConfig({ ...targets, ...env }));
 
 let t: TestDb;
 beforeAll(async () => {

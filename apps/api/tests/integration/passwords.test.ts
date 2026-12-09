@@ -17,7 +17,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   api = apiServer(t);
 });
 afterAll(async () => t?.stop());
@@ -136,7 +136,7 @@ describe('changement de mot de passe', () => {
 describe('invitation', () => {
   const invited = async () => {
     const user = await createUser(t, api, { user: { passwordHash: null } });
-    return { ...user, token: await issueUserToken(t.db, api.config, newId, { userId: user.id, purpose: 'invite', now: START }) };
+    return { ...user, token: await issueUserToken(t.db, api.config, { userId: user.id, purpose: 'invite', now: START }) };
   };
   const accept = (token: string, password = NEW) => api.post('/auth/invitations/accept', { token, password });
 

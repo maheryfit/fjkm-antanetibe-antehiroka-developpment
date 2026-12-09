@@ -3,7 +3,6 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { connectionLogs, sessions, users } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
-import { newId } from '../../src/lib/ids.js';
 import { ORIGIN, PASSWORD, apiServer, cookieOf, createUser, login, setCookies, type ApiServer } from '../helpers/api.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -15,7 +14,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   api = apiServer(t);
 });
 afterAll(async () => t?.stop());
@@ -42,7 +41,7 @@ describe('connexion', () => {
     expect(body).not.toContain(access.split('=')[1]);
     expect(body).not.toContain(token.split('=')[1]);
     expect(body).not.toMatch(/password|argon2/i);
-    expect(sessionId).toHaveLength(26);
+    expect(sessionId).toMatch(/^[1-9][0-9]*$/);
     expect(await events()).toEqual(['login']);
     const [row] = await t.db.select().from(users).where(eq(users.id, user.id));
     expect(row?.lastLoginAt).toEqual(new Date('2026-12-03T10:00:00.000Z'));
@@ -242,7 +241,21 @@ describe('couverture des routes', () => {
   it('seules ces routes sont publiques', () => {
     const open = api.definitions.filter((d) => d.access === 'public').map((d) => `${d.method} ${d.path}`).sort();
     expect(open).toEqual([
+      'get /public/departments',
+      'get /public/departments/:slug',
+      'get /public/jubilees',
+      'get /public/languages',
       'get /public/media/:file',
+      'get /public/pastors',
+      'get /public/persons',
+      'get /public/persons/:slug',
+      'get /public/places',
+      'get /public/places/main',
+      'get /public/site',
+      'get /public/sitemap',
+      'get /public/timelines',
+      'get /public/timelines/:key',
+      'get /public/timelines/:key/entries/:id',
       'post /auth/invitations/accept',
       'post /auth/login',
       'post /auth/logout',

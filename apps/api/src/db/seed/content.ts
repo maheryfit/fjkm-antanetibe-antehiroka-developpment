@@ -1,3 +1,4 @@
+import { insertedId } from '../client.js';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Database } from '../client.js';
 import {
@@ -13,7 +14,6 @@ import {
 } from '../schema/index.js';
 import { CONTENT, type SeedEntry } from './content-data.js';
 
-type Ids = () => string;
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 export interface SeededCounts {
@@ -31,7 +31,7 @@ const stamps = (row: { status: 'draft' | 'published'; updatedAt: string }) => {
   return { status: row.status, publishedAt: row.status === 'published' ? at : null, version: 1, createdAt: at, updatedAt: at };
 };
 
-async function seedEntries(tx: Tx, ids: Ids, key: 'town-church' | 'building', entries: SeedEntry[], people: Map<string, string>) {
+async function seedEntries(tx: Tx, key: 'town-church' | 'building', entries: SeedEntry[], people: Map<string, string>) {
   const [timeline] = await tx.select({ id: timelines.id }).from(timelines).where(eq(timelines.key, key));
   if (!timeline) throw new Error(`frise absente : ${key} (lancer d'abord le référentiel)`);
   const categories = new Map((await tx.select().from(timelineCategories).where(eq(timelineCategories.timelineId, timeline.id))).map((c) => [c.slug, c.id]));
@@ -42,10 +42,8 @@ async function seedEntries(tx: Tx, ids: Ids, key: 'town-church' | 'building', en
       .where(and(eq(timelineEntries.timelineId, timeline.id), eq(timelineEntries.label, entry.label), eq(timelineEntries.body, entry.text)));
     if (existing) continue;
     if (entry.categorySlug && !categories.has(entry.categorySlug)) throw new Error(`catégorie inconnue : ${entry.categorySlug}`);
-    const id = ids();
     const year = /(?<![0-9])(1[5-9][0-9]{2}|20[0-9]{2})(?![0-9])/.exec(entry.label);
-    await tx.insert(timelineEntries).values({
-      id,
+    const inserted = await tx.insert(timelineEntries).values({
       timelineId: timeline.id,
       categoryId: entry.categorySlug ? categories.get(entry.categorySlug) : null,
       label: entry.label,
@@ -53,6 +51,7 @@ async function seedEntries(tx: Tx, ids: Ids, key: 'town-church' | 'building', en
       body: entry.text,
       ...stamps(entry),
     });
+    const id = insertedId(inserted);
     const links = entry.personSlugs.map((slug, sortOrder) => {
       const personId = people.get(slug);
       if (!personId) throw new Error(`personne inconnue : ${slug}`);
@@ -71,7 +70,7 @@ const total = async (tx: Tx, table: typeof persons | typeof pastors | typeof dep
  * Contenu historique de l'église, tel que le prototype le fournit (aucun texte inventé).
  * Idempotent : une ligne déjà présente (identifiant d'URL, nom, numéro ou libellé) n'est pas réécrite, pour garder les modifications de l'équipe.
  */
-export async function seedContent(db: Database, ids: Ids): Promise<SeededCounts> {
+export async function seedContent(db: Database): Promise<SeededCounts> {
   return db.transaction(async (tx) => {
     const groups = new Map((await tx.select().from(personGroups)).map((g) => [g.slug, g.id]));
     if (groups.size === 0) throw new Error('référentiel absent : lancer d’abord le chargement du référentiel (groupes d’olona, frises)');
@@ -81,24 +80,23 @@ export async function seedContent(db: Database, ids: Ids): Promise<SeededCounts>
       if (existing) continue;
       const groupId = groups.get(person.groupSlug);
       if (!groupId) throw new Error(`groupe inconnu : ${person.groupSlug}`);
-      await tx.insert(persons).values({ id: ids(), slug: person.slug, name: person.name, roleLabel: person.roleLabel, groupId, yearsLabel: person.yearsLabel, note: person.note, ...stamps(person) });
+      await tx.insert(persons).values({ slug: person.slug, name: person.name, roleLabel: person.roleLabel, groupId, yearsLabel: person.yearsLabel, note: person.note, ...stamps(person) });
     }
     const people = new Map((await tx.select({ id: persons.id, slug: persons.slug }).from(persons)).map((p) => [p.slug, p.id]));
 
     for (const pastor of CONTENT.pastors) {
       const [existing] = await tx.select({ id: pastors.id }).from(pastors).where(and(eq(pastors.name, pastor.name), pastor.yearsLabel === null ? isNull(pastors.yearsLabel) : eq(pastors.yearsLabel, pastor.yearsLabel)));
       if (existing) continue;
-      await tx.insert(pastors).values({ id: ids(), name: pastor.name, yearsLabel: pastor.yearsLabel, startYear: pastor.startYear, endYear: pastor.endYear, isCurrent: pastor.isCurrent, ...stamps(pastor) });
+      await tx.insert(pastors).values({ name: pastor.name, yearsLabel: pastor.yearsLabel, startYear: pastor.startYear, endYear: pastor.endYear, isCurrent: pastor.isCurrent, ...stamps(pastor) });
     }
 
-    await seedEntries(tx, ids, 'town-church', CONTENT.fiainana, people);
-    await seedEntries(tx, ids, 'building', CONTENT.fiangonana, people);
+    await seedEntries(tx, 'town-church', CONTENT.fiainana, people);
+    await seedEntries(tx, 'building', CONTENT.fiangonana, people);
 
     for (const department of CONTENT.departments) {
       const [existing] = await tx.select({ id: departments.id }).from(departments).where(eq(departments.slug, department.slug));
       if (existing) continue;
       await tx.insert(departments).values({
-        id: ids(),
         slug: department.slug,
         code: department.code,
         name: department.name,
@@ -114,7 +112,7 @@ export async function seedContent(db: Database, ids: Ids): Promise<SeededCounts>
     for (const jubilee of CONTENT.jubilees) {
       const [existing] = await tx.select({ id: jubilees.id }).from(jubilees).where(and(eq(jubilees.n, jubilee.n), isNull(jubilees.deletedAt)));
       if (existing) continue;
-      await tx.insert(jubilees).values({ id: ids(), n: jubilee.n, title: jubilee.title, whenLabel: jubilee.whenLabel, leadText: jubilee.leadText, facts: jubilee.facts, ...stamps(jubilee) });
+      await tx.insert(jubilees).values({ n: jubilee.n, title: jubilee.title, whenLabel: jubilee.whenLabel, leadText: jubilee.leadText, facts: jubilee.facts, ...stamps(jubilee) });
     }
 
     const entries = async (key: string) => {

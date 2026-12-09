@@ -1,10 +1,10 @@
 import { boolean, mysqlTable, primaryKey, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
-import { timestamps, ulid } from './columns.js';
+import { serialId, timestamps } from './columns.js';
 
 export const roles = mysqlTable(
   'roles',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     key: varchar('key', { length: 40 }).notNull(),
     name: varchar('name', { length: 80 }).notNull(),
     description: varchar('description', { length: 255 }),

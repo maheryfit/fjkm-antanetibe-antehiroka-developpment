@@ -27,6 +27,7 @@ export default defineConfig({
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     url: `${ADMIN_URL}/api/v1/health/ready`,
     reuseExistingServer: false,
-    timeout: 240_000,
+    // La pile encode les photos et construit la landing avant de répondre.
+    timeout: 600_000,
   },
 });

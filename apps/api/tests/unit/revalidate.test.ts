@@ -26,18 +26,18 @@ function revalidator(url: string, timeoutMs = 200) {
 
 describe('revalidation de la landing', () => {
   it('envoie les étiquettes avec le secret, sans le journaliser', async () => {
-    const seen: { body: string; secret: string | undefined }[] = [];
+    const seen: { body: string; secret: string | undefined; legacy: string | undefined }[] = [];
     const url = await target((req, res) => {
       let body = '';
       req.on('data', (chunk) => (body += chunk));
       req.on('end', () => {
-        seen.push({ body, secret: req.headers['x-revalidate-secret'] as string | undefined });
+        seen.push({ body, secret: req.headers.authorization, legacy: req.headers['x-revalidate-secret'] as string | undefined });
         res.end('ok');
       });
     });
     const { lines, revalidate } = revalidator(url);
-    await revalidate(['persons', 'timelines']);
-    expect(seen).toEqual([{ body: JSON.stringify({ tags: ['persons', 'timelines'] }), secret: 'test-only-revalidate-secret' }]);
+    await revalidate(['persons', 'timeline:town-church']);
+    expect(seen).toEqual([{ body: JSON.stringify({ tags: ['persons', 'timeline:town-church'] }), secret: 'Bearer test-only-revalidate-secret', legacy: undefined }]);
     expect(lines.join('')).not.toContain('test-only-revalidate-secret');
   });
   it('journalise une réponse en erreur sans lever', async () => {

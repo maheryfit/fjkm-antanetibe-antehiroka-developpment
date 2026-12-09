@@ -1,17 +1,17 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, mysqlEnum, mysqlTable, primaryKey, smallint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
-import { datetime3, localeCode, timestamps, ulid, version } from './columns.js';
+import { datetime3, localeCode, refId, serialId, timestamps, version } from './columns.js';
 import { languages } from './languages.js';
 import { roles } from './roles.js';
 
 export const users = mysqlTable(
   'users',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     name: varchar('name', { length: 80 }).notNull(),
     email: varchar('email', { length: 190 }).notNull(),
     passwordHash: varchar('password_hash', { length: 255 }),
-    roleId: ulid('role_id').notNull(),
+    roleId: refId('role_id').notNull(),
     status: mysqlEnum('status', ['active', 'disabled']).notNull().default('active'),
     failedLoginCount: smallint('failed_login_count', { unsigned: true }).notNull().default(0),
     lockedUntil: datetime3('locked_until'),

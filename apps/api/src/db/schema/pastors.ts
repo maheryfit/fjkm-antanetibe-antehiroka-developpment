@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, mysqlTable, primaryKey, smallint, tinyint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { contentColumns, ulid } from './columns.js';
+import { contentColumns, serialId } from './columns.js';
 
 export const pastors = mysqlTable(
   'pastors',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     name: varchar('name', { length: 80 }).notNull(),
     yearsLabel: varchar('years_label', { length: 40 }),
     startYear: smallint('start_year', { unsigned: true }),

@@ -34,6 +34,9 @@ export interface Reply {
   data?: unknown;
   meta?: unknown;
   etag?: string | number;
+  /** Lecture publique : en-têtes de cache et langue servie (`Content-Language`). */
+  cache?: { maxAge: number; stale: number };
+  language?: string;
   /** Corps JSON envoyé tel quel, sans l'enveloppe `{ data }` (document OpenAPI). */
   raw?: unknown;
   /** Fichier à envoyer à la place d'un corps JSON ; `headers` ne s'appliquent que s'il existe. */
@@ -46,7 +49,7 @@ export interface RouteDef {
   access: Access;
   /** `origin-only` : pas de jeton CSRF (rafraîchissement et déconnexion). */
   csrf?: 'origin-only';
-  limit?: 'auth' | 'private' | 'upload';
+  limit?: 'auth' | 'private' | 'upload' | 'public';
   /** Corps `multipart/form-data`, lu après les contrôles d'accès. */
   multipart?: boolean;
   body?: z.ZodType;

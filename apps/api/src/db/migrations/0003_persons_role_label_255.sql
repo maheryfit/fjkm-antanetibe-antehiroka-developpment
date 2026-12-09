@@ -1,1 +1,0 @@
-ALTER TABLE `persons` MODIFY COLUMN `role_label` varchar(255);

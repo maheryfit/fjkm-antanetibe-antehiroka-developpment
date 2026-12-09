@@ -2,7 +2,7 @@
 
 Site de l'église FJKM Antanetibe Fitiavana (Antehiroka, Antananarivo) : une vitrine publique qui raconte 150 ans d'histoire (1873–2023) et un back office pour que l'équipe de l'église maintienne ce contenu elle-même.
 
-> **Statut** : deux prototypes front-end existent (landing page en Vite + GSAP/Three, back office en Vite + Chart.js, données démo en `localStorage`). Ces documents décrivent le **produit à développer** : une vraie API, une vraie base MySQL, une authentification par cookies httpOnly.
+> **Statut** : en cours de développement à partir de deux prototypes (`fjkm-antanetibe/`, `fjkm-backoffice/`). Livrés : API et base MySQL, authentification par cookies httpOnly, back office du contenu, landing publique en trois langues. Le détail par fonctionnalité est dans [FEATURE.md](./FEATURE.md).
 > Langues : contenu source en **malgache** ; site public et back office en **malgache, français et anglais** (traductions relues par des humains avant publication ; d'autres langues pourront s'ajouter sans refonte) ; code et identifiants en **anglais**, documentation en **français**.
 
 ## Les trois applications
@@ -31,8 +31,9 @@ cp apps/web/.env.example   apps/web/.env.local
 cp apps/admin/.env.example apps/admin/.env
 cp infra/.env.example      infra/.env
 docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up -d
-npm run db:migrate -w apps/api
-SEED_CONTENT=true npm run db:seed -w apps/api  # référentiel + contenu historique (idempotent)
+npm run db:migrate -w apps/api                 # schéma + contenu historique
+SEED_CONTENT=true npm run db:seed -w apps/api  # référentiel et photos (idempotent)
+npm run language:publish -w apps/api -- --code fr   # facultatif : rend une langue publique
 npm run user:create-admin -w apps/api -- --email <adresse> --name "<nom>"   # premier administrateur
 npm run dev                                   # api + web + admin en parallèle
 ```

@@ -1,12 +1,12 @@
 import { foreignKey, mysqlTable, primaryKey, varchar } from 'drizzle-orm/mysql-core';
-import { localeCode, ulid } from './columns.js';
+import { localeCode, refId } from './columns.js';
 import { glossaryTerms } from './glossary-terms.js';
 import { languages } from './languages.js';
 
 export const glossaryTranslations = mysqlTable(
   'glossary_translations',
   {
-    termId: ulid('term_id').notNull(),
+    termId: refId('term_id').notNull(),
     locale: localeCode('locale').notNull(),
     targetTerm: varchar('target_term', { length: 120 }).notNull(),
   },

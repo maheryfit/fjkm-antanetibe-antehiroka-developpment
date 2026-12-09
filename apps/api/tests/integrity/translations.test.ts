@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { newId } from '../../src/lib/ids.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
 import { rows } from '../helpers/rows.js';
 
@@ -18,7 +17,7 @@ const language = (code: string, values: Record<string, unknown> = {}) =>
 const source = () => language('mg', { is_source: 1, public_enabled: 1, translation_enabled: 0 });
 const translation = (values: Record<string, unknown> = {}) =>
   t.query('INSERT INTO content_translations SET ?', [
-    { id: newId(), entity_type: 'person', entity_id: newId(), locale: 'fr', fields: '{"note":"x"}', source_hash: 'a'.repeat(64), ...values },
+    { entity_type: 'person', entity_id: ++entity, locale: 'fr', fields: '{"note":"x"}', source_hash: 'a'.repeat(64), ...values },
   ]);
 
 describe('langues', () => {
@@ -42,6 +41,8 @@ describe('langues', () => {
   });
 });
 
+let entity = 0;
+
 describe('traductions', () => {
   beforeEach(async () => {
     await source();
@@ -49,7 +50,7 @@ describe('traductions', () => {
     await language('en');
   });
   it('une traduction par fiche et par langue', async () => {
-    const entity_id = newId();
+    const entity_id = 4242;
     await translation({ entity_id });
     await translation({ entity_id, locale: 'en' });
     await expect(translation({ entity_id })).rejects.toMatchObject(duplicate('uq_ct_entity_locale'));
@@ -72,7 +73,7 @@ describe('traductions', () => {
     await expect(translation({ review_status: 'machine', origin: 'machine', mt_provider: 'test' })).resolves.toBeDefined();
   });
   it('distingue la casse dans le glossaire', async () => {
-    const term = (value: string) => t.query('INSERT INTO glossary_terms SET ?', [{ id: newId(), term: value }]);
+    const term = (value: string) => t.query('INSERT INTO glossary_terms SET ?', [{ term: value }]);
     await term('Sampana');
     await term('sampana');
     await expect(term('sampana')).rejects.toMatchObject(duplicate('uq_glossary_term'));

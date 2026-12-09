@@ -1,10 +1,10 @@
 import { boolean, int, mysqlEnum, mysqlTable, primaryKey, smallint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
-import { ulid } from './columns.js';
+import { serialId } from './columns.js';
 
 export const monitorChecks = mysqlTable(
   'monitor_checks',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     key: varchar('key', { length: 40 }).notNull(),
     name: varchar('name', { length: 80 }).notNull(),
     kind: mysqlEnum('kind', ['http', 'dns', 'ssl']).notNull().default('http'),

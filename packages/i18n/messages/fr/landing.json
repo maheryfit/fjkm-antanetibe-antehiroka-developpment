@@ -1,3 +1,95 @@
 {
-  "home": { "jubilee": "Jubilé des 150 ans (1873–2023)" }
+  "home": {
+    "read": "Voir l’histoire",
+    "village": "Antanetibe et ses habitants",
+    "church": "L’histoire du temple",
+    "life": "La vie de la ville et de l’église",
+    "chantier": "La construction du temple",
+    "daughters": "Églises fondées aux alentours",
+    "built": "Construites depuis Antanetibe",
+    "near": "Autour d’Antanetibe (1–2 km)",
+    "together": "Églises qui cheminent ensemble",
+    "regions": "Quartiers des fidèles",
+    "jubilee": "Jubilé d’or",
+    "foreword": "Avant-propos",
+    "authorNote": "Le mot de l’auteur",
+    "organ": "La musique à l’église"
+  },
+  "nav": {
+    "skip": "Aller au contenu",
+    "menu": "Navigation principale",
+    "fiainana": "Ville et église",
+    "fiangonana": "L’église",
+    "olona": "Personnes",
+    "mpitandrina": "Pasteurs",
+    "sampana": "Départements",
+    "jobily": "Jubilés",
+    "toerana": "Lieux"
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "fallback": {
+    "notice": "Ce contenu n’est pas encore disponible en {requested} ; il s’affiche en {shown}."
+  },
+  "errors": {
+    "sectionsTitle": "Voir les rubriques",
+    "notFoundHint": "La page a peut-être été déplacée ou supprimée, ou l’adresse est incorrecte.",
+    "errorHint": "Un problème est survenu à l’affichage de la page. Réessayez ou revenez à l’accueil."
+  },
+  "timeline": {
+    "view": "Voir le détail",
+    "category": "{label} : {value}"
+  },
+  "entry": {
+    "back": "Retour à : {section}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pager": "Autres étapes de cette frise",
+    "people": "Personnes citées à cette date",
+    "allPeople": "Voir toutes les personnes de l’histoire",
+    "facts": "Détails",
+    "photos": "Photos"
+  },
+  "person": {
+    "back": "Retour à : {section}",
+    "entries": "Dates dans la frise",
+    "photos": "Photos"
+  },
+  "pastors": {
+    "current": "Actuel",
+    "photos": "Photos"
+  },
+  "department": {
+    "back": "Retour à : {section}",
+    "founded": "Fondation",
+    "verses": "Versets retenus pour le jubilé",
+    "photos": "Photos"
+  },
+  "jubilee": {
+    "committee": "Comité",
+    "message": "Message",
+    "verse": "Verset",
+    "photos": "Photos"
+  },
+  "place": {
+    "address": "Adresse",
+    "hours": "Horaires",
+    "directions": "Itinéraire",
+    "showMap": "Afficher la carte",
+    "mapTitle": "Carte des environs de {name}",
+    "mapNotice": "La carte vient d’un autre site ; elle n’est chargée que si vous le demandez.",
+    "unconfirmed": "La position exacte n’est pas encore confirmée."
+  },
+  "seo": {
+    "description": "L’histoire de la FJKM Antanetibe Fitiavana, à Antehiroka."
+  },
+  "loader": {
+    "church": "L’histoire de {title} se construit…",
+    "entry": "Nous prions en lisant l’histoire de {title}…",
+    "people": "Nous prions en lisant l’histoire de chaque personne…",
+    "jubilee": "Envol vers l’histoire des jubilés…",
+    "generic": "L’histoire se construit…",
+    "photos": "Photos {loaded}/{total}"
+  }
 }

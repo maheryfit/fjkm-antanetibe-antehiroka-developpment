@@ -19,3 +19,4 @@ next-env.d.ts
 
 docs/superpowers/*
 apps/api/openapi.json
+.lighthouseci/

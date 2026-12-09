@@ -4,9 +4,8 @@ import type { TestDb } from './mysql.js';
 /** Insertions minimales ; chaque fonction renvoie l'identifiant créé. */
 export function rows({ query }: TestDb) {
   const insert = async (table: string, values: Record<string, unknown>): Promise<string> => {
-    const id = newId();
-    await query(`INSERT INTO \`${table}\` SET ?`, [{ id, ...values }]);
-    return id;
+    const header = (await query(`INSERT INTO \`${table}\` SET ?`, [values])) as unknown as { insertId: number };
+    return String(header.insertId);
   };
   const role = () => {
     const key = newId().toLowerCase();

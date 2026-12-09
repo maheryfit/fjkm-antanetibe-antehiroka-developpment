@@ -129,6 +129,11 @@ const schema = z.object({
   REVALIDATE_SECRET: required,
   REVALIDATE_TIMEOUT_MS: positive(defaults.REVALIDATE_TIMEOUT_MS),
   API_DOCS_ENABLED: flag('false'),
+  PUBLIC_MAX_AGE_SECONDS: integer(defaults.PUBLIC_MAX_AGE_SECONDS, 0),
+  PUBLIC_STALE_SECONDS: integer(defaults.PUBLIC_STALE_SECONDS, 0),
+  RATE_LIMIT_PUBLIC_MAX: positive(defaults.RATE_LIMIT_PUBLIC_MAX),
+  RATE_LIMIT_PUBLIC_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_PUBLIC_WINDOW_SECONDS),
+  TRANSLATION_SERVE_OUTDATED: flag('true'),
   SOFT_DELETE_PURGE_DAYS: positive(defaults.SOFT_DELETE_PURGE_DAYS),
   MONITOR_TARGET_WEB_URL: url.optional(),
   MONITOR_TARGET_API_URL: url.optional(),
@@ -140,6 +145,7 @@ const schema = z.object({
   MONITOR_DEFAULT_SSL_DAYS: integer(defaults.MONITOR_DEFAULT_SSL_DAYS, 1, 90),
   SEED_CONTENT: flag('false'),
   SEED_DEMO: flag('false'),
+  SEED_IMAGES_DIR: z.string().min(1).default(defaults.SEED_IMAGES_DIR),
 });
 
 /** Espaces et retours chariot retirés ; une valeur vide compte comme absente. */
@@ -264,6 +270,7 @@ function shape(e: z.output<typeof schema>) {
       auth: { max: e.RATE_LIMIT_AUTH_MAX, windowSeconds: e.RATE_LIMIT_AUTH_WINDOW_SECONDS },
       private: { max: e.RATE_LIMIT_PRIVATE_MAX, windowSeconds: e.RATE_LIMIT_PRIVATE_WINDOW_SECONDS },
       upload: { max: e.RATE_LIMIT_UPLOAD_MAX, windowSeconds: e.RATE_LIMIT_UPLOAD_WINDOW_SECONDS },
+      public: { max: e.RATE_LIMIT_PUBLIC_MAX, windowSeconds: e.RATE_LIMIT_PUBLIC_WINDOW_SECONDS },
     },
     // Relatif au dossier de l'API (et non au dossier de lancement).
     storage: { localDir: resolve(API_ROOT, e.STORAGE_LOCAL_DIR), publicBaseUrl: e.STORAGE_PUBLIC_BASE_URL },
@@ -276,6 +283,8 @@ function shape(e: z.output<typeof schema>) {
       variantWidths: e.IMAGE_VARIANT_WIDTHS,
     },
     docs: { enabled: e.API_DOCS_ENABLED },
+    publicApi: { maxAgeSeconds: e.PUBLIC_MAX_AGE_SECONDS, staleSeconds: e.PUBLIC_STALE_SECONDS },
+    translation: { serveOutdated: e.TRANSLATION_SERVE_OUTDATED },
     retention: { softDeleteDays: e.SOFT_DELETE_PURGE_DAYS },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET, timeoutMs: e.REVALIDATE_TIMEOUT_MS },
     monitor: {
@@ -290,7 +299,7 @@ function shape(e: z.output<typeof schema>) {
       uptimeMin: e.MONITOR_DEFAULT_UPTIME_MIN,
       sslDays: e.MONITOR_DEFAULT_SSL_DAYS,
     },
-    seed: { content: e.SEED_CONTENT, demo: e.SEED_DEMO },
+    seed: { content: e.SEED_CONTENT, demo: e.SEED_DEMO, imagesDir: resolve(API_ROOT, e.SEED_IMAGES_DIR) },
     version: { version: e.APP_VERSION, commit: e.APP_COMMIT, builtAt: e.APP_BUILT_AT },
   };
 }

@@ -1,3 +1,4 @@
+import { insertedId } from '../../db/client.js';
 import { canDo, exceeds, MatrixError, MODULE_ACTIONS, MODULES, normalizeMatrix, type ActionId, type ModuleId, type RoleDto } from '@fjkm/contracts';
 import { eq } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
@@ -39,7 +40,7 @@ export function createRoleService({ db, clock, ids, permissions }: RoleDependenc
     db.transaction(async (tx) => work(tx, await actorOf(tx, auth), clock()), { isolationLevel: 'read committed' });
 
   const audit = (tx: Tx, auth: Auth, meta: Meta, action: string, entityId: string, changes?: Record<string, unknown>) =>
-    writeAudit(tx, { userId: auth.userId, action, entity: 'roles', entityId, ip: meta.ip, requestId: meta.requestId, ...(changes && { changes }) }, ids(), clock());
+    writeAudit(tx, { userId: auth.userId, action, entity: 'roles', entityId, ip: meta.ip, requestId: meta.requestId, ...(changes && { changes }) }, clock());
 
   /** Rôle modifiable par cette personne, verrouillé jusqu'à la fin de la transaction. */
   async function editable(tx: Tx, actor: Actor, id: string): Promise<Role> {
@@ -75,7 +76,7 @@ export function createRoleService({ db, clock, ids, permissions }: RoleDependenc
     },
 
     async create(auth: Auth, input: { name: string; description?: string | undefined; copyFromRoleId?: string | undefined }, meta: Meta): Promise<RoleDto> {
-      const id = ids();
+      let id = '';
       await write(auth, async (tx, actor, now) => {
         let copied: string[] = [];
         if (input.copyFromRoleId) {
@@ -85,8 +86,8 @@ export function createRoleService({ db, clock, ids, permissions }: RoleDependenc
           const matrix = await loadMatrix(tx, source.id);
           copied = await permissionIds(tx, (module, action) => canDo(matrix, module as ModuleId, action as ActionId));
         }
-        // La clé n'est jamais affichée : dérivée de l'identifiant, elle reste unique après un renommage.
-        await tx.insert(roles).values({ id, key: id.toLowerCase(), name: input.name, description: input.description ?? null, createdAt: now, updatedAt: now });
+        // La clé n'est jamais affichée : aléatoire, elle reste unique après un renommage.
+        id = insertedId(await tx.insert(roles).values({ key: ids().toLowerCase(), name: input.name, description: input.description ?? null, createdAt: now, updatedAt: now }));
         await replacePermissions(tx, id, copied);
         await audit(tx, auth, meta, 'create', id, { name: [null, input.name] });
       }).catch((error: unknown) => {

@@ -1,9 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { auditLog } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
-import { newId } from '../../src/lib/ids.js';
 import { ORIGIN, apiServer, createUser, login, type ApiServer } from '../helpers/api.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -17,7 +16,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   api = apiServer(t);
   group = await rows(t).group();
 });
@@ -53,7 +52,7 @@ describe('olona : création', () => {
       createdBy: { id: admin.id, name: 'Rasoa' },
     });
     expect(res.headers.etag).toBe('"1"');
-    const [audit] = await t.db.select().from(auditLog).where(eq(auditLog.entityId, res.body.data.id));
+    const [audit] = await t.db.select().from(auditLog).where(and(eq(auditLog.entity, 'persons'), eq(auditLog.entityId, res.body.data.id)));
     expect(audit).toMatchObject({ entity: 'persons', action: 'create', userId: admin.id });
     expect(audit?.changes).toMatchObject({ name: [null, 'RAKOTOMANGA I'] });
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|token/i);
@@ -81,7 +80,7 @@ describe('olona : création', () => {
     const admin = await actor('admin');
     expect(field(await admin.call('post', '/persons', { groupId: group }), 'name')).toMatchObject({ code: 'required' });
     expect(field(await admin.call('post', '/persons', person({ status: 'published' })), 'status')).toMatchObject({ code: 'unknown_field' });
-    expect(field(await admin.call('post', '/persons', person({ groupId: newId() })), 'groupId')).toMatchObject({ code: 'invalid' });
+    expect(field(await admin.call('post', '/persons', person({ groupId: '999999' })), 'groupId')).toMatchObject({ code: 'invalid' });
   });
   it('refuse un nom de 10 000 caractères et un corps trop gros sans erreur serveur', async () => {
     const admin = await actor('admin');

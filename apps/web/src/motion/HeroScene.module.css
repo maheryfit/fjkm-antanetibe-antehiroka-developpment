@@ -1,0 +1,28 @@
+/* Hauteur fixe dès le premier rendu : la scène arrive sans décaler la page. */
+.hero {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-block-size: 60svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 36rem;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.scene canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}

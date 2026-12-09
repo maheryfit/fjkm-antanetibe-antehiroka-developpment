@@ -66,7 +66,7 @@ cp infra/.env.example       infra/.env
 
 # 2) Base de données + courrier de test
 docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up -d
-npm run db:migrate -w apps/api
+npm run db:migrate -w apps/api          # schéma + contenu historique (photos : db:seed)
 SEED_CONTENT=true npm run db:seed -w apps/api
 
 # 3) Premier administrateur (mot de passe saisi au terminal, jamais stocké en clair)
@@ -183,8 +183,10 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
 | `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0.1` | |
 | `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
+| `PUBLIC_MAX_AGE_SECONDS` · `PUBLIC_STALE_SECONDS` | `60` · `300` | `Cache-Control: public, max-age, stale-while-revalidate` des routes `/public/*` |
 | `API_DOCS_ENABLED` | `false` | Expose `GET /api/v1/openapi.json` (déduit des routes) ; refusé au démarrage en production. `npm run openapi` écrit le même document dans `apps/api/openapi.json` |
-| `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_DEMO` interdit en production |
+| `SEED_IMAGES_DIR` | `../../fjkm-antanetibe/public` | Photos du prototype lues par le seed du contenu (relatif à `apps/api`) |
+| `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_CONTENT` charge le contenu historique, le lieu principal (position d'exemple, non confirmée) et les textes fixes de la landing (`settings` `site.profile`, `site.narrative`, malgache seulement) ; `SEED_DEMO` interdit en production |
 | `DEFAULT_LOCALE` * | `mg` | Langue **source** et langue par défaut (doit exister dans `languages` avec `is_source = 1` ; vérifié au démarrage ; ne se change pas une fois du contenu saisi) |
 | `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |
 | `TRANSLATION_API_KEY` | | **Secret** du fournisseur choisi (vide avec `none`) ; refusé s'il vaut `CHANGE_ME` hors local |
@@ -203,10 +205,11 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | Variable | Portée | Exemple | Description |
 |---|---|---|---|
 | `API_INTERNAL_URL` * | serveur | `http://localhost:4000/api/v1` | Appels serveur → API |
+| `API_TIMEOUT_MS` | serveur | `5000` | Délai de coupure d'un appel serveur → API (la page se sert de son dernier état ou du repli) |
 | `REVALIDATE_SECRET` * | serveur | | Même valeur que côté API |
 | `ISR_REVALIDATE_SECONDS` | serveur | `300` | Rafraîchissement de repli |
 | `NEXT_PUBLIC_SITE_URL` * | public | `http://localhost:3000` | URL canonique (sitemap, Open Graph) |
-| `NEXT_PUBLIC_API_MEDIA_HOST` | public | `localhost:4000` | Hôte autorisé pour `next/image` |
+| `NEXT_PUBLIC_API_MEDIA_HOST` | public | `localhost:4000` | Hôte des photos autorisé par la Content-Security-Policy (défaut : celui d'`API_INTERNAL_URL`) ; il doit être celui de `STORAGE_PUBLIC_BASE_URL` côté API |
 | `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | public | | Vide ⇒ aucun script GA |
 | `NEXT_PUBLIC_CONSENT_REQUIRED` | public | `true` | Bandeau de consentement |
 | `NEXT_PUBLIC_MAPS_EMBED_API_KEY` | public | | Clé Maps Embed, **restreinte par référent** |
@@ -264,12 +267,14 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run build` / `npm start` | `tsc` → `dist/` ; `node --env-file=.env dist/server.js` |
 | | `npm run db:generate` / `db:migrate` / `db:seed` / `db:check` | Drizzle Kit, migrations, seed, dérive de schéma |
 | | `npm run user:create-admin` | Crée le premier administrateur |
+| | `npm run language:publish -- --code <code>` | Rend une langue publique (refusée sans messages d'interface) ; trace l'action dans l'audit |
 | | `npm run content:purge` | Supprime pour de bon les contenus supprimés depuis plus de `SOFT_DELETE_PURGE_DAYS` jours, avec leurs photos (la planification viendra en P5) |
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |
 | racine | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) (Docker et navigateurs requis) |
 | racine | `npm run test:e2e` | Parcours Playwright sur une pile jetable ; une première fois : `npx playwright install chromium firefox webkit` |
+| racine | `npm run test:lighthouse` | Audit Lighthouse de la landing sur la même pile (Chromium de Playwright) ; budgets en alerte : LCP ≤ 2,5 s, CLS ≤ 0,1, accessibilité et SEO ≥ 95 (les pages en repli, `noindex`, ont un SEO plus bas) |
 | | `npm run sessions:revoke-all` | Urgence : déconnecte tout le monde |
 | | `npm run openapi` | Génère `openapi.json` à partir de `contracts` |
 | | `npm run translations:report -- --locale fr` | Couverture et file de relecture d'une langue (lecture seule) |

@@ -1,14 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { boolean, foreignKey, index, mysqlEnum, mysqlTable, primaryKey, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
-import { createdAt, datetime3, hash, ulid } from './columns.js';
+import { createdAt, datetime3, hash, refId, serialId } from './columns.js';
 import { users } from './users.js';
 
 export const sessions = mysqlTable(
   'sessions',
   {
-    id: ulid('id').notNull(),
-    userId: ulid('user_id').notNull(),
-    familyId: ulid('family_id').notNull(),
+    id: serialId(),
+    userId: refId('user_id').notNull(),
+    familyId: refId('family_id').notNull(),
     refreshTokenHash: hash('refresh_token_hash', 64).notNull(),
     previousTokenHash: hash('previous_token_hash', 64),
     remember: boolean('remember').notNull().default(false),

@@ -14,7 +14,7 @@ export type PasswordDependencies = AuthDependencies & { mailer: Mailer; logger: 
 type User = typeof users.$inferSelect;
 
 export function createPasswordService(
-  { config, db, clock, ids, mailer, logger }: PasswordDependencies,
+  { config, db, clock, mailer, logger }: PasswordDependencies,
   { confirmPassword }: Pick<AuthService, 'confirmPassword'>,
 ) {
   const send = (user: User, kind: EmailKind, values: Record<string, string | number> = {}) =>
@@ -28,7 +28,7 @@ export function createPasswordService(
     user: User,
     client: Client,
   ) =>
-    logConnection(writer, { id: ids(), ts: clock(), event, email: user.email, userId: user.id, ip: client.ip, userAgent: client.userAgent });
+    logConnection(writer, { ts: clock(), event, email: user.email, userId: user.id, ip: client.ip, userAgent: client.userAgent });
 
   /** Réinitialisation et invitation : jeton consommé seulement si le mot de passe est accepté. */
   async function redeem(token: string, password: string, purpose: Purpose, client: Client): Promise<User> {
@@ -38,7 +38,7 @@ export function createPasswordService(
       const [user] = await tx.select().from(users).where(eq(users.id, found.userId)).for('update');
       if (!user || user.status !== 'active' || user.deletedAt) throw invalidToken();
       if (purpose === 'invite' && user.passwordHash) throw invalidToken();
-      await setPassword(tx, config, ids, user, password, now);
+      await setPassword(tx, config, user, password, now);
       await tx.update(userTokens).set({ usedAt: now }).where(eq(userTokens.id, found.id));
       await revokeSessions(tx, { userId: user.id }, 'password_changed', now);
       await record(tx, purpose === 'reset' ? 'password_reset' : 'password_changed', user, client);
@@ -53,7 +53,7 @@ export function createPasswordService(
         (async () => {
           const user = await findUserByEmail(db, email);
           if (!user?.passwordHash || user.status !== 'active') return;
-          const token = await issueUserToken(db, config, ids, { userId: user.id, purpose: 'reset', now: clock() });
+          const token = await issueUserToken(db, config, { userId: user.id, purpose: 'reset', now: clock() });
           await send(user, 'reset', { link: adminLink(config, 'reset', token), minutes: config.auth.resetTtlMinutes });
         })(),
       );
@@ -78,7 +78,7 @@ export function createPasswordService(
       }
       await db.transaction(async (tx) => {
         const now = clock();
-        await setPassword(tx, config, ids, user, input.newPassword, now);
+        await setPassword(tx, config, user, input.newPassword, now);
         await revokeSessions(tx, { userId: user.id, except: auth.sessionId }, 'password_changed', now);
         await record(tx, 'password_changed', user, client);
       });

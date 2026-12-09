@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CONTENT_TAGS,
   contentListQuerySchema,
   departmentCreateSchema,
   entryCreateSchema,
@@ -9,9 +10,10 @@ import {
   personCreateSchema,
   personListQuerySchema,
   personPatchSchema,
+  tagsFor,
 } from '../index.js';
 
-const ID = '01HZZZZZZZZZZZZZZZZZZZZZZA';
+const ID = '42';
 const text = (length: number) => 'a'.repeat(length);
 
 describe('limites de la spécification', () => {
@@ -67,6 +69,14 @@ describe('limites de la spécification', () => {
     expect(jubileeCreateSchema.safeParse({ ...jubilee, n: 1, facts: [text(1001)] }).success).toBe(false);
     expect(jubileeCreateSchema.safeParse({ ...jubilee, n: 1, facts: [text(1000), text(1000), text(1000), text(1000), text(1)] }).success).toBe(false);
     expect(jubileePatchSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('étiquettes de revalidation', () => {
+  it('suivent l’API.md : ressource, frise, puis ressource par langue', () => {
+    expect([CONTENT_TAGS.persons, CONTENT_TAGS.timeline('town-church'), CONTENT_TAGS.timeline('building')]).toEqual(['persons', 'timeline:town-church', 'timeline:building']);
+    expect(tagsFor('persons')).toEqual(['persons']);
+    expect(tagsFor('persons', ['fr', 'en'])).toEqual(['persons', 'persons:fr', 'persons:en']);
   });
 });
 

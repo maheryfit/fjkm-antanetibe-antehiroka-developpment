@@ -1,3 +1,95 @@
 {
-  "home": { "jubilee": "Jobily faha 150 taona (1873–2023)" }
+  "home": {
+    "read": "Hijery ny tantara",
+    "village": "Antanetibe sy ny mponina ao aminy",
+    "church": "Ny tantaran’ny fiangonana",
+    "life": "Ny fiainan’ny tanàna sy ny fiangonana",
+    "chantier": "Ny fanorenana ny trano fiangonana",
+    "daughters": "Fiangonana niorina manodidina",
+    "built": "Naorina avy eto Antanetibe",
+    "near": "Manodidina eto Antanetibe (1–2 km)",
+    "together": "Fiangonana miaramandroso",
+    "regions": "Faritra misy ny mpivavaka",
+    "jubilee": "Jobily volamena",
+    "foreword": "Teny fanolorana",
+    "authorNote": "Teny avy amin’ny mpanoratra",
+    "organ": "Ny zava-maneno"
+  },
+  "nav": {
+    "skip": "Handeha mivantana any amin’ny votoaty",
+    "menu": "Fitetezana",
+    "fiainana": "Fiainana",
+    "fiangonana": "Fiangonana",
+    "olona": "Olona",
+    "mpitandrina": "Mpitandrina",
+    "sampana": "Sampana",
+    "jobily": "Jobily",
+    "toerana": "Toerana"
+  },
+  "language": {
+    "label": "Teny"
+  },
+  "fallback": {
+    "notice": "Tsy mbola azo amin’ny teny {requested} ity votoaty ity ; aseho amin’ny teny {shown}."
+  },
+  "errors": {
+    "sectionsTitle": "Jereo ireto ampahany ireto",
+    "notFoundHint": "Mety ho voafafa na nafindra ny pejy, na diso ny adiresy.",
+    "errorHint": "Nisy tsy fetezana tamin’ny fampisehoana ny pejy. Avereno indray na miverena any amin’ny fandraisana."
+  },
+  "timeline": {
+    "view": "Hijery ny antsipiriany",
+    "category": "{label}: {value}"
+  },
+  "entry": {
+    "back": "Hiverina any amin’ny {section}",
+    "previous": "Teo aloha",
+    "next": "Manaraka",
+    "pager": "Zavatra hafa ao amin’ity frise ity",
+    "people": "Olona voalaza amin’ity taona ity",
+    "allPeople": "Jereo ny olona rehetra voalaza ao amin’ny tantara",
+    "facts": "Antsipiriany",
+    "photos": "Sary"
+  },
+  "person": {
+    "back": "Hiverina any amin’ny {section}",
+    "entries": "Taona ao amin’ny frise",
+    "photos": "Sary"
+  },
+  "pastors": {
+    "current": "Ankehitriny",
+    "photos": "Sary"
+  },
+  "department": {
+    "back": "Hiverina any amin’ny {section}",
+    "founded": "Niorina",
+    "verses": "Teny atao ho fanamarihana ny taon-jobily",
+    "photos": "Sary"
+  },
+  "jubilee": {
+    "committee": "Komity",
+    "message": "Hafatra",
+    "verse": "Teny",
+    "photos": "Sary"
+  },
+  "place": {
+    "address": "Adiresy",
+    "hours": "Fotoana",
+    "directions": "Làlana mankany",
+    "showMap": "Aseho ny sarintany",
+    "mapTitle": "Sarintany manodidina ny {name}",
+    "mapNotice": "Avy amin’ny tranonkala hafa ny sarintany ; tsy alaina raha tsy tsindrianao.",
+    "unconfirmed": "Mbola tsy voamarina ny toerana marina."
+  },
+  "seo": {
+    "description": "Ny tantaran’ny FJKM Antanetibe Fitiavana, Antehiroka."
+  },
+  "loader": {
+    "church": "Eo am-panorenana ny tantaran’ny {title}…",
+    "entry": "Mivavaka sy mamaky ny tantaran’ny {title}…",
+    "people": "Mivavaka sy mamaky ny tantaran’ny olona rehetra…",
+    "jubilee": "Manidina mankany amin’ny tantaran’ny jobily…",
+    "generic": "Eo am-panorenana ny tantara…",
+    "photos": "Sary {loaded}/{total}"
+  }
 }

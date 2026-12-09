@@ -7,7 +7,6 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { auditLog } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
-import { newId } from '../../src/lib/ids.js';
 import { ORIGIN, apiServer, createUser, login, type ApiServer } from '../helpers/api.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -21,7 +20,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   folder = mkdtempSync(join(tmpdir(), 'fjkm-photos-'));
   api = apiServer(t, { STORAGE_LOCAL_DIR: folder });
 });
@@ -50,6 +49,9 @@ async function actor(role: string) {
 const files = () => readdirSync(folder).sort();
 const photoIds = async (admin: Awaited<ReturnType<typeof actor>>, path: string) =>
   ((await admin.call('get', path)).body.data.photos as { id: string }[]).map((p) => p.id);
+
+/** Nom des fichiers d'une photo : aléatoire, sans rapport avec son numéro. */
+const fileOf = (photo: { url: string }) => photo.url.split('/').at(-1)?.replace('.webp', '') ?? '';
 
 describe('photos dans les fiches', () => {
   it('accompagnent le détail et la liste, dans l’ordre', async () => {
@@ -85,7 +87,7 @@ describe('légende, ordre et suppression', () => {
     expect(cleared.body.data.caption).toBeNull();
     expect((await admin.call('patch', `/media/${photo.id}`, {})).status).toBe(422);
     expect((await admin.call('patch', `/media/${photo.id}`, { alt: 'x'.repeat(201) })).status).toBe(422);
-    expect((await admin.call('patch', `/media/${newId()}`, { alt: 'x' })).status).toBe(404);
+    expect((await admin.call('patch', '/media/999999', { alt: 'x' })).status).toBe(404);
     const [audit] = await t.db.select().from(auditLog).where(eq(auditLog.action, 'update'));
     expect(audit).toMatchObject({ entity: 'media', entityId: photo.id });
   });
@@ -108,10 +110,10 @@ describe('légende, ordre et suppression', () => {
     const person = await rows(t).person();
     const keep = await admin.upload('person', person);
     const gone = await admin.upload('person', person);
-    expect(files().filter((name) => name.startsWith(gone.id))).toHaveLength(2);
+    expect(files().filter((name) => name.startsWith(fileOf(gone)))).toHaveLength(2);
     expect((await admin.call('delete', `/media/${gone.id}`)).status).toBe(204);
-    expect(files().filter((name) => name.startsWith(gone.id))).toEqual([]);
-    expect(files().filter((name) => name.startsWith(keep.id))).toHaveLength(2);
+    expect(files().filter((name) => name.startsWith(fileOf(gone)))).toEqual([]);
+    expect(files().filter((name) => name.startsWith(fileOf(keep)))).toHaveLength(2);
     expect(await t.query('SELECT id FROM media WHERE id = ?', [gone.id])).toHaveLength(0);
     expect((await admin.call('delete', `/media/${gone.id}`)).status).toBe(404);
   });
@@ -130,5 +132,46 @@ describe('légende, ordre et suppression', () => {
     const editor = await actor('editor');
     expect((await editor.call('patch', `/media/${photo.id}`, { alt: 'x' })).status).toBe(200);
     expect(files()).toHaveLength(2);
+  });
+});
+
+describe('la landing est prévenue', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it('à chaque changement de photo d’une fiche publiée : ajout, légende, ordre, suppression', async () => {
+    const admin = await actor('admin');
+    const person = await rows(t).person({ status: 'published' });
+    api.revalidations.calls.length = 0;
+    const first = await admin.upload('person', person);
+    const second = await admin.upload('person', person);
+    expect((await admin.call('patch', `/media/${first.id}`, { caption: 'Taona 1920' })).status).toBe(200);
+    expect((await admin.call('put', '/media/order', { ownerType: 'person', ownerId: person, mediaIds: [second.id, first.id] })).status).toBe(200);
+    expect((await admin.call('delete', `/media/${first.id}`)).status).toBe(204);
+    await settle();
+    expect(api.revalidations.calls).toEqual(Array.from({ length: 5 }, () => ['persons']));
+  });
+  it('avec les étiquettes des deux frises pour la photo d’une entrée', async () => {
+    const admin = await actor('admin');
+    const timeline = (await t.query("SELECT id FROM timelines WHERE `key` = 'building'"))[0]?.id;
+    const entry = await rows(t).insert('timeline_entries', { timeline_id: timeline, label: '1900', body: 'Tantara', status: 'published' });
+    api.revalidations.calls.length = 0;
+    await admin.upload('timeline_entry', entry);
+    await settle();
+    expect(api.revalidations.calls).toEqual([['timeline:town-church', 'timeline:building']]);
+  });
+  it('pas pour les photos d’un brouillon, invisibles sur le site', async () => {
+    const admin = await actor('admin');
+    const person = await rows(t).person();
+    api.revalidations.calls.length = 0;
+    const photo = await admin.upload('person', person);
+    expect((await admin.call('delete', `/media/${photo.id}`)).status).toBe(204);
+    await settle();
+    expect(api.revalidations.calls).toEqual([]);
+  });
+  it('sans bloquer quand la landing ne répond pas', async () => {
+    const admin = await actor('admin');
+    const person = await rows(t).person({ status: 'published' });
+    api.revalidations.mode = 'fail';
+    await expect(admin.upload('person', person)).resolves.toMatchObject({ id: expect.any(String) });
   });
 });

@@ -17,7 +17,7 @@ import {
   userPatchSchema,
 } from './index.js';
 
-const ID = '01M8XHV61861Q8P8TC4Y9XJM6N';
+const ID = '42';
 const credentials = { email: ' Rasoa@Example.TEST ', password: 'x' };
 
 describe('schémas stricts', () => {

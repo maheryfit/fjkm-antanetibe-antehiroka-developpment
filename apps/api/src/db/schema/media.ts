@@ -1,14 +1,14 @@
 import { index, int, mysqlEnum, mysqlTable, primaryKey, smallint, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { createdAt, ulid } from './columns.js';
+import { createdAt, refId, serialId } from './columns.js';
 
 /** owner_id n'a pas de clé étrangère (polymorphe) : service, purge des orphelins et tests d'intégrité. */
 export const media = mysqlTable(
   'media',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     ownerType: mysqlEnum('owner_type', ['person', 'pastor', 'timeline_entry', 'department', 'jubilee']).notNull(),
-    ownerId: ulid('owner_id').notNull(),
+    ownerId: refId('owner_id').notNull(),
     storageKey: varchar('storage_key', { length: 255 }).notNull(),
     mime: varchar('mime', { length: 40 }).notNull(),
     bytes: int('bytes', { unsigned: true }).notNull(),
@@ -17,7 +17,7 @@ export const media = mysqlTable(
     alt: varchar('alt', { length: 200 }),
     caption: varchar('caption', { length: 300 }),
     sortOrder: smallint('sort_order').notNull().default(0),
-    createdBy: ulid('created_by'),
+    createdBy: refId('created_by'),
     createdAt: createdAt(),
   },
   (t) => [

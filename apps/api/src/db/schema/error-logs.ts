@@ -1,12 +1,12 @@
 import { index, int, mediumtext, mysqlEnum, mysqlTable, primaryKey, smallint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { datetime3, hash, ulid } from './columns.js';
+import { datetime3, hash, refId, serialId } from './columns.js';
 
 /** Une ligne par empreinte d'erreur. */
 export const errorLogs = mysqlTable(
   'error_logs',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     fingerprint: hash('fingerprint', 40).notNull(),
     source: mysqlEnum('source', ['api', 'web', 'admin']).notNull(),
     level: mysqlEnum('level', ['warning', 'error', 'critical']).notNull(),
@@ -18,7 +18,7 @@ export const errorLogs = mysqlTable(
     firstSeenAt: datetime3('first_seen_at').notNull(),
     lastSeenAt: datetime3('last_seen_at').notNull(),
     resolvedAt: datetime3('resolved_at'),
-    resolvedBy: ulid('resolved_by'),
+    resolvedBy: refId('resolved_by'),
     sentryEventId: varchar('sentry_event_id', { length: 40 }),
   },
   (t) => [

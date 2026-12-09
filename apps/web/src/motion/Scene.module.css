@@ -1,0 +1,24 @@
+.banner,
+.sticky {
+  overflow: hidden;
+}
+
+.banner {
+  block-size: 16rem;
+}
+
+.sticky {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 0;
+  block-size: 40svh;
+  background: var(--color-background);
+}
+
+.banner canvas,
+.sticky canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: pan-y;
+}

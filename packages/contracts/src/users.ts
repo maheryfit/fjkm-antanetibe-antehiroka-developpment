@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { emailSchema } from './auth.js';
 import type { UiLocale } from './translations.js';
 
-export const idSchema = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
+/** Identifiant d'une ligne : un entier, transporté comme une chaîne opaque. */
+export const idSchema = z.string().regex(/^[1-9][0-9]{0,9}$/);
 const name = z.string().trim().min(1).max(80);
 const uiLocale = z.string().min(2).max(12);
 const status = z.enum(['active', 'disabled']);

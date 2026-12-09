@@ -6,7 +6,6 @@ import { permissions, rolePermissions, sessions, users } from '../../src/db/sche
 import { seedReference } from '../../src/db/seed/reference.js';
 import { mount } from '../../src/http/mount.js';
 import { route } from '../../src/http/routes.js';
-import { newId } from '../../src/lib/ids.js';
 import { createPermissionCache } from '../../src/middleware/authorize.js';
 import { signedIn } from '../helpers/accounts.js';
 import { testApp } from '../helpers/app.js';
@@ -23,7 +22,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   now = START;
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
 });
 afterAll(async () => t?.stop());
 

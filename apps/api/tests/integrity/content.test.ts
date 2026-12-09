@@ -55,7 +55,7 @@ describe('transactions', () => {
     const config = testConfig();
     const service = createResourceService(broken, { config, db: t.db, clock: () => START, ids: newId, logger: createLogger(config, { write: () => {} }), revalidator: { revalidate: async () => {} }, permissions: createPermissionCache(t.db) });
     const person = await rows(t).person();
-    await expect(service.create({ userId: admin.id, sessionId: newId(), roleId: admin.roleId }, { label: '1900', text: 'Tantara', personIds: [person], facts: [] }, { ip: '127.0.0.1', requestId: newId() })).rejects.toThrow('liens en panne');
+    await expect(service.create({ userId: admin.id, sessionId: '999999', roleId: admin.roleId }, { label: '1900', text: 'Tantara', personIds: [person], facts: [] }, { ip: '127.0.0.1', requestId: newId() })).rejects.toThrow('liens en panne');
     expect(await count('SELECT COUNT(*) AS total FROM timeline_entries')).toBe(0);
     expect(await mine()).toBe(0);
   });
@@ -87,7 +87,7 @@ describe('suppression logique', () => {
     expect((await admin.call('get', '/persons?deleted=true')).body.meta.total).toBe(1);
     expect((await admin.call('post', `/persons/${person.id}/restore`)).status).toBe(200);
     expect((await admin.call('get', `/timelines/building/entries/${entry}`)).body.data.personIds).toEqual([person.id]);
-    const actions = (await t.query('SELECT action FROM audit_log WHERE entity_id = ? ORDER BY ts, id', [person.id])).map((row) => row.action);
+    const actions = (await t.query("SELECT action FROM audit_log WHERE entity = 'persons' AND entity_id = ? ORDER BY ts, id", [person.id])).map((row) => row.action);
     expect(actions).toEqual(['create', 'delete', 'restore']);
   });
   it.each([

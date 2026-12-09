@@ -1,20 +1,24 @@
-import { Card } from '@fjkm/ui';
-import { hasLocale } from 'next-intl';
+import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { routing } from '../../../i18n/routing';
+import { HomeView } from '../../../features/home';
+import { readSite } from '../../../features/site';
+import { load } from '../../../lib/load';
+import { pageMetadata } from '../../../lib/page-metadata';
 
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+interface Props {
+  params: Promise<{ locale: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  if (hasLocale(routing.locales, locale)) setRequestLocale(locale);
-  const common = await getTranslations('common');
-  const home = await getTranslations('landing.home');
+  const { meta } = await load(() => readSite(locale));
+  const t = await getTranslations({ locale, namespace: 'common' });
+  // Le titre de l'accueil est le nom de l'église, sans le suffixe des autres pages.
+  return { ...(await pageMetadata(locale, '/', t('appName'), meta)), title: { absolute: t('appName') } };
+}
 
-  return (
-    <main>
-      <h1>{common('appName')}</h1>
-      <Card>
-        <p>{home('jubilee')}</p>
-      </Card>
-    </main>
-  );
+export default async function HomePage({ params }: Props) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  return <HomeView locale={locale} />;
 }

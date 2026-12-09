@@ -1,14 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { char, index, mysqlEnum, mysqlTable, primaryKey, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { datetime3, ulid } from './columns.js';
+import { datetime3, refId, serialId } from './columns.js';
 
 export const connectionLogs = mysqlTable(
   'connection_logs',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     ts: datetime3('ts').notNull().default(sql`CURRENT_TIMESTAMP(3)`),
-    userId: ulid('user_id'),
+    userId: refId('user_id'),
     email: varchar('email', { length: 190 }).notNull(),
     event: mysqlEnum('event', [
       'login', 'failed', 'logout', 'locked', 'refresh_reuse', 'password_reset', 'password_changed',

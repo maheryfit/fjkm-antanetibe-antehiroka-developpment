@@ -20,6 +20,9 @@ export const connectionOptions = (db: Config['db']) => ({
   ...(db.allowPublicKeyRetrieval && { allowPublicKeyRetrieval: true }),
 });
 
+/** Identifiant attribué par la base à la ligne insérée. */
+export const insertedId = (result: readonly [{ insertId: number }, ...unknown[]]): string => String(result[0].insertId);
+
 export function createDb(config: Config['db']) {
   const pool = mysql.createPool({ ...connectionOptions(config), connectionLimit: config.poolMax });
   pool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));

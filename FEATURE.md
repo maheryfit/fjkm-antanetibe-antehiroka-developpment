@@ -30,33 +30,33 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| LP-01 | Scène d'ouverture (accueil) | Scène narrative d'entrée (GSAP + Three), contenu lisible **sans** animation, mouvement réduit respecté | M | ✅ Proto | P3 | PRD §5.1 |
-| LP-02 | Frise « Ny fiainan'ny tanàna sy ny fiangonana » (fiainana) | Chronologie par catégories ; triée par année ; pas de photos dans la frise | M | ✅ Proto | P3 | `timelines`, `timeline_entries` |
-| LP-03 | Frise « Ny fiangonana (fanorenana) » (fiangonana) | Chronologie du bâtiment | M | ✅ Proto | P3 | idem |
-| LP-04 | Page de détail d'une entrée de frise | Texte complet, personnes liées, **photos** (ici seulement), précédent/suivant | M | ✅ Proto | P3 | RF-4 |
-| LP-05 | Olona (liste + détail) | Personnes de l'histoire de l'église ; liens vers les entrées de frise | M | ✅ Proto | P3 | `persons` |
+| LP-01 | Scène d'ouverture (accueil) | Scène narrative d'entrée (GSAP + Three), contenu lisible **sans** animation, mouvement réduit respecté | M | ✅ Fait | P3 | PRD §5.1 |
+| LP-02 | Frise « Ny fiainan'ny tanàna sy ny fiangonana » (fiainana) | Chronologie par catégories ; triée par année ; pas de photos dans la frise | M | ✅ Fait | P3 | `timelines`, `timeline_entries` |
+| LP-03 | Frise « Ny fiangonana (fanorenana) » (fiangonana) | Chronologie du bâtiment | M | ✅ Fait | P3 | idem |
+| LP-04 | Page de détail d'une entrée de frise | Texte complet, personnes liées, **photos** (ici seulement), précédent/suivant | M | ✅ Fait | P3 | RF-4 |
+| LP-05 | Olona (liste + détail) | Personnes de l'histoire de l'église ; liens vers les entrées de frise | M | ✅ Fait | P3 | `persons` |
 | LP-06 | Mpitandrina (liste + détail) | Pasteurs, dont **un seul** « ankehitriny » | M | ✅ Proto | P3 | `pastors` |
-| LP-07 | Sampana (liste + détail) | Départements de l'église | M | ✅ Proto | P3 | `departments` |
-| LP-08 | Jobily | Jubilés (n = 1 à 999), ordre par numéro | M | ✅ Proto | P3 | `jubilees` |
-| LP-09 | Toerana sy fotoana | Lieu principal publié : adresse, horaires, carte, lien d'itinéraire Google Maps | M | ✅ Proto | P3 | RF-7, `places` |
+| LP-07 | Sampana (liste + détail) | Départements de l'église | M | ✅ Fait | P3 | `departments` |
+| LP-08 | Jobily | Jubilés (n = 1 à 999), ordre par numéro | M | ✅ Fait | P3 | `jubilees` |
+| LP-09 | Toerana sy fotoana | Lieu principal publié : adresse, horaires, carte, lien d'itinéraire Google Maps | M | ✅ Fait | P3 | RF-7, `places` |
 | LP-10 | Verset d'envoi / pied de page | Verset, contacts, liens | S | ✅ Proto | P3 | — |
-| LP-11 | Navigation et ancres | Menu, défilement vers les sections, **redirections des anciens liens `#taona-…`** vers les nouvelles URL | M | 🔨 À faire | P3 | DEBUGGING §4.3 |
-| LP-12 | SEO complet | Titres/descriptions par page, Open Graph, URL canoniques, `sitemap.xml` (via `/public/sitemap`), `robots.txt`, données structurées (organisation, lieu de culte) | M | 🔨 À faire | P3 | PRD §7 |
-| LP-13 | Revalidation à la demande | Publication/dépublication/suppression ⇒ webhook ⇒ pages mises à jour **< 60 s** | M | 🔨 À faire | P3 | RF-3 (6), ADR ISR |
+| LP-11 | Navigation et ancres | Menu, défilement vers les sections, **redirections des anciens liens `#taona-…`** vers les nouvelles URL | M | ✅ Fait | P3 | DEBUGGING §4.3 |
+| LP-12 | SEO complet | Titres/descriptions par page, Open Graph, URL canoniques, `sitemap.xml` (via `/public/sitemap`), `robots.txt`, données structurées (organisation, lieu de culte) | M | ✅ Fait | P3 | PRD §7 |
+| LP-13 | Revalidation à la demande | Publication/dépublication/suppression ⇒ webhook ⇒ pages mises à jour **< 60 s** | M | ✅ Fait | P3 | RF-3 (6), ADR ISR |
 | LP-14 | Consentement et mesure d'audience | Bandeau de consentement ; GA4 chargé **seulement après accord** ; événements « clic bouton » pour la performance des actions | M | 🔨 À faire | P4 | RF-5, E15 |
 | LP-15 | Accessibilité et mouvement réduit | WCAG 2.2 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | 🔨 À faire | P6 | DESIGN §6 |
 | LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
-| LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | 🔨 À faire | P3 | — |
+| LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | ✅ Fait | P3 | — |
 | LP-18 | Mesure des performances réelles (RUM) | `web-vitals` + Sentry (front) | S | 🔨 À faire | P5 | ADR monitoring |
 | LP-19 | Langues supplémentaires (au-delà de mg / fr / en) | Contenu et interface dans d'autres langues ; **l'architecture est prête** (ajout d'une langue = une ligne + un fichier d'interface), les contenus ne sont pas livrés | C | ⛔ Hors v1 | — | RF-12, PRD §11 (q. 15) |
 | LP-20 | Recherche dans le site | Recherche plein texte publique (mono- puis multilingue) | C | ⛔ Hors v1 | — | ARCH ADR-011 |
-| LP-21 | Routage par langue | `/mg`, `/fr`, `/en` (segment `[locale]`, liste issue de `GET /public/languages`) ; `/` redirige : cookie de préférence → `Accept-Language` → `mg` | M | 🔨 À faire | P3 | RF-9 (1) |
-| LP-22 | Sélecteur de langue | Sur toutes les pages, conserve la page courante, `aria-current`, `lang` sur chaque option, clavier | M | 🔨 À faire | P3 | RF-9 (2), DESIGN §3.21 |
-| LP-23 | Repli signalé | Traduction absente ⇒ contenu malgache + bandeau « pas encore disponible en {langue} » + `noindex` + canonique vers la source | M | 🔨 À faire | P3 | RF-9 (4) |
-| LP-24 | SEO multilingue | `hreflang` réciproques + `x-default`, sitemap avec alternatives, titres/descriptions/Open Graph traduits, `og:locale` | M | 🔨 À faire | P3 | RF-9 (5) |
-| LP-25 | Textes d'interface complets dans chaque langue | Messages ICU `mg`/`fr`/`en`, dates et nombres via `Intl`, parité des clés vérifiée en CI | M | 🔨 À faire | P3 | RF-9 (6) |
+| LP-21 | Routage par langue | `/mg`, `/fr`, `/en` (segment `[locale]`, liste issue de `GET /public/languages`) ; `/` redirige : cookie de préférence → `Accept-Language` → `mg` | M | ✅ Fait | P3 | RF-9 (1) |
+| LP-22 | Sélecteur de langue | Sur toutes les pages, conserve la page courante, `aria-current`, `lang` sur chaque option, clavier | M | ✅ Fait | P3 | RF-9 (2), DESIGN §3.21 |
+| LP-23 | Repli signalé | Traduction absente ⇒ contenu malgache + bandeau « pas encore disponible en {langue} » + `noindex` + canonique vers la source | M | ✅ Fait | P3 | RF-9 (4) |
+| LP-24 | SEO multilingue | `hreflang` réciproques + `x-default`, sitemap avec alternatives, titres/descriptions/Open Graph traduits, `og:locale` | M | ✅ Fait | P3 | RF-9 (5) |
+| LP-25 | Textes d'interface complets dans chaque langue | Messages ICU `mg`/`fr`/`en`, dates et nombres via `Intl`, parité des clés vérifiée en CI | M | ✅ Fait | P3 | RF-9 (6) |
 | LP-26 | Revalidation par langue | Approuver/dépublier une traduction ⇒ pages de cette langue à jour en < 60 s (tags `persons:fr`…) | M | 🔨 À faire | P3 | RF-9 (8) |
-| LP-27 | Cookie de préférence de langue | `SameSite=Lax`, durée configurable, sans donnée personnelle | S | 🔨 À faire | P3 | AUTH §9.7 |
+| LP-27 | Cookie de préférence de langue | `SameSite=Lax`, durée configurable, sans donnée personnelle | S | ✅ Fait | P3 | AUTH §9.7 |
 
 ---
 
@@ -203,7 +203,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-06 | Limitation de débit | Paliers par route (auth plus stricts) | M | 🔨 À faire | P1 | API §1.3 |
 | API-07 | CRUD générique des ressources de contenu | Pagination, tri autorisé, recherche, `ETag`/`If-Match`, soft delete, audit | M | ✅ Fait | P2 | API §5 |
 | API-08 | Médias | `sharp`, `file-type`, variantes, nettoyage des orphelins | M | ✅ Fait | P2 | API §5.2 |
-| API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | 🔨 À faire | P3 | API §9 |
+| API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | ✅ Fait | P3 | API §9 |
 | API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | ✅ Fait | P3 | ARCH |
 | API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | 🔨 À faire | P4 | ADR-008 |
 | API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
@@ -219,7 +219,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-22 | API publique versionnée `/api/v2` | — | W | ⛔ Hors v1 | — | — |
 | API-23 | Langues, traductions, glossaire en base | Tables `languages`, `content_translations`, `glossary_*`, registre `TRANSLATABLE_FIELDS` dans `contracts` ; seed `mg` (source), `fr`, `en` | M | 🔨 À faire | P0 | DATABASE §3.3 |
 | API-24 | Modules `languages`, `translations`, `glossary` | Routes de [API.md](./API.md#53-traductions) : états, approbation, péremption, couverture, repli | M | 🔨 À faire | P2 | API §5.3–5.4 |
-| API-25 | Lecture publique localisée | `?lang=`, repli par fiche, `meta.availableLocales`, `GET /public/languages`, sitemap avec langues | M | 🔨 À faire | P3 | API §9 |
+| API-25 | Lecture publique localisée | `?lang=`, repli par fiche, `meta.availableLocales`, `GET /public/languages`, sitemap avec langues | M | ✅ Fait | P3 | API §9 |
 | API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | 🔨 À faire | P3 | ADR-011, AUTH §9.7 |
 | API-27 | Pilote de traduction | 30 passages × ≥ 2 fournisseurs, grille de notation, décision documentée | M | 🔨 À faire | P2 | PRD §8.3 |
 | API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | 🔨 À faire | P1 | RF-9 (9) |

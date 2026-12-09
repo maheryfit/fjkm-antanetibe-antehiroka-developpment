@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, decimal, mysqlEnum, mysqlTable, primaryKey, tinyint, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { userReference } from './authors.js';
-import { contentColumns, ulid } from './columns.js';
+import { contentColumns, serialId } from './columns.js';
 
 export const places = mysqlTable(
   'places',
   {
-    id: ulid('id').notNull(),
+    id: serialId(),
     name: varchar('name', { length: 120 }).notNull(),
     type: mysqlEnum('type', ['church', 'parking', 'meeting', 'other']).notNull().default('other'),
     address: varchar('address', { length: 255 }),

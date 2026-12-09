@@ -1,3 +1,4 @@
+import { insertedId } from '../client.js';
 import { DEFAULT_ROLES, PERMISSION_CATALOG } from '@fjkm/contracts';
 import { eq, sql } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
@@ -7,7 +8,6 @@ import { assertSourceLanguage } from '../source-language.js';
 import { GLOSSARY, LANGUAGES, MONITOR_CHECKS, PERSON_GROUPS, TIMELINES } from './data.js';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
-type Ids = () => string;
 
 /*
  * Idempotent : ce qui existe n'est pas réécrit, pour garder les réglages de l'équipe.
@@ -29,19 +29,18 @@ async function seedLanguages(tx: Tx, defaultLocale: string) {
   }
 }
 
-async function seedAccess(tx: Tx, ids: Ids) {
+async function seedAccess(tx: Tx) {
   for (const permission of PERMISSION_CATALOG) {
     await tx
       .insert(s.permissions)
-      .values({ id: ids(), ...permission })
+      .values({ ...permission })
       .onDuplicateKeyUpdate({ set: { module: sql`module` } });
   }
   const catalog = await tx.select().from(s.permissions);
   for (const role of DEFAULT_ROLES) {
     const [existing] = await tx.select({ id: s.roles.id }).from(s.roles).where(eq(s.roles.key, role.key));
     if (existing && !role.locked) continue;
-    const roleId = existing?.id ?? ids();
-    if (!existing) await tx.insert(s.roles).values({ id: roleId, key: role.key, name: role.name, isLocked: role.locked });
+    const roleId = existing?.id ?? insertedId(await tx.insert(s.roles).values({ key: role.key, name: role.name, isLocked: role.locked }));
     const granted = catalog.filter((p) => (role.permissions as Record<string, Record<string, boolean>>)[p.module]?.[p.action]);
     await tx
       .insert(s.rolePermissions)
@@ -50,43 +49,42 @@ async function seedAccess(tx: Tx, ids: Ids) {
   }
 }
 
-async function seedTimelines(tx: Tx, ids: Ids) {
+async function seedTimelines(tx: Tx) {
   for (const { categories, ...timeline } of TIMELINES) {
-    await tx.insert(s.timelines).values({ id: ids(), ...timeline }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(s.timelines).values({ ...timeline }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
     const [found] = await tx.select({ id: s.timelines.id }).from(s.timelines).where(eq(s.timelines.key, timeline.key));
     if (!found) throw new Error(`frise absente : ${timeline.key}`);
     for (const [sortOrder, [slug = '', label = '']] of categories.entries()) {
       await tx
         .insert(s.timelineCategories)
-        .values({ id: ids(), timelineId: found.id, slug, label, sortOrder })
+        .values({ timelineId: found.id, slug, label, sortOrder })
         .onDuplicateKeyUpdate({ set: { id: sql`id` } });
     }
   }
   for (const [sortOrder, [slug, title]] of PERSON_GROUPS.entries()) {
-    await tx.insert(s.personGroups).values({ id: ids(), slug, title, sortOrder }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    await tx.insert(s.personGroups).values({ slug, title, sortOrder }).onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 }
 
 /** Les équivalents ne sont posés qu'à la création du terme : une suppression par l'équipe reste. */
-async function seedGlossary(tx: Tx, ids: Ids) {
+async function seedGlossary(tx: Tx) {
   for (const { term, translations } of GLOSSARY) {
     const [existing] = await tx.select({ id: s.glossaryTerms.id }).from(s.glossaryTerms).where(eq(s.glossaryTerms.term, term));
     if (existing) continue;
-    const termId = ids();
-    await tx.insert(s.glossaryTerms).values({ id: termId, term, doNotTranslate: !translations });
+    const termId = insertedId(await tx.insert(s.glossaryTerms).values({ term, doNotTranslate: !translations }));
     for (const [locale, targetTerm] of Object.entries(translations ?? {})) {
       await tx.insert(s.glossaryTranslations).values({ termId, locale, targetTerm });
     }
   }
 }
 
-async function seedOperations(tx: Tx, monitor: Config['monitor'], ids: Ids) {
+async function seedOperations(tx: Tx, monitor: Config['monitor']) {
   for (const check of MONITOR_CHECKS) {
     const target = monitor.targets[check.key as keyof Config['monitor']['targets']];
     if (!target) continue;
     await tx
       .insert(s.monitorChecks)
-      .values({ id: ids(), ...check, target, timeoutMs: monitor.timeoutMs })
+      .values({ ...check, target, timeoutMs: monitor.timeoutMs })
       .onDuplicateKeyUpdate({ set: { target } });
   }
   const defaults = {
@@ -98,12 +96,12 @@ async function seedOperations(tx: Tx, monitor: Config['monitor'], ids: Ids) {
   }
 }
 
-export async function seedReference(db: Database, config: Config, ids: Ids): Promise<void> {
+export async function seedReference(db: Database, config: Config): Promise<void> {
   await db.transaction(async (tx) => {
     await seedLanguages(tx, config.i18n.defaultLocale);
-    await seedAccess(tx, ids);
-    await seedTimelines(tx, ids);
-    await seedGlossary(tx, ids);
-    await seedOperations(tx, config.monitor, ids);
+    await seedAccess(tx);
+    await seedTimelines(tx);
+    await seedGlossary(tx);
+    await seedOperations(tx, config.monitor);
   });
 }

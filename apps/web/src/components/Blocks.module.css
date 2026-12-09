@@ -1,0 +1,92 @@
+.page {
+  gap: var(--space-6);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.card h2,
+.card h3,
+.card p,
+.section p,
+.section h2 {
+  margin: 0;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.pairs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.pairs dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.pairs dd {
+  margin: 0;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-4);
+}
+
+.quote {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--border-width-strong) solid var(--color-action-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: var(--control-height-md);
+  padding-inline: var(--space-5);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font: 600 var(--text-sm) / var(--leading-sm) var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.frame {
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}

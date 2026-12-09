@@ -1,3 +1,4 @@
+import { insertedId } from '../../db/client.js';
 import { UI_LOCALES, type Me, type SessionDto, type UiLocale } from '@fjkm/contracts';
 import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
@@ -46,7 +47,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export function createAuthService({ config, db, clock, ids, permissions }: AuthDependencies) {
+export function createAuthService({ config, db, clock, permissions }: AuthDependencies) {
   const ghosts = createGhostLock(config.auth.lock);
   // Un seul essai à la fois par e-mail : des essais simultanés ne passent pas sous le verrou.
   // ponytail: file en mémoire, valable pour une seule instance (ADR-010) ; verrou partagé au-delà.
@@ -61,7 +62,6 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
     reason?: 'locked' | 'account_disabled',
   ) =>
     logConnection(writer, {
-      id: ids(),
       ts: clock(),
       event,
       email: who.email,
@@ -165,7 +165,7 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
       throw new AppError('AUTH_ACCOUNT_DISABLED');
     }
 
-    const sessionId = ids();
+    let sessionId = '';
     const refresh = newOpaqueToken();
     const absolute = new Date(
       now.getTime() + (input.remember ? config.auth.rememberDays * DAY : config.auth.absoluteHours * HOUR),
@@ -177,10 +177,10 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
         .set({ failedLoginCount: 0, lockedUntil: null, lastLoginAt: now, ...(rehashed && { passwordHash: rehashed }) })
         .where(eq(users.id, user.id));
       // Toujours une session neuve : aucune fixation possible.
-      await tx.insert(sessions).values({
-        id: sessionId,
+      const inserted = await tx.insert(sessions).values({
         userId: user.id,
-        familyId: sessionId,
+        // La famille porte le numéro de sa première session, connu seulement après l'insertion.
+        familyId: '0',
         refreshTokenHash: sha256(refresh),
         remember: input.remember,
         userAgent: client.userAgent,
@@ -190,6 +190,8 @@ export function createAuthService({ config, db, clock, ids, permissions }: AuthD
         idleExpiresAt: idleUntil(input.remember, now, absolute),
         absoluteExpiresAt: absolute,
       });
+      sessionId = insertedId(inserted);
+      await tx.update(sessions).set({ familyId: sessionId }).where(eq(sessions.id, sessionId));
       await record(tx, 'login', who, client);
     });
     return open(user.id, sessionId, refresh, input.remember);

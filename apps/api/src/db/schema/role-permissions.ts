@@ -1,11 +1,11 @@
 import { foreignKey, mysqlTable, primaryKey } from 'drizzle-orm/mysql-core';
-import { ulid } from './columns.js';
+import { refId } from './columns.js';
 import { permissions } from './permissions.js';
 import { roles } from './roles.js';
 
 export const rolePermissions = mysqlTable(
   'role_permissions',
-  { roleId: ulid('role_id').notNull(), permissionId: ulid('permission_id').notNull() },
+  { roleId: refId('role_id').notNull(), permissionId: refId('permission_id').notNull() },
   (t) => [
     primaryKey({ columns: [t.roleId, t.permissionId] }),
     foreignKey({ name: 'fk_rp_role', columns: [t.roleId], foreignColumns: [roles.id] }).onDelete('cascade'),

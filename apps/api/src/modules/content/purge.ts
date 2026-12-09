@@ -5,6 +5,7 @@ import { media } from '../../db/schema/index.js';
 import { writeAudit } from '../../lib/audit.js';
 import type { Clock } from '../../lib/clock.js';
 import { removeMediaFiles } from '../../lib/storage.js';
+import { fileStem } from '../media/dto.js';
 import { RESOURCES } from './resources/all.js';
 
 export interface PurgeDependencies {
@@ -20,7 +21,7 @@ const DAY_MS = 86_400_000;
  * Supprime pour de bon les contenus supprimés depuis plus de `olderThanDays` jours, avec leurs photos.
  * Une transaction par ressource ; les fichiers ne partent qu'après sa validation.
  */
-export async function purgeDeleted({ config, db, ids, clock }: PurgeDependencies, olderThanDays: number): Promise<{ rows: number; files: number }> {
+export async function purgeDeleted({ config, db, clock }: PurgeDependencies, olderThanDays: number): Promise<{ rows: number; files: number }> {
   const now = clock();
   const cutoff = new Date(now.getTime() - olderThanDays * DAY_MS);
   const total = { rows: 0, files: 0 };
@@ -33,17 +34,17 @@ export async function purgeDeleted({ config, db, ids, clock }: PurgeDependencies
         .where(and(def.scope, isNotNull(table.deletedAt), lt(table.deletedAt, cutoff)))
         .for('update');
       const gone = found.map((row) => String(row.id));
-      if (gone.length === 0) return { gone, photos: [] as string[] };
+      if (gone.length === 0) return { gone, photos: [] };
       const photos = def.ownerType
-        ? (await tx.select({ id: media.id }).from(media).where(and(inArray(media.ownerId, gone), inArray(media.ownerType, [def.ownerType]))).for('update')).map((row) => row.id)
+        ? await tx.select({ id: media.id, storageKey: media.storageKey }).from(media).where(and(inArray(media.ownerId, gone), inArray(media.ownerType, [def.ownerType]))).for('update')
         : [];
-      if (photos.length > 0) await tx.delete(media).where(inArray(media.id, photos));
+      if (photos.length > 0) await tx.delete(media).where(inArray(media.id, photos.map((photo) => photo.id)));
       await tx.delete(table).where(inArray(table.id, gone));
-      await writeAudit(tx, { userId: null, action: 'purge', entity: def.name, entityId: null, changes: { purged: gone.length } }, ids(), now);
+      await writeAudit(tx, { userId: null, action: 'purge', entity: def.name, entityId: null, changes: { purged: gone.length } }, now);
       return { gone, photos };
     });
     total.rows += purged.gone.length;
-    for (const id of purged.photos) total.files += await removeMediaFiles(config.storage.localDir, id);
+    for (const photo of purged.photos) total.files += await removeMediaFiles(config.storage.localDir, fileStem(photo.storageKey));
   }
   return total;
 }

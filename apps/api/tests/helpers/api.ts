@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import request, { type Response } from 'supertest';
 import { roles, users } from '../../src/db/schema/index.js';
 import { mount } from '../../src/http/mount.js';
+import { insertedId } from '../../src/db/client.js';
 import { newId } from '../../src/lib/ids.js';
 import { createLogger } from '../../src/lib/logger.js';
 import { createPermissionCache } from '../../src/middleware/authorize.js';
@@ -59,10 +60,9 @@ export async function createUser(
 ) {
   const [found] = await t.db.select({ id: roles.id }).from(roles).where(eq(roles.key, role));
   if (!found) throw new Error(`rôle absent : ${role}`);
-  const id = newId();
-  const email = `${id.toLowerCase()}@example.test`;
-  await t.db.insert(users).values({ id, name: 'Rasoa', email, roleId: found.id, passwordHash: await hashPassword(api.config, PASSWORD), ...user });
-  return { id, email, roleId: found.id };
+  const email = `${newId().toLowerCase()}@example.test`;
+  const result = await t.db.insert(users).values({ name: 'Rasoa', email, roleId: found.id, passwordHash: await hashPassword(api.config, PASSWORD), ...user });
+  return { id: insertedId(result), email, roleId: found.id };
 }
 
 export const setCookies = (res: Response): string[] => (res.headers['set-cookie'] as unknown as string[] | undefined) ?? [];

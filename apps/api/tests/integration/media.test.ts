@@ -1,13 +1,12 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { auditLog, roles, timelines } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
-import { newId } from '../../src/lib/ids.js';
 import { ORIGIN, apiServer, createUser, login, type ApiServer } from '../helpers/api.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
@@ -22,7 +21,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedReference(t.db, testConfig(), newId);
+  await seedReference(t.db, testConfig());
   folder = mkdtempSync(join(tmpdir(), 'fjkm-upload-'));
   start();
 });
@@ -50,6 +49,8 @@ const upload = (who: Actor | undefined, fields: Record<string, string>, file: Bu
   post(who, fields).attach('file', file, { filename, contentType });
 const photoOf = async () => ({ ownerType: 'person', ownerId: await person() });
 
+const fileOf = (url: string) => url.split('/').at(-1)?.replace('.webp', '') ?? '';
+
 describe('envoi d’une photo', () => {
   it('ré-encode en WebP, crée les variantes, sert le fichier et trace l’action', async () => {
     const editor = await actor();
@@ -58,15 +59,18 @@ describe('envoi d’une photo', () => {
     expect(res.status).toBe(201);
     const { id, url, variants } = res.body.data;
     expect(res.body.data).toMatchObject({ width: 2000, height: 667, alt: 'Rakoto', caption: 'Taona 1920', sortOrder: 0 });
-    expect(url).toBe(`${api.config.storage.publicBaseUrl}/${id}.webp`);
+    // Le fichier porte un nom aléatoire : le numéro de la ligne ne permet pas de deviner les photos des brouillons.
+    const name = fileOf(url);
+    expect(name).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
+    expect(url).toBe(`${api.config.storage.publicBaseUrl}/${name}.webp`);
     expect(variants.map((v: { width: number }) => v.width)).toEqual([480, 960, 1600]);
-    expect(stored()).toEqual([`${id}-1600.webp`, `${id}-480.webp`, `${id}-960.webp`, `${id}.webp`]);
+    expect(stored()).toEqual([`${name}-1600.webp`, `${name}-480.webp`, `${name}-960.webp`, `${name}.webp`]);
     const served = await request(api.app).get(new URL(variants[0].url).pathname).buffer(true);
     expect(served.status).toBe(200);
     await expect(sharp(served.body as Buffer).metadata()).resolves.toMatchObject({ format: 'webp', width: 480 });
     const [row] = await t.query('SELECT * FROM media WHERE id = ?', [id]);
-    expect(row).toMatchObject({ owner_id: owner.ownerId, mime: 'image/webp', storage_key: `${id}.webp`, created_by: editor.id });
-    const [audit] = await t.db.select().from(auditLog).where(eq(auditLog.entityId, id));
+    expect(row).toMatchObject({ owner_id: Number(owner.ownerId), mime: 'image/webp', storage_key: `${name}.webp`, created_by: Number(editor.id) });
+    const [audit] = await t.db.select().from(auditLog).where(and(eq(auditLog.entity, 'media'), eq(auditLog.entityId, id)));
     expect(audit).toMatchObject({ entity: 'media', action: 'create', userId: editor.id });
   });
   it('range les photos à la suite et ne fabrique pas de variante plus grande que l’image', async () => {
@@ -81,12 +85,12 @@ describe('envoi d’une photo', () => {
     const res = await upload(await actor(), await photoOf(), photo, 'a.jpg', 'image/jpeg');
     expect(res.body.data).toMatchObject({ width: 50, height: 100 });
     // Lu en mémoire : sous Windows, libvips garderait le fichier ouvert.
-    const meta = await sharp(readFileSync(join(folder, `${res.body.data.id}.webp`))).metadata();
+    const meta = await sharp(readFileSync(join(folder, `${fileOf(res.body.data.url)}.webp`))).metadata();
     expect([meta.exif, meta.orientation]).toEqual([undefined, undefined]);
   });
   it('ignore le nom de fichier reçu', async () => {
     const res = await upload(await actor(), await photoOf(), await png(), '../../evil.php.png');
-    expect(stored()).toEqual([`${res.body.data.id}.webp`]);
+    expect(stored()).toEqual([`${fileOf(res.body.data.url)}.webp`]);
   });
 });
 
@@ -179,7 +183,7 @@ describe('droits sur le propriétaire', () => {
     const editor = await actor();
     const deleted = await person();
     await t.query('UPDATE persons SET deleted_at = NOW(3) WHERE id = ?', [deleted]);
-    for (const [ownerType, ownerId] of [['person', newId()], ['person', deleted], ['timeline_entry', newId()]] as const) {
+    for (const [ownerType, ownerId] of [['person', '999999'], ['person', deleted], ['timeline_entry', '999999']] as const) {
       const res = await upload(editor, { ownerType, ownerId }, await png());
       expect(res.body.errors?.[0]).toMatchObject({ field: 'ownerId', code: 'invalid' });
     }

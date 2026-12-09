@@ -1,3 +1,95 @@
 {
-  "home": { "jubilee": "150th jubilee (1873–2023)" }
+  "home": {
+    "read": "See the story",
+    "village": "Antanetibe and its people",
+    "church": "The story of the church building",
+    "life": "Life of the town and the church",
+    "chantier": "Building the church",
+    "daughters": "Churches founded nearby",
+    "built": "Built from Antanetibe",
+    "near": "Around Antanetibe (1–2 km)",
+    "together": "Churches walking together",
+    "regions": "Where members live",
+    "jubilee": "Golden jubilee",
+    "foreword": "Foreword",
+    "authorNote": "A word from the author",
+    "organ": "Church music"
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "menu": "Main navigation",
+    "fiainana": "Town and church",
+    "fiangonana": "The church",
+    "olona": "People",
+    "mpitandrina": "Pastors",
+    "sampana": "Departments",
+    "jobily": "Jubilees",
+    "toerana": "Places"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "fallback": {
+    "notice": "This content is not yet available in {requested}; it is shown in {shown}."
+  },
+  "errors": {
+    "sectionsTitle": "Browse the sections",
+    "notFoundHint": "The page may have been moved or removed, or the address is incorrect.",
+    "errorHint": "Something went wrong displaying this page. Try again or go back to the home page."
+  },
+  "timeline": {
+    "view": "View details",
+    "category": "{label}: {value}"
+  },
+  "entry": {
+    "back": "Back to {section}",
+    "previous": "Previous",
+    "next": "Next",
+    "pager": "Other entries in this timeline",
+    "people": "People mentioned at this date",
+    "allPeople": "See everyone in the story",
+    "facts": "Details",
+    "photos": "Photos"
+  },
+  "person": {
+    "back": "Back to {section}",
+    "entries": "Dates in the timeline",
+    "photos": "Photos"
+  },
+  "pastors": {
+    "current": "Current",
+    "photos": "Photos"
+  },
+  "department": {
+    "back": "Back to {section}",
+    "founded": "Founded",
+    "verses": "Verses chosen for the jubilee",
+    "photos": "Photos"
+  },
+  "jubilee": {
+    "committee": "Committee",
+    "message": "Message",
+    "verse": "Verse",
+    "photos": "Photos"
+  },
+  "place": {
+    "address": "Address",
+    "hours": "Times",
+    "directions": "Directions",
+    "showMap": "Show the map",
+    "mapTitle": "Map around {name}",
+    "mapNotice": "The map comes from another website; it is only loaded when you ask for it.",
+    "unconfirmed": "The exact position is not confirmed yet."
+  },
+  "seo": {
+    "description": "The story of FJKM Antanetibe Fitiavana, Antehiroka."
+  },
+  "loader": {
+    "church": "Building the story of {title}…",
+    "entry": "Praying while reading the story of {title}…",
+    "people": "Praying while reading everyone’s story…",
+    "jubilee": "Flying to the story of the jubilees…",
+    "generic": "Building the story…",
+    "photos": "Photos {loaded}/{total}"
+  }
 }
