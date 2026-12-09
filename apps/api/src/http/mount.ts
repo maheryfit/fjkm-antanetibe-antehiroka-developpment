@@ -41,6 +41,7 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
   const sessionLimit = bySession(config.rate.private);
   const publicLimit = byAddress(config.rate.private);
   const uploadLimit = byUser(config.rate.upload);
+  const actionsLimit = byUser(config.rate.actions);
   const readLimit = byAddress(config.rate.public);
   const upload = multipartBody(config.upload.maxBytes);
 
@@ -55,6 +56,7 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
       chain.push(session);
       if (def.limit !== 'auth') chain.push(sessionLimit);
       if (def.limit === 'upload') chain.push(uploadLimit);
+      if (def.limit === 'actions') chain.push(actionsLimit);
       if (unsafe && def.csrf !== 'origin-only') chain.push(csrf);
       if (def.access !== 'session') {
         chain.push(

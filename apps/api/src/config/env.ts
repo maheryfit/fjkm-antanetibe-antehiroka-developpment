@@ -139,6 +139,8 @@ const schema = z.object({
     .default(defaults.IMAGE_VARIANT_WIDTHS)
     .transform(split)
     .pipe(z.array(z.coerce.number<string>().int().min(10).max(9999))),
+  RATE_LIMIT_ACTIONS_MAX: positive(defaults.RATE_LIMIT_ACTIONS_MAX),
+  RATE_LIMIT_ACTIONS_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_ACTIONS_WINDOW_SECONDS),
   RATE_LIMIT_UPLOAD_MAX: positive(defaults.RATE_LIMIT_UPLOAD_MAX),
   RATE_LIMIT_UPLOAD_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_UPLOAD_WINDOW_SECONDS),
   STORAGE_PUBLIC_BASE_URL: url,
@@ -334,6 +336,7 @@ function shape(e: z.output<typeof schema>) {
       auth: { max: e.RATE_LIMIT_AUTH_MAX, windowSeconds: e.RATE_LIMIT_AUTH_WINDOW_SECONDS },
       private: { max: e.RATE_LIMIT_PRIVATE_MAX, windowSeconds: e.RATE_LIMIT_PRIVATE_WINDOW_SECONDS },
       upload: { max: e.RATE_LIMIT_UPLOAD_MAX, windowSeconds: e.RATE_LIMIT_UPLOAD_WINDOW_SECONDS },
+      actions: { max: e.RATE_LIMIT_ACTIONS_MAX, windowSeconds: e.RATE_LIMIT_ACTIONS_WINDOW_SECONDS },
       public: { max: e.RATE_LIMIT_PUBLIC_MAX, windowSeconds: e.RATE_LIMIT_PUBLIC_WINDOW_SECONDS },
     },
     // Relatif au dossier de l'API (et non au dossier de lancement).

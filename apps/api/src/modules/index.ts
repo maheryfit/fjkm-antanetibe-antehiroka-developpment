@@ -1,5 +1,7 @@
 import type { RouteDef } from '../http/routes.js';
 import type { Revalidator } from '../lib/revalidate.js';
+import { analyticsRoutes } from './analytics/routes.js';
+import { createAnalyticsService } from './analytics/service.js';
 import { passwordRoutes } from './auth/password-routes.js';
 import { createPasswordService, type PasswordDependencies } from './auth/password-service.js';
 import { authRoutes } from './auth/routes.js';
@@ -25,6 +27,7 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...userRoutes(createUserService(deps)),
     ...roleRoutes(createRoleService(deps)),
     ...contentRoutes(deps),
+    ...analyticsRoutes(createAnalyticsService(deps)),
     ...publicCoreRoutes(deps.config, deps.db),
     ...mediaFileRoutes(deps.config),
     ...mediaUploadRoutes(createMediaService(deps)),
