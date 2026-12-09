@@ -128,7 +128,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `DB_LOG_QUERIES` | `false` | `true` : journalise le SQL Drizzle (local uniquement ; refusé en production) |
 | `API_DEBUG_PORT` | `9229` | Port de l'inspecteur Node (`npm run dev:debug`) ; local uniquement |
 | `TZ` | `UTC` | Fuseau du processus (laisser UTC) |
-| `DISPLAY_TIMEZONE` | `Indian/Antananarivo` | Fuseau d'affichage (exports, e-mails) |
+| `DISPLAY_TIMEZONE` | `Indian/Antananarivo` | Fuseau d'affichage (exports, e-mails, mois du tableau de bord, fenêtre de synchronisation GA4) |
 | `ADMIN_PUBLIC_URL` * | `http://localhost:5173` | Origine du back office (CSRF `Origin`, liens d'e-mail) |
 | `WEB_PUBLIC_URL` * | `http://localhost:3000` | Origine de la landing |
 | `ALLOWED_ORIGINS` * | `http://localhost:5173` | Origines autorisées pour les écritures (liste séparée par virgules) |

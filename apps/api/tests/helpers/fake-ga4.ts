@@ -25,7 +25,7 @@ export async function startFakeGa4(publicKeyPem: string) {
   const requests: FakeRequest[] = [];
   const tokens: string[] = [];
   const reports: Report[] = [];
-  const state = { tokenStatus: 200, reportStatus: 200, expiresIn: 3600, delayMs: 0, pageSize: 10_000, garbage: false };
+  const state = { tokenStatus: 200, reportStatus: 200, expiresIn: 3600, delayMs: 0, pageSize: 10_000, garbage: false, failAfter: -1 };
 
   const send = (res: ServerResponse, status: number, body: unknown) => {
     res.statusCode = status;
@@ -59,6 +59,8 @@ export async function startFakeGa4(publicKeyPem: string) {
       const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
       requests.push({ path: url.pathname, authorization: req.headers.authorization, body });
       if (state.delayMs) await new Promise((resolve) => setTimeout(resolve, state.delayMs));
+      const calls = requests.filter((request) => request.path.endsWith(':runReport')).length;
+      if (state.failAfter >= 0 && calls > state.failAfter) return send(res, 503, { error: { message: 'do-not-echo-this-body' } });
       if (state.reportStatus !== 200) return send(res, state.reportStatus, { error: { message: 'do-not-echo-this-body' } });
       if (state.garbage) return send(res, 200, '<html>not json</html>');
       const wanted = ((body.dimensions as { name: string }[] | undefined) ?? []).map((dimension) => dimension.name);

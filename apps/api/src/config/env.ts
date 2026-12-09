@@ -162,6 +162,10 @@ const schema = z.object({
   MONITOR_DEFAULT_SSL_DAYS: integer(defaults.MONITOR_DEFAULT_SSL_DAYS, 1, 90),
   SEED_CONTENT: flag('false'),
   SEED_DEMO: flag('false'),
+  DISPLAY_TIMEZONE: z
+    .string()
+    .refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone) || zone === 'UTC', 'fuseau IANA attendu (ex. Indian/Antananarivo)')
+    .default(defaults.DISPLAY_TIMEZONE),
   GA4_PROPERTY_ID: z.string().regex(/^[0-9]{1,20}$/, 'numéro de propriété attendu (chiffres seulement)').optional(),
   GA4_SERVICE_ACCOUNT_JSON_B64: serviceAccount.optional(),
   GA4_API_BASE_URL: url.default(defaults.GA4_API_BASE_URL),
@@ -255,7 +259,7 @@ function analytics(e: z.output<typeof schema>) {
 
 function shape(e: z.output<typeof schema>) {
   return {
-    app: { env: e.APP_ENV, nodeEnv: e.NODE_ENV },
+    app: { env: e.APP_ENV, nodeEnv: e.NODE_ENV, displayTimezone: e.DISPLAY_TIMEZONE },
     http: {
       host: e.API_HOST,
       port: e.API_PORT,
