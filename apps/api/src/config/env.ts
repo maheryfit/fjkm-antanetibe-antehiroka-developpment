@@ -27,6 +27,23 @@ const split = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean);
 const url = z.url({ protocol: /^https?$/ });
+
+const ACCOUNT_UNREADABLE = 'clé de compte de service illisible (base64 d’un JSON avec client_email et private_key)';
+const accountSchema = z.object({ client_email: z.string().min(3), private_key: z.string().min(20), token_uri: z.string().optional() });
+/** La clé est décodée une fois ; aucun message d'erreur ne reprend la valeur reçue. */
+const serviceAccount = z
+  .string()
+  .transform((value, ctx) => {
+    try {
+      const found = accountSchema.safeParse(JSON.parse(Buffer.from(value, 'base64').toString('utf8')));
+      if (found.success) return found.data;
+    } catch {
+      // Base64 ou JSON illisible : même message sûr ci-dessous.
+    }
+    ctx.addIssue({ code: 'custom', message: ACCOUNT_UNREADABLE });
+    return z.NEVER;
+  });
+const eventName = (fallback: string) => z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'nom en minuscules, chiffres et _').default(fallback);
 const positive = (fallback: number) => integer(fallback, 1);
 const isOrigin = (value: string) => URL.canParse(value) && new URL(value).origin === value;
 const longEnough = (value: string) => Buffer.byteLength(value) >= MIN_SECRET_BYTES;
@@ -145,6 +162,15 @@ const schema = z.object({
   MONITOR_DEFAULT_SSL_DAYS: integer(defaults.MONITOR_DEFAULT_SSL_DAYS, 1, 90),
   SEED_CONTENT: flag('false'),
   SEED_DEMO: flag('false'),
+  GA4_PROPERTY_ID: z.string().regex(/^[0-9]{1,20}$/, 'numéro de propriété attendu (chiffres seulement)').optional(),
+  GA4_SERVICE_ACCOUNT_JSON_B64: serviceAccount.optional(),
+  GA4_API_BASE_URL: url.default(defaults.GA4_API_BASE_URL),
+  GA4_TOKEN_URL: url.default(defaults.GA4_TOKEN_URL),
+  ANALYTICS_TIMEOUT_MS: positive(defaults.ANALYTICS_TIMEOUT_MS),
+  ANALYTICS_SYNC_WINDOW_DAYS: integer(defaults.ANALYTICS_SYNC_WINDOW_DAYS, 1, 60),
+  ANALYTICS_SYNC_CRON: z.string().regex(/^(S+ ){4}S+$/, 'expression cron à cinq champs').default(defaults.ANALYTICS_SYNC_CRON),
+  ANALYTICS_BUTTON_EVENT_NAME: eventName(defaults.ANALYTICS_BUTTON_EVENT_NAME),
+  ANALYTICS_BUTTON_PARAM: eventName(defaults.ANALYTICS_BUTTON_PARAM),
   SEED_IMAGES_DIR: z.string().min(1).default(defaults.SEED_IMAGES_DIR),
 });
 
@@ -172,6 +198,10 @@ function unsafeValues(env: Record<string, string>): string[] {
   for (const key of ['COOKIE_ACCESS_NAME', 'COOKIE_REFRESH_NAME']) {
     if (env[key]?.startsWith('__') && env.COOKIE_SECURE === 'false') problems.push(`${key}: préfixe impossible sans COOKIE_SECURE=true`);
   }
+  // Sans l'un des deux, aucune synchronisation n'est possible : mieux vaut le dire au démarrage.
+  if (Boolean(env.GA4_PROPERTY_ID) !== Boolean(env.GA4_SERVICE_ACCOUNT_JSON_B64)) {
+    problems.push('GA4_PROPERTY_ID et GA4_SERVICE_ACCOUNT_JSON_B64 vont ensemble : les deux, ou aucun');
+  }
   if (env.PASSWORD_BREACH_CHECK === 'true') problems.push('PASSWORD_BREACH_CHECK: contrôle pas encore disponible, laisser false');
   if (env.APP_ENV === 'production') {
     if (!env.COOKIE_ACCESS_NAME?.startsWith('__Host-')) problems.push('COOKIE_ACCESS_NAME: préfixe __Host- obligatoire en production');
@@ -191,6 +221,36 @@ function deepFreeze<T>(value: T): T {
     Object.freeze(value);
   }
   return value;
+}
+
+/** La clé du compte de service est lisible (`credentials`) mais jamais énumérée : ni `JSON.stringify`, ni journal ne la reprend. */
+function analytics(e: z.output<typeof schema>) {
+  const result: {
+    configured: boolean;
+    propertyId: string | undefined;
+    apiBaseUrl: string;
+    tokenUrl: string;
+    timeoutMs: number;
+    syncWindowDays: number;
+    syncCron: string;
+    buttonEvent: string;
+    buttonParam: string;
+    credentials?: { clientEmail: string; privateKey: string; tokenUri: string };
+  } = {
+    configured: Boolean(e.GA4_PROPERTY_ID && e.GA4_SERVICE_ACCOUNT_JSON_B64),
+    propertyId: e.GA4_PROPERTY_ID,
+    apiBaseUrl: e.GA4_API_BASE_URL,
+    tokenUrl: e.GA4_TOKEN_URL,
+    timeoutMs: e.ANALYTICS_TIMEOUT_MS,
+    syncWindowDays: e.ANALYTICS_SYNC_WINDOW_DAYS,
+    syncCron: e.ANALYTICS_SYNC_CRON,
+    buttonEvent: e.ANALYTICS_BUTTON_EVENT_NAME,
+    buttonParam: e.ANALYTICS_BUTTON_PARAM,
+  };
+  const account = e.GA4_SERVICE_ACCOUNT_JSON_B64;
+  if (!account) return result;
+  const credentials = Object.freeze({ clientEmail: account.client_email, privateKey: account.private_key, tokenUri: account.token_uri ?? e.GA4_TOKEN_URL });
+  return Object.defineProperty(result, 'credentials', { value: credentials, enumerable: false });
 }
 
 function shape(e: z.output<typeof schema>) {
@@ -299,6 +359,7 @@ function shape(e: z.output<typeof schema>) {
       uptimeMin: e.MONITOR_DEFAULT_UPTIME_MIN,
       sslDays: e.MONITOR_DEFAULT_SSL_DAYS,
     },
+    analytics: analytics(e),
     seed: { content: e.SEED_CONTENT, demo: e.SEED_DEMO, imagesDir: resolve(API_ROOT, e.SEED_IMAGES_DIR) },
     version: { version: e.APP_VERSION, commit: e.APP_COMMIT, builtAt: e.APP_BUILT_AT },
   };

@@ -59,7 +59,7 @@ describe('matrice de droits', () => {
     expect(Object.values(normalizeMatrix({ olona: { view: false, edit: true } }).olona)).not.toContain(true);
   });
   it('refuse un module ou une action inconnus', () => {
-    expect(() => normalizeMatrix({ dashboard: { edit: true } })).toThrow(MatrixError);
+    expect(() => normalizeMatrix({ dashboard: { delete: true } })).toThrow(MatrixError);
     expect(() => normalizeMatrix({ finance: { view: true } })).toThrow(MatrixError);
   });
   it('canDo refuse un module absent', () => {

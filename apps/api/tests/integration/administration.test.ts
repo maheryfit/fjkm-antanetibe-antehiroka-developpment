@@ -159,7 +159,7 @@ describe('rôles', () => {
     const res = await admin.call('put', `/roles/${id}/permissions`, { permissions: { olona: { edit: true } } });
     expect(res.body.data.permissions.olona).toMatchObject({ view: true, edit: true });
     expect((await person.call('get', '/roles')).status).toBe(403);
-    const unknown = await admin.call('put', `/roles/${id}/permissions`, { permissions: { dashboard: { edit: true } } });
+    const unknown = await admin.call('put', `/roles/${id}/permissions`, { permissions: { dashboard: { delete: true } } });
     expect(unknown.status).toBe(422);
   });
   it('protège le rôle admin et un rôle utilisé', async () => {

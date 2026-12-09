@@ -172,6 +172,10 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `GA4_SERVICE_ACCOUNT_JSON_B64` | | Clé du compte de service (base64) |
 | `ANALYTICS_SYNC_CRON` | `15 2 * * *` | Synchronisation nocturne (UTC) |
 | `ANALYTICS_BUTTON_EVENT_NAME` · `ANALYTICS_BUTTON_PARAM` | `button_click` · `button_name` | Doit correspondre à la landing |
+| `ANALYTICS_TIMEOUT_MS` · `ANALYTICS_SYNC_WINDOW_DAYS` | `15000` · `7` | Délai d'un appel à GA4 ; nombre de jours relus à chaque synchronisation (GA4 corrige ses chiffres) |
+| `GA4_API_BASE_URL` · `GA4_TOKEN_URL` | adresses de Google | Ne se surchargent que pour les tests |
+
+`GA4_PROPERTY_ID` et `GA4_SERVICE_ACCOUNT_JSON_B64` vont ensemble. La clé n'est jamais journalisée ni renvoyée par l'API. Synchronisation nocturne : `npm run analytics:sync -w apps/api` lancée par le cron de la machine hôte (voir `ANALYTICS_SYNC_CRON`).
 | `MONITOR_ENABLED` | `true` | |
 | `MONITOR_INTERVAL_SECONDS` · `MONITOR_TIMEOUT_MS` | `300` · `10000` | |
 | `MONITOR_TARGET_WEB_URL` · `MONITOR_TARGET_API_URL` · `MONITOR_TARGET_CDN_URL` · `MONITOR_TARGET_DNS_HOST` | | Cibles seedées dans `monitor_checks` |
