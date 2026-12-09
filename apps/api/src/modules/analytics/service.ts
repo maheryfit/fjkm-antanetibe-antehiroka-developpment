@@ -42,6 +42,22 @@ const nextMonth = (month: Month): Month => previousMonths(monthOf(new Date(Date.
 export function createAnalyticsService({ config, db, clock, logger }: AnalyticsDependencies) {
   const zone = config.app.displayTimezone;
   const monthOrNow = (month?: Month): Month => month ?? monthOf(clock(), zone);
+
+  // Cache en mémoire d'une durée `cacheSeconds` (1 h) : les chiffres ne changent qu'à la synchronisation, qui le vide.
+  // On garde la promesse : des lectures simultanées ne calculent qu'une fois, et un échec n'est pas retenu.
+  const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+  const ttlMs = config.analytics.cacheSeconds * 1000;
+  const memo = <T>(key: string, compute: () => Promise<T>): Promise<T> => {
+    const now = clock().getTime();
+    const hit = cache.get(key);
+    if (hit && now - hit.at < ttlMs) return hit.value as Promise<T>;
+    const value = compute();
+    cache.set(key, { at: now, value });
+    value.catch(() => {
+      if (cache.get(key)?.value === value) cache.delete(key);
+    });
+    return value;
+  };
   const sum = (column: typeof analyticsMetrics.value) => sql<string>`SUM(${column})`;
   const inMonth = (metric: MetricName, month: Month) => {
     const { from, to } = monthRange(month);
@@ -97,9 +113,8 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
 
   let running: Promise<unknown> | undefined;
 
-  return {
-    async overview(month?: Month): Promise<AnalyticsOverview> {
-      const current = monthOrNow(month);
+  const reads = {
+    async overview(current: Month): Promise<AnalyticsOverview> {
       const months = previousMonths(current, SERIES_MONTHS);
       const [visitors, clicks, incidents, top] = await Promise.all([monthlyTotals('visitors', months), monthlyTotals('button_clicks', months), incidentTotals(months), buttons(current)]);
       const last = SERIES_MONTHS - 1;
@@ -114,7 +129,7 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
       };
     },
 
-    async countries(month?: Month): Promise<CountryShare[]> {
+    async countries(month: Month): Promise<CountryShare[]> {
       const rows = await db
         .select({ key: analyticsMetrics.dimensionKey, total: sum(analyticsMetrics.value) })
         .from(analyticsMetrics)
@@ -131,7 +146,7 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
     },
 
     /** Pages vues par jour de la semaine, lundi en premier. */
-    async pagesHeatmap(month?: Month): Promise<HeatmapRow[]> {
+    async pagesHeatmap(month: Month): Promise<HeatmapRow[]> {
       const weekday = sql<number>`WEEKDAY(${analyticsMetrics.metricDate})`;
       const rows = await db
         .select({ key: analyticsMetrics.dimensionKey, weekday, total: sum(analyticsMetrics.value) })
@@ -157,15 +172,40 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
       return { years, values };
     },
 
-    buttons,
+  };
+
+  return {
+    overview: (month?: Month) => {
+      const current = monthOrNow(month);
+      return memo(`overview:${current}`, () => reads.overview(current));
+    },
+    countries: (month?: Month) => {
+      const current = monthOrNow(month);
+      return memo(`countries:${current}`, () => reads.countries(current));
+    },
+    pagesHeatmap: (month?: Month) => {
+      const current = monthOrNow(month);
+      return memo(`heatmap:${current}`, () => reads.pagesHeatmap(current));
+    },
+    buttons: (month?: Month) => {
+      const current = monthOrNow(month);
+      return memo(`buttons:${current}`, () => buttons(current));
+    },
+    monthly: (years: number[]) => memo(`monthly:${years.join(',')}`, () => reads.monthly(years)),
     status: (): Promise<SyncStatus> => readSyncStatus({ config, db }),
 
     /** Lance la synchronisation en arrière-plan : l'état se lit sur `status`. Un seul passage à la fois par processus (le verrou MySQL couvre les autres). */
-    async startSync(auth: Auth, meta: { ip: string; requestId: string }): Promise<{ status: 'started' | 'running' | 'not_configured' }> {
+    async startSync(auth: Auth, meta: { ip: string; requestId: string }): Promise<{ status: 'started' | 'running' | 'not_configured' } | { status: 'fresh'; syncedAt: string }> {
       if (!config.analytics.configured) return { status: 'not_configured' };
       if (running) return { status: 'running' };
+      // GA4 n'est pas réinterrogé tant que la dernière synchronisation réussie a moins d'une heure (durée du cache).
+      const last = await readSyncStatus({ config, db });
+      if (last.status === 'ok' && last.syncedAt && clock().getTime() - Date.parse(last.syncedAt) < ttlMs) return { status: 'fresh', syncedAt: last.syncedAt };
       await writeAudit(db, { userId: auth.userId, action: 'sync', entity: 'analytics', entityId: null, ip: meta.ip, requestId: meta.requestId }, clock());
       running = syncAnalytics({ config, db, clock })
+        .then((result) => {
+          if (result.status === 'ok') cache.clear();
+        })
         .catch((error: unknown) => logger.error({ err: error }, 'synchronisation GA4 en échec'))
         .finally(() => {
           running = undefined;

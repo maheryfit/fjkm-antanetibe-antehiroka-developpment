@@ -132,7 +132,9 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `ADMIN_PUBLIC_URL` * | `http://localhost:5173` | Origine du back office (CSRF `Origin`, liens d'e-mail) |
 | `WEB_PUBLIC_URL` * | `http://localhost:3000` | Origine de la landing |
 | `ALLOWED_ORIGINS` * | `http://localhost:5173` | Origines autorisées pour les écritures (liste séparée par virgules) |
-| `CORS_ORIGINS` | `http://localhost:5173` | Liste blanche CORS (développement ; vide en production) |
+| `CORS_ORIGINS` | `http://localhost:5173` | Liste blanche CORS exacte (développement) : origines sans joker, chemin ni barre finale ; **vide en production** (refusé sinon) |
+| `CORS_MAX_AGE_SECONDS` | `600` | Durée pendant laquelle le navigateur retient une réponse préliminaire |
+| `ANALYTICS_CACHE_SECONDS` | `3600` | Durée de mise en cache des chiffres du tableau de bord (1 h) ; une synchronisation manuelle n'interroge pas GA4 tant que la dernière date de moins que cela |
 | `BODY_LIMIT_BYTES` | `1048576` | Taille max d'un corps JSON |
 | `REQUEST_TIMEOUT_MS` | `30000` | Délai max d'une requête |
 | `READY_TIMEOUT_MS` | `2000` | Délai max de la vérification de base par `/health/ready` |

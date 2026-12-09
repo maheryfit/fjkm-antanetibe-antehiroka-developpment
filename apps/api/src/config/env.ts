@@ -71,7 +71,13 @@ const schema = z.object({
   ALLOWED_ORIGINS: required
     .transform(split)
     .refine((items) => items.length > 0 && items.every(isOrigin), 'origines exactes attendues (sans chemin ni barre finale)'),
-  CORS_ORIGINS: z.string().default('').transform(split),
+  // Liste blanche exacte : ni joker, ni chemin, ni « null » (AUTH §9.2).
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform(split)
+    .refine((items) => items.every(isOrigin), 'origines exactes attendues (sans joker, chemin ni barre finale)'),
+  CORS_MAX_AGE_SECONDS: integer(defaults.CORS_MAX_AGE_SECONDS, 1, 86_400),
   DB_HOST: required,
   DB_PORT: port,
   DB_NAME: required,
@@ -173,6 +179,7 @@ const schema = z.object({
   GA4_API_BASE_URL: url.default(defaults.GA4_API_BASE_URL),
   GA4_TOKEN_URL: url.default(defaults.GA4_TOKEN_URL),
   ANALYTICS_TIMEOUT_MS: positive(defaults.ANALYTICS_TIMEOUT_MS),
+  ANALYTICS_CACHE_SECONDS: positive(defaults.ANALYTICS_CACHE_SECONDS),
   ANALYTICS_SYNC_WINDOW_DAYS: integer(defaults.ANALYTICS_SYNC_WINDOW_DAYS, 1, 60),
   ANALYTICS_SYNC_CRON: z.string().regex(/^(S+ ){4}S+$/, 'expression cron à cinq champs').default(defaults.ANALYTICS_SYNC_CRON),
   ANALYTICS_BUTTON_EVENT_NAME: eventName(defaults.ANALYTICS_BUTTON_EVENT_NAME),
@@ -214,6 +221,7 @@ function unsafeValues(env: Record<string, string>): string[] {
     if (!env.COOKIE_REFRESH_NAME?.startsWith('__Secure-')) problems.push('COOKIE_REFRESH_NAME: préfixe __Secure- obligatoire en production');
     if (env.COOKIE_SAMESITE && env.COOKIE_SAMESITE !== 'strict') problems.push('COOKIE_SAMESITE: strict obligatoire en production');
     if (env.COOKIE_SECURE === 'false') problems.push('COOKIE_SECURE: doit valoir true en production');
+    if (env.CORS_ORIGINS) problems.push('CORS_ORIGINS: doit rester vide en production (l’admin est de même origine)');
     for (const key of ['DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO', 'API_DOCS_ENABLED']) {
       if (env[key] === 'true') problems.push(`${key}: interdit en production`);
     }
@@ -237,6 +245,7 @@ function analytics(e: z.output<typeof schema>) {
     apiBaseUrl: string;
     tokenUrl: string;
     timeoutMs: number;
+    cacheSeconds: number;
     syncWindowDays: number;
     syncCron: string;
     buttonEvent: string;
@@ -248,6 +257,7 @@ function analytics(e: z.output<typeof schema>) {
     apiBaseUrl: e.GA4_API_BASE_URL,
     tokenUrl: e.GA4_TOKEN_URL,
     timeoutMs: e.ANALYTICS_TIMEOUT_MS,
+    cacheSeconds: e.ANALYTICS_CACHE_SECONDS,
     syncWindowDays: e.ANALYTICS_SYNC_WINDOW_DAYS,
     syncCron: e.ANALYTICS_SYNC_CRON,
     buttonEvent: e.ANALYTICS_BUTTON_EVENT_NAME,
@@ -291,6 +301,10 @@ function shape(e: z.output<typeof schema>) {
     security: {
       allowedOrigins: e.ALLOWED_ORIGINS,
       corsOrigins: e.CORS_ORIGINS,
+      corsMaxAgeSeconds: e.CORS_MAX_AGE_SECONDS,
+      corsMethods: defaults.CORS_METHODS,
+      corsAllowedHeaders: defaults.CORS_ALLOWED_HEADERS,
+      corsExposedHeaders: defaults.CORS_EXPOSED_HEADERS,
       jwtSecrets: e.JWT_SECRETS,
       jwtIssuer: e.JWT_ISSUER,
       jwtAudience: e.JWT_AUDIENCE,

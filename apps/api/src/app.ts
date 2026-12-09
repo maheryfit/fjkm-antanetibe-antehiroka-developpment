@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import type { Config } from './config/env.js';
 import { AppError } from './lib/errors.js';
+import { cors } from './middleware/cors.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { jsonBody } from './middleware/json-body.js';
 import { requestId } from './middleware/request-id.js';
@@ -35,6 +36,8 @@ export function createApp({ config, logger, checkDb, routes }: AppDependencies):
   });
 
   const api = Router();
+  // Avant les routes : une requête préliminaire n'a ni session ni jeton CSRF, et n'atteint jamais un gestionnaire.
+  api.use(cors(config.security));
   api.use(...jsonBody(config.http.bodyLimitBytes, UPLOAD_PATHS));
   api.use(healthRoutes(config, checkDb));
   routes?.(api);
