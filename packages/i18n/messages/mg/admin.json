@@ -236,5 +236,14 @@
       "removed": "Voafafa ny sary.",
       "position": "Sary {n}"
     }
+  },
+  "dashboard": {
+    "showTable": "Tabilao",
+    "showChart": "Sary",
+    "noData": "Tsy misy angona amin’ity vanim-potoana ity.",
+    "other": "Hafa",
+    "value": "Isa",
+    "month": "Volana",
+    "day": "Andro"
   }
 }

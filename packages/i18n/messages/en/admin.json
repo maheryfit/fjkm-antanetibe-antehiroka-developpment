@@ -236,5 +236,14 @@
       "removed": "Photo deleted.",
       "position": "Photo {n}"
     }
+  },
+  "dashboard": {
+    "showTable": "Table",
+    "showChart": "Chart",
+    "noData": "No data for this period.",
+    "other": "Other",
+    "value": "Value",
+    "month": "Month",
+    "day": "Day"
   }
 }
