@@ -1,0 +1,73 @@
+.banner {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline: var(--space-4);
+  z-index: 20;
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Même style pour accepter et refuser : refuser ne doit pas être plus difficile. */
+.button,
+.manage {
+  min-block-size: var(--control-height-md);
+  padding-inline: var(--space-4);
+  border: var(--border-width-strong) solid var(--color-action);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-action);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover,
+.manage:hover {
+  background: var(--color-surface-muted);
+}
+
+.button:focus-visible,
+.manage:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus-ring);
+  outline-offset: var(--space-1);
+}
+
+.manage {
+  min-block-size: var(--control-height-sm);
+  border-color: var(--color-border-control);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .manage {
+    transition: background var(--duration-fast) var(--ease-standard);
+  }
+}

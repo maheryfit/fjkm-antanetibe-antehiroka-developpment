@@ -91,5 +91,12 @@
     "jubilee": "Flying to the story of the jubilees…",
     "generic": "Building the story…",
     "photos": "Photos {loaded}/{total}"
+  },
+  "consent": {
+    "title": "Audience measurement",
+    "text": "We measure site visits with Google Analytics, without advertising. Nothing is measured without your consent.",
+    "accept": "Accept",
+    "refuse": "Decline",
+    "manage": "Manage my measurement choices"
   }
 }

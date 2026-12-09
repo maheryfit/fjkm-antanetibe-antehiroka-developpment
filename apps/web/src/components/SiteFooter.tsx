@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import styles from './SiteFooter.module.css';
 
 interface Props {
@@ -6,9 +7,11 @@ interface Props {
   sendoff?: { text: string; ref: string };
   /** Langue du verset (le contenu éditorial est en malgache). */
   sendoffLang?: string;
+  /** Ce qui suit le nom : réglages de l'internaute (choix de mesure). */
+  children?: ReactNode;
 }
 
-export function SiteFooter({ name, sendoff, sendoffLang }: Props) {
+export function SiteFooter({ name, sendoff, sendoffLang, children }: Props) {
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
@@ -21,6 +24,7 @@ export function SiteFooter({ name, sendoff, sendoffLang }: Props) {
           </figure>
         )}
         <p className={styles.name}>{name}</p>
+        {children}
       </div>
     </footer>
   );

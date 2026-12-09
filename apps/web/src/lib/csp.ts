@@ -1,3 +1,4 @@
+import { GOOGLE_TAG_ORIGINS } from '../config/analytics';
 import { MAP_FRAME_ORIGINS } from '../config/maps';
 
 interface Options {
@@ -7,17 +8,20 @@ interface Options {
   mediaHost: string;
   /** Le mode développement de React a besoin d'`eval` ; jamais en production. */
   development: boolean;
+  /** Identifiant de mesure GA4 : sans lui, aucun hôte de Google n'est ouvert. */
+  measurementId?: string | undefined;
 }
 
 /** Politique de la landing (AUTHENTICATION & SECURITY §9.1). Les styles en ligne restent permis : Next en pose. */
-export function contentSecurityPolicy({ nonce, mediaHost, development }: Options): string {
+export function contentSecurityPolicy({ nonce, mediaHost, development, measurementId }: Options): string {
+  const google = (kind: keyof typeof GOOGLE_TAG_ORIGINS) => (measurementId ? ` ${GOOGLE_TAG_ORIGINS[kind].join(' ')}` : '');
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'${development ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}'${google('script')}${development ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${mediaHost}`,
+    `img-src 'self' data: blob: ${mediaHost}${google('image')}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${google('connect')}`,
     `frame-src ${MAP_FRAME_ORIGINS.join(' ')}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",

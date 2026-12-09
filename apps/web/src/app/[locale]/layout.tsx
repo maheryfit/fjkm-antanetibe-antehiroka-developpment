@@ -3,10 +3,15 @@ import '../globals.css';
 import type { Metadata } from 'next';
 import { Lora, Open_Sans } from 'next/font/google';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { Analytics } from '../../consent/Analytics';
+import { ConsentBanner } from '../../consent/ConsentBanner';
+import { ConsentProvider } from '../../consent/ConsentProvider';
+import { ManageConsent } from '../../consent/ManageConsent';
 import { SiteFooter } from '../../components/SiteFooter';
 import { SiteHeader } from '../../components/SiteHeader';
 import { SkipLink } from '../../components/SkipLink';
@@ -51,16 +56,27 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
   setRequestLocale(locale);
   const common = await getTranslations({ locale, namespace: 'common' });
   const site = await loadSendoff(locale);
+  const { analytics } = webEnv();
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const measured = Boolean(analytics.measurementId);
 
   return (
     <html lang={locale} dir={language.direction} className={`${lora.variable} ${openSans.variable}`}>
       <body>
         <NextIntlClientProvider>
-          <RouteLoader />
-          <SkipLink />
-          <SiteHeader languages={languages} />
-          {children}
-          <SiteFooter name={common('appName')} {...(site && { sendoff: site.sendoff, sendoffLang: site.lang })} />
+          <ConsentProvider enabled={measured} consentRequired={analytics.consentRequired} cookie={analytics.cookie}>
+            {analytics.measurementId && (
+              <Analytics measurementId={analytics.measurementId} nonce={nonce} buttonEvent={analytics.buttonEvent} buttonParam={analytics.buttonParam} />
+            )}
+            <RouteLoader />
+            <SkipLink />
+            <SiteHeader languages={languages} />
+            {children}
+            <SiteFooter name={common('appName')} {...(site && { sendoff: site.sendoff, sendoffLang: site.lang })}>
+              <ManageConsent />
+            </SiteFooter>
+            <ConsentBanner />
+          </ConsentProvider>
         </NextIntlClientProvider>
       </body>
     </html>

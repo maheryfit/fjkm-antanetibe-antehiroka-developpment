@@ -91,5 +91,12 @@
     "jubilee": "Envol vers l’histoire des jubilés…",
     "generic": "L’histoire se construit…",
     "photos": "Photos {loaded}/{total}"
+  },
+  "consent": {
+    "title": "Mesure d’audience",
+    "text": "Nous mesurons la fréquentation du site avec Google Analytics, sans publicité. Aucune mesure n’est faite sans votre accord.",
+    "accept": "Accepter",
+    "refuse": "Refuser",
+    "manage": "Gérer mes choix de mesure"
   }
 }
