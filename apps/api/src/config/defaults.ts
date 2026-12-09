@@ -60,6 +60,7 @@ export const defaults = {
   // Adresses de Google ; surchargées seulement par les tests (serveur local).
   GA4_API_BASE_URL: 'https://analyticsdata.googleapis.com',
   GA4_TOKEN_URL: 'https://oauth2.googleapis.com/token',
+  GA4_SCOPE: 'https://www.googleapis.com/auth/analytics.readonly',
   MONITOR_DEFAULT_SLOW_MS: 1_000,
   MONITOR_DEFAULT_UPTIME_MIN: 99.5,
   MONITOR_DEFAULT_SSL_DAYS: 14,
