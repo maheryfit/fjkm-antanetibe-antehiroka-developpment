@@ -13,6 +13,9 @@ export const MAIL_PATH = '/__mail';
 /** Faux webhook de la landing : les appels de revalidation reçus sont lisibles ici (GET) et effaçables (DELETE). */
 export const REVALIDATIONS_PATH = '/__revalidations';
 export const ADMIN_EMAIL = 'admin@e2e.test';
+/** Mesure d'audience : identifiant de la landing et chiffres que le faux GA4 renvoie (aucun appel réel à Google). */
+export const GA4_MEASUREMENT_ID = 'G-E2ETEST01';
+export const GA4_FAKE = { visitors: 11, clicks: 4, country: 'MG' } as const;
 /** Verrou raccourci pour attendre sa levée. */
 export const LOCK_SECONDS = 3;
 export const HEARTBEAT_SECONDS = 5;

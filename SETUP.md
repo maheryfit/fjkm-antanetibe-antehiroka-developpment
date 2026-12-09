@@ -285,6 +285,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run db:generate` / `db:migrate` / `db:seed` / `db:check` | Drizzle Kit, migrations, seed, dérive de schéma |
 | | `npm run user:create-admin` | Crée le premier administrateur |
 | | `npm run language:publish -- --code <code>` | Rend une langue publique (refusée sans messages d'interface) ; trace l'action dans l'audit |
+| | `npm run analytics:sync -w apps/api` | Relit GA4 (fenêtre de `ANALYTICS_SYNC_WINDOW_DAYS` jours) et réécrit `analytics_metrics` ; à lancer chaque nuit par le cron de l'hôte ; code de sortie non nul si GA4 refuse |
 | | `npm run content:purge` | Supprime pour de bon les contenus supprimés depuis plus de `SOFT_DELETE_PURGE_DAYS` jours, avec leurs photos (la planification viendra en P5) |
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |

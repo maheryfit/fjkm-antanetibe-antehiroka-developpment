@@ -43,7 +43,7 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 | LP-11 | Navigation et ancres | Menu, défilement vers les sections, **redirections des anciens liens `#taona-…`** vers les nouvelles URL | M | ✅ Fait | P3 | DEBUGGING §4.3 |
 | LP-12 | SEO complet | Titres/descriptions par page, Open Graph, URL canoniques, `sitemap.xml` (via `/public/sitemap`), `robots.txt`, données structurées (organisation, lieu de culte) | M | ✅ Fait | P3 | PRD §7 |
 | LP-13 | Revalidation à la demande | Publication/dépublication/suppression ⇒ webhook ⇒ pages mises à jour **< 60 s** | M | ✅ Fait | P3 | RF-3 (6), ADR ISR |
-| LP-14 | Consentement et mesure d'audience | Bandeau de consentement ; GA4 chargé **seulement après accord** ; événements « clic bouton » pour la performance des actions | M | 🔨 À faire | P4 | RF-5, E15 |
+| LP-14 | Consentement et mesure d'audience | Bandeau de consentement ; GA4 chargé **seulement après accord** ; événements « clic bouton » pour la performance des actions | M | ✅ Fait (P4) | P4 | RF-5, E15 |
 | LP-15 | Accessibilité et mouvement réduit | WCAG 2.2 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | 🔨 À faire | P6 | DESIGN §6 |
 | LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
 | LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | ✅ Fait | P3 | — |
@@ -110,14 +110,14 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 ### Tableau de bord (« Tabilao fanaraha-maso »)
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| BO-40 | Scorecards | Visiteurs, **performance des actions** (clics sur boutons), incidents ; comparaison au mois précédent | M | ✅ Proto | P4 | RF-5 |
-| BO-41 | Répartition par pays | Camembert/anneau ; « Hafa » regroupe le reste ; légende ; tableau alternatif | M | ✅ Proto | P4 | RF-5 |
-| BO-42 | Heatmap pages × jours | Échelle d'une teinte ; alternative tableau | M | ✅ Proto | P4 | RF-5 |
-| BO-43 | Histogramme mensuel par année | **Filtre d'années** (couleur stable par année) | M | ✅ Proto | P4 | RF-5, DESIGN §3.10 |
-| BO-44 | Sélecteur de mois | Mois courant par défaut (fuseau `Indian/Antananarivo`) | M | ✅ Proto | P4 | DEBUGGING §5 |
-| BO-45 | Synchronisation GA4 | Tâche nocturne + bouton « Synchroniser » (limité en débit) ; écart ≤ 2 % ; **indicateur de fraîcheur** | M | 🔨 À faire | P4 | ADR-008 |
-| BO-46 | États vide / erreur / donnée obsolète | Messages d'action ; pas de 500 si GA4 non configuré | M | 🔨 À faire | P4 | TESTING §5.6 |
-| BO-47 | Graphiques en Chart.js sur jetons | Couleurs lues des jetons `--chart-*` ; pas de SVG construit à la main | M | ✅ Proto | P4 | DESIGN §2.9 |
+| BO-40 | Scorecards | Visiteurs, **performance des actions** (clics sur boutons), incidents ; comparaison au mois précédent | M | ✅ Fait (P4) | P4 | RF-5 |
+| BO-41 | Répartition par pays | Camembert/anneau ; « Hafa » regroupe le reste ; légende ; tableau alternatif | M | ✅ Fait (P4) | P4 | RF-5 |
+| BO-42 | Heatmap pages × jours | Échelle d'une teinte ; alternative tableau | M | ✅ Fait (P4) | P4 | RF-5 |
+| BO-43 | Histogramme mensuel par année | **Filtre d'années** (couleur stable par année) | M | ✅ Fait (P4) | P4 | RF-5, DESIGN §3.10 |
+| BO-44 | Sélecteur de mois | Mois courant par défaut (fuseau `Indian/Antananarivo`) | M | ✅ Fait (P4) | P4 | DEBUGGING §5 |
+| BO-45 | Synchronisation GA4 | Tâche nocturne + bouton « Synchroniser » (limité en débit) ; écart ≤ 2 % ; **indicateur de fraîcheur** | M | ✅ Fait (P4) · GA4 réel à vérifier | P4 | ADR-008 |
+| BO-46 | États vide / erreur / donnée obsolète | Messages d'action ; pas de 500 si GA4 non configuré | M | ✅ Fait (P4) · GA4 réel à vérifier | P4 | TESTING §5.6 |
+| BO-47 | Graphiques en Chart.js sur jetons | Couleurs lues des jetons `--chart-*` ; pas de SVG construit à la main | M | ✅ Fait (P4) | P4 | DESIGN §2.9 |
 
 ### Journaux (« Logs »)
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
@@ -164,7 +164,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-93 | Péremption automatique | Empreinte de la source ; modifier la source marque les traductions « Périmé » dans la même transaction | M | 🔨 À faire | P2 | RF-10 (2) |
 | BO-94 | Approbation | Contrôle de complétude, séparation `translate` / `publish`, revalidation de la landing | M | 🔨 À faire | P2 | RF-10 (3,4) |
 | BO-95 | File « à relire » | Filtres langue, type, état, périmées ; accès direct à la fiche | M | 🔨 À faire | P2 | RF-10 (7) |
-| BO-96 | Couverture des traductions | % approuvé par langue et par type de contenu (page dédiée + carte du tableau de bord) | M | 🔨 À faire | P4 | RF-10 (7), KPI PRD §9 |
+| BO-96 | Couverture des traductions | % approuvé par langue et par type de contenu (page dédiée + carte du tableau de bord) | M | ✅ Fait (P4) | P4 | RF-10 (7), KPI PRD §9 |
 | BO-97 | Suggestion automatique | Bouton « Suggérer une traduction » (fournisseur configurable ou `none`), états `machine`, avertissements de glossaire | S | 🔨 À faire | P3 | RF-11 |
 | BO-98 | Lot de suggestions | « Suggérer les manquantes » pour une langue et un type, plafond et reprise (`job_runs`) | S | 🔨 À faire | P3 | RF-11 (8) |
 | BO-99 | Glossaire (Rakibolana) | Termes « ne pas traduire » et équivalents par langue ; contrôle après traduction | M | 🔨 À faire | P2 | RF-11 (3) |
@@ -205,7 +205,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-08 | Médias | `sharp`, `file-type`, variantes, nettoyage des orphelins | M | ✅ Fait | P2 | API §5.2 |
 | API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | ✅ Fait | P3 | API §9 |
 | API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | ✅ Fait | P3 | ARCH |
-| API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | 🔨 À faire | P4 | ADR-008 |
+| API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | ✅ Fait (P4) | P4 | ADR-008 |
 | API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
 | API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | 🔨 À faire | P5 | API §8 |
 | API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | 🔨 À faire | P0/P5 | DEBUGGING §3 |

@@ -198,6 +198,21 @@ docker compose logs api | jq 'select(.durationMs>1000) | {path,durationMs,reques
 | Défilement horizontal en mobile | Tableau non converti en cartes | Voir composant *ResponsiveTable* de [DESIGN.md](./DESIGN.md) |
 | Carte (lieux) : repère mal placé | Inversion lat/lng ou projection | Ordre `[lat, lng]` partout dans l'API ; conversion unique dans `features/places/geo` (testée) |
 
+### 4.4c Tableau de bord et mesure d'audience
+| Symptôme | Cause probable | Remède |
+|---|---|---|
+| Tout à zéro, « Google Analytics n'est pas configuré » | `GA4_PROPERTY_ID` / `GA4_SERVICE_ACCOUNT_JSON_B64` vides | Les renseigner (les deux ensemble) puis lancer `npm run analytics:sync -w apps/api` ou le bouton **Synchroniser** |
+| Synchronisation en échec `GA4_AUTH` | Compte de service refusé : propriété non partagée avec son adresse (rôle Lecteur), API « Google Analytics Data » non activée, clé mal copiée | Ajouter l'adresse du compte de service à la propriété GA4 ; activer l'API ; régénérer la clé et la ré-encoder en base64 |
+| `GA4_BAD_RESPONSE` ou 400 sur les clics | Le paramètre `button_name` n'est pas déclaré comme dimension personnalisée dans GA4 | GA4 → Administration → Définitions personnalisées → créer la dimension « événement » `button_name` (nom égal à `ANALYTICS_BUTTON_PARAM`) ; les clics n'apparaissent qu'après sa création |
+| `GA4_QUOTA` | Trop de synchronisations | Attendre ; la nuit suffit (une par jour) |
+| Le bouton « Synchroniser » répond « moins d'une heure » | Dernière réussite récente : GA4 n'est pas rappelé pendant `ANALYTICS_CACHE_SECONDS` | Normal ; la commande nocturne n'est jamais freinée |
+| Chiffres en retard sur GA4 | Cache d'une heure et GA4 corrige ses chiffres pendant ~2 jours | La fenêtre relue est de `ANALYTICS_SYNC_WINDOW_DAYS` jours ; relancer la synchronisation |
+| Bandeau de consentement absent | `NEXT_PUBLIC_GA4_MEASUREMENT_ID` vide (aucune mesure, aucun bandeau) | Renseigner l'identifiant `G-…` et reconstruire la landing (variable publique figée au build) |
+| Violation CSP vers `googletagmanager.com` | Landing construite sans identifiant : les hôtes de Google ne sont pas ouverts | Même remède ; ne jamais élargir la CSP à la main |
+| Le navigateur bloque l'API depuis un autre port en développement | Origine absente de `CORS_ORIGINS` | L'ajouter (exacte, sans barre finale) ; en production le CORS est fermé (admin de même origine) |
+
+Nocturne : `15 2 * * * cd /srv/fjkm && npm run analytics:sync -w apps/api` (cron de l'hôte ; le planificateur interne arrive en P5.5).
+
 ### 4.4b Langues et traductions
 | Symptôme | Cause probable | Remède |
 |---|---|---|
