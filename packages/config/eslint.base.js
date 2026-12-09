@@ -18,6 +18,24 @@ const restrictedSyntax = [
 const noLocaleCode = { selector: 'Literal[value=/^(mg|fr|en)$/]', message: 'Lire la langue dans la table languages ou UI_LOCALES (AGENTS.md §4.8).' };
 const noVisibleText = { selector: 'JSXText[value=/[A-Za-z]/]', message: 'Texte d’interface : passer par @fjkm/i18n.' };
 
+// Code où aucun nombre littéral ne doit traîner : une limite, une durée ou une taille vient de config/ (.env, defaults.ts)
+// ou d'une constante nommée et commentée. 0, 1 et 2 restent permis (indices, pas, paires).
+const NO_INLINE_NUMBERS = [
+  'apps/api/src/modules/analytics/**',
+  'apps/api/src/modules/translations/**',
+  'apps/api/src/middleware/cors.ts',
+  'packages/contracts/src/analytics.ts',
+  'apps/web/src/consent/**',
+  'apps/web/src/lib/track.ts',
+  'apps/admin/src/features/dashboard/**',
+];
+const noInlineNumbers = {
+  '@typescript-eslint/no-magic-numbers': [
+    'error',
+    { ignore: [0, 1, 2, -1], ignoreArrayIndexes: true, ignoreDefaultValues: true, ignoreEnums: true, ignoreNumericLiteralTypes: true, ignoreReadonlyClassProperties: true, ignoreTypeIndexes: true, enforceConst: true },
+  ],
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -51,8 +69,9 @@ export default tseslint.config(
     files: ['**/*.{js,mjs}'],
     languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } },
   },
+  { files: NO_INLINE_NUMBERS, rules: noInlineNumbers },
   {
     files: ['**/config/**', '**/*.test.{ts,tsx}', '**/tests/**', 'e2e/**', '**/*.config.{ts,js,mjs}'],
-    rules: { 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off' },
+    rules: { 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off', '@typescript-eslint/no-magic-numbers': 'off' },
   },
 );

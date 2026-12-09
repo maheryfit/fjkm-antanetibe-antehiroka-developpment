@@ -52,9 +52,22 @@ export const defaults = {
   RATE_LIMIT_AUTH_WINDOW_SECONDS: 900,
   RATE_LIMIT_ACTIONS_MAX: 6,
   RATE_LIMIT_ACTIONS_WINDOW_SECONDS: 3600,
+  // Combien de lignes montre chaque graphique du tableau de bord.
   ANALYTICS_TOP_COUNTRIES: 5,
   ANALYTICS_TOP_BUTTONS: 5,
   ANALYTICS_HEATMAP_PAGES: 8,
+  // Data API de GA4 : lignes par appel et garde-fou sur le nombre d'appels d'un même rapport.
+  ANALYTICS_REPORT_PAGE_SIZE: 10_000,
+  ANALYTICS_REPORT_MAX_PAGES: 100,
+  // Jeton OAuth : durée de l'assertion signée (Google accepte au plus 1 h) et marge avant l'expiration pour le renouveler.
+  ANALYTICS_ASSERTION_TTL_SECONDS: 3600,
+  ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS: 60,
+  // Lignes écrites par requête INSERT à la synchronisation.
+  ANALYTICS_INSERT_CHUNK: 500,
+  // Nom du verrou MySQL (un seul passage à la fois), clé du paramètre qui garde l'état, libellé source de « autres pays ».
+  ANALYTICS_LOCK_NAME: 'fjkm_analytics_sync',
+  ANALYTICS_STATE_KEY: 'analytics.sync',
+  ANALYTICS_OTHER_LABEL: 'Hafa',
   RATE_LIMIT_PRIVATE_MAX: 300,
   RATE_LIMIT_PRIVATE_WINDOW_SECONDS: 60,
   CORS_MAX_AGE_SECONDS: 600,
@@ -65,6 +78,7 @@ export const defaults = {
   DISPLAY_TIMEZONE: 'Indian/Antananarivo',
   ANALYTICS_TIMEOUT_MS: 15_000,
   ANALYTICS_CACHE_SECONDS: 3600,
+  ANALYTICS_CACHE_MAX_ENTRIES: 200,
   ANALYTICS_SYNC_WINDOW_DAYS: 7,
   ANALYTICS_SYNC_CRON: '15 2 * * *',
   ANALYTICS_BUTTON_EVENT_NAME: 'button_click',

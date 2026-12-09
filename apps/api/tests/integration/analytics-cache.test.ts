@@ -119,6 +119,20 @@ describe('cache d’une heure des chiffres du tableau de bord', () => {
     await later(2);
     expect(await visitors()).toBe(100);
   });
+  it('reste borné : au-delà du plafond, la plus ancienne entrée est évincée', async () => {
+    await boot({ ANALYTICS_CACHE_MAX_ENTRIES: '3' });
+    for (const month of ['2026-01', '2026-02', '2026-03', '2026-04']) await visitors(month);
+    await add('2026-01-05', 9);
+    await add('2026-04-05', 9);
+    expect(await visitors('2026-04')).toBe(0); // encore en cache
+    expect(await visitors('2026-01')).toBe(9); // évincée : relue
+  });
+  it('une rafale de demandes distinctes ne fait pas grossir la mémoire sans fin', async () => {
+    await boot({ ANALYTICS_CACHE_MAX_ENTRIES: '5' });
+    for (let year = 2000; year < 2030; year += 1) await visitors(`${year}-01`);
+    await add('2000-01-05', 4);
+    expect(await visitors('2000-01')).toBe(4);
+  });
   it('ne met pas l’état de la synchronisation en cache', async () => {
     expect((await get('/analytics/status')).status).toBe('never');
     await post('/analytics/sync');

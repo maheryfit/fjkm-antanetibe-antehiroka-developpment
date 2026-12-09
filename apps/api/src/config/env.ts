@@ -180,6 +180,15 @@ const schema = z.object({
   GA4_TOKEN_URL: url.default(defaults.GA4_TOKEN_URL),
   ANALYTICS_TIMEOUT_MS: positive(defaults.ANALYTICS_TIMEOUT_MS),
   ANALYTICS_CACHE_SECONDS: positive(defaults.ANALYTICS_CACHE_SECONDS),
+  ANALYTICS_CACHE_MAX_ENTRIES: integer(defaults.ANALYTICS_CACHE_MAX_ENTRIES, 1, 10_000),
+  ANALYTICS_TOP_COUNTRIES: integer(defaults.ANALYTICS_TOP_COUNTRIES, 1, 50),
+  ANALYTICS_TOP_BUTTONS: integer(defaults.ANALYTICS_TOP_BUTTONS, 1, 50),
+  ANALYTICS_HEATMAP_PAGES: integer(defaults.ANALYTICS_HEATMAP_PAGES, 1, 50),
+  ANALYTICS_REPORT_PAGE_SIZE: integer(defaults.ANALYTICS_REPORT_PAGE_SIZE, 1, 250_000),
+  ANALYTICS_REPORT_MAX_PAGES: integer(defaults.ANALYTICS_REPORT_MAX_PAGES, 1, 1000),
+  ANALYTICS_ASSERTION_TTL_SECONDS: integer(defaults.ANALYTICS_ASSERTION_TTL_SECONDS, 60, 3600),
+  ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS: integer(defaults.ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS, 0, 3000),
+  ANALYTICS_INSERT_CHUNK: integer(defaults.ANALYTICS_INSERT_CHUNK, 1, 5000),
   ANALYTICS_SYNC_WINDOW_DAYS: integer(defaults.ANALYTICS_SYNC_WINDOW_DAYS, 1, 60),
   ANALYTICS_SYNC_CRON: z.string().regex(/^(S+ ){4}S+$/, 'expression cron à cinq champs').default(defaults.ANALYTICS_SYNC_CRON),
   ANALYTICS_BUTTON_EVENT_NAME: eventName(defaults.ANALYTICS_BUTTON_EVENT_NAME),
@@ -246,6 +255,18 @@ function analytics(e: z.output<typeof schema>) {
     tokenUrl: string;
     timeoutMs: number;
     cacheSeconds: number;
+    cacheMaxEntries: number;
+    topCountries: number;
+    topButtons: number;
+    heatmapPages: number;
+    reportPageSize: number;
+    reportMaxPages: number;
+    assertionTtlSeconds: number;
+    tokenRenewMarginSeconds: number;
+    insertChunk: number;
+    lockName: string;
+    stateKey: string;
+    otherLabel: string;
     syncWindowDays: number;
     syncCron: string;
     buttonEvent: string;
@@ -258,6 +279,18 @@ function analytics(e: z.output<typeof schema>) {
     tokenUrl: e.GA4_TOKEN_URL,
     timeoutMs: e.ANALYTICS_TIMEOUT_MS,
     cacheSeconds: e.ANALYTICS_CACHE_SECONDS,
+    cacheMaxEntries: e.ANALYTICS_CACHE_MAX_ENTRIES,
+    topCountries: e.ANALYTICS_TOP_COUNTRIES,
+    topButtons: e.ANALYTICS_TOP_BUTTONS,
+    heatmapPages: e.ANALYTICS_HEATMAP_PAGES,
+    reportPageSize: e.ANALYTICS_REPORT_PAGE_SIZE,
+    reportMaxPages: e.ANALYTICS_REPORT_MAX_PAGES,
+    assertionTtlSeconds: e.ANALYTICS_ASSERTION_TTL_SECONDS,
+    tokenRenewMarginSeconds: e.ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS,
+    insertChunk: e.ANALYTICS_INSERT_CHUNK,
+    lockName: defaults.ANALYTICS_LOCK_NAME,
+    stateKey: defaults.ANALYTICS_STATE_KEY,
+    otherLabel: defaults.ANALYTICS_OTHER_LABEL,
     syncWindowDays: e.ANALYTICS_SYNC_WINDOW_DAYS,
     syncCron: e.ANALYTICS_SYNC_CRON,
     buttonEvent: e.ANALYTICS_BUTTON_EVENT_NAME,

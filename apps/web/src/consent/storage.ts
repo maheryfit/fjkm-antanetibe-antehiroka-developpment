@@ -1,7 +1,7 @@
-export type Choice = 'unknown' | 'granted' | 'denied';
+import { SECONDS_PER_DAY } from '@fjkm/contracts/calendar';
+import { MEASUREMENT_COOKIE_PATTERN } from '../config/analytics';
 
-const SECONDS_PER_DAY = 86_400;
-const MEASUREMENT_COOKIE = /^(_ga|_gid|_gat)(_|$)/;
+export type Choice = 'unknown' | 'granted' | 'denied';
 
 /** Choix mémorisé ; une valeur absente ou falsifiée vaut « pas de choix » (donc aucune mesure). */
 export function parseChoice(cookieHeader: string, name: string): Choice {
@@ -28,7 +28,7 @@ export function clearMeasurementCookies(doc: Pick<Document, 'cookie'>, hostname:
   const labels = hostname.split('.');
   const parents = labels.length > 1 ? labels.slice(0, -1).map((_, index) => `.${labels.slice(index).join('.')}`) : [];
   const domains = [undefined, hostname, ...parents];
-  const names = doc.cookie.split('; ').map((part) => part.split('=')[0] ?? '').filter((name) => MEASUREMENT_COOKIE.test(name));
+  const names = doc.cookie.split('; ').map((part) => part.split('=')[0] ?? '').filter((name) => MEASUREMENT_COOKIE_PATTERN.test(name));
   for (const name of names) {
     for (const domain of domains) doc.cookie = `${name}=; max-age=0; path=/${domain ? `; domain=${domain}` : ''}`;
   }

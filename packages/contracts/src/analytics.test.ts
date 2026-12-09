@@ -4,6 +4,7 @@ import {
   monthOf,
   monthQuerySchema,
   monthRange,
+  shiftMonth,
   previousMonths,
   syncStatusSchema,
   yearsQuerySchema,
@@ -47,6 +48,11 @@ describe('mois du fuseau d’affichage', () => {
     expect(monthRange('2026-12')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
     expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
     expect(monthRange('2027-02')).toEqual({ from: '2027-02-01', to: '2027-02-28' });
+  });
+  it('décale d’un mois dans les deux sens, en passant l’année', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonth('2026-05', 0)).toBe('2026-05');
   });
   it('remonte les mois précédents en passant l’année', () => {
     expect(previousMonths('2026-02', 3)).toEqual(['2025-12', '2026-01', '2026-02']);

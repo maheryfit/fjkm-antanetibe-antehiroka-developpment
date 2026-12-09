@@ -1,7 +1,10 @@
+import { MS_PER_SECOND } from '@fjkm/contracts';
 import { SignJWT, importPKCS8 } from 'jose';
 import { z } from 'zod';
 import { defaults } from '../../config/defaults.js';
 import type { Config } from '../../config/env.js';
+import { DIMENSION_KEY_MAX_LENGTH } from '../../db/schema/analytics-metrics.js';
+import { HTTP_STATUS } from '../../lib/http-status.js';
 
 export type Ga4Code =
   | 'GA4_NOT_CONFIGURED'
@@ -45,11 +48,6 @@ export interface AnalyticsSource {
   buttonClicks(range: DateRange): Promise<Ga4Row[]>;
 }
 
-const ASSERTION_TTL_SECONDS = 3600;
-const RENEW_MARGIN_MS = 60_000;
-const PAGE_LIMIT = 10_000;
-const MAX_KEY_LENGTH = 120;
-const MAX_PAGES = 100;
 
 const reportSchema = z.object({
   rows: z
@@ -62,18 +60,18 @@ const tokenSchema = z.object({ access_token: z.string().min(1), expires_in: z.nu
 /** `/mg/olona?x=1` et `/fr/olona/` comptent pour la même page : `/olona`. */
 export function pageKey(path: string): string {
   const bare = (path.split(/[?#]/)[0] ?? '').replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?(?=\/|$)/, '').replace(/\/+$/, '');
-  return (bare.startsWith('/') ? bare : `/${bare}`).slice(0, MAX_KEY_LENGTH);
+  return (bare.startsWith('/') ? bare : `/${bare}`).slice(0, DIMENSION_KEY_MAX_LENGTH);
 }
 
 const isoDay = (raw: string): string => {
   if (!/^[0-9]{8}$/.test(raw)) throw new Ga4Error('GA4_BAD_RESPONSE');
-  return `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6)}`;
+  return raw.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
 };
 
 const failureOf = (status: number): Ga4Code => {
-  if (status === 401 || status === 403) return 'GA4_AUTH';
-  if (status === 429) return 'GA4_QUOTA';
-  return status >= 500 ? 'GA4_UNAVAILABLE' : 'GA4_BAD_RESPONSE';
+  if (status === HTTP_STATUS.unauthorized || status === HTTP_STATUS.forbidden) return 'GA4_AUTH';
+  if (status === HTTP_STATUS.tooManyRequests) return 'GA4_QUOTA';
+  return status >= HTTP_STATUS.serverError ? 'GA4_UNAVAILABLE' : 'GA4_BAD_RESPONSE';
 };
 
 /** Lecture de la Data API de GA4 en REST, avec l'assertion JWT d'un compte de service (aucun SDK). */
@@ -105,7 +103,7 @@ export function createGa4Source(
         .setSubject(credentials.clientEmail)
         .setAudience(credentials.tokenUri)
         .setIssuedAt()
-        .setExpirationTime(`${ASSERTION_TTL_SECONDS}s`)
+        .setExpirationTime(`${config.assertionTtlSeconds}s`)
         .sign(await importPKCS8(credentials.privateKey, 'RS256'));
     } catch {
       throw new Ga4Error('GA4_AUTH');
@@ -115,10 +113,10 @@ export function createGa4Source(
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
     });
-    if (!response.ok) throw new Ga4Error(response.status >= 500 ? 'GA4_UNAVAILABLE' : 'GA4_AUTH');
+    if (!response.ok) throw new Ga4Error(response.status >= HTTP_STATUS.serverError ? 'GA4_UNAVAILABLE' : 'GA4_AUTH');
     const parsed = tokenSchema.safeParse(await response.json().catch(() => null));
     if (!parsed.success) throw new Ga4Error('GA4_BAD_RESPONSE');
-    token = { value: parsed.data.access_token, renewAt: now() + parsed.data.expires_in * 1000 - RENEW_MARGIN_MS };
+    token = { value: parsed.data.access_token, renewAt: now() + (parsed.data.expires_in - config.tokenRenewMarginSeconds) * MS_PER_SECOND };
     return token.value;
   };
 
@@ -131,7 +129,7 @@ export function createGa4Source(
     if (!config.propertyId) throw new Ga4Error('GA4_NOT_CONFIGURED');
     const url = `${config.apiBaseUrl}/v1beta/properties/${config.propertyId}:runReport`;
     const rows: Ga4Row[] = [];
-    for (let page = 0, offset = 0; page < MAX_PAGES; page += 1) {
+    for (let page = 0, offset = 0; page < config.reportMaxPages; page += 1) {
       const response = await call(url, {
         method: 'POST',
         headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' },
@@ -139,7 +137,7 @@ export function createGa4Source(
           dateRanges: [{ startDate: range.from, endDate: range.to }],
           dimensions: dimensions.map((name) => ({ name })),
           metrics: [{ name: metric }],
-          limit: PAGE_LIMIT,
+          limit: config.reportPageSize,
           offset,
           ...extra,
         }),

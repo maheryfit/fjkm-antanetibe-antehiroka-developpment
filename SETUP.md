@@ -134,6 +134,11 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `ALLOWED_ORIGINS` * | `http://localhost:5173` | Origines autorisées pour les écritures (liste séparée par virgules) |
 | `CORS_ORIGINS` | `http://localhost:5173` | Liste blanche CORS exacte (développement) : origines sans joker, chemin ni barre finale ; **vide en production** (refusé sinon) |
 | `CORS_MAX_AGE_SECONDS` | `600` | Durée pendant laquelle le navigateur retient une réponse préliminaire |
+| `ANALYTICS_TOP_COUNTRIES` · `ANALYTICS_TOP_BUTTONS` · `ANALYTICS_HEATMAP_PAGES` | `5` · `5` · `8` | Lignes montrées par l'anneau des pays (le reste va sous « Hafa »), la liste des boutons et la carte de chaleur des pages |
+| `ANALYTICS_REPORT_PAGE_SIZE` · `ANALYTICS_REPORT_MAX_PAGES` | `10000` · `100` | Lignes par appel à la Data API de GA4 et garde-fou sur le nombre d'appels d'un même rapport |
+| `ANALYTICS_ASSERTION_TTL_SECONDS` · `ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS` | `3600` · `60` | Durée de l'assertion signée envoyée à Google (au plus 1 h) ; marge avant l'expiration du jeton pour en demander un nouveau |
+| `ANALYTICS_INSERT_CHUNK` | `500` | Lignes écrites par requête SQL à la synchronisation |
+| `ANALYTICS_CACHE_MAX_ENTRIES` | `200` | Plafond d'entrées du cache du tableau de bord (les mois et années demandés varient) ; la plus ancienne est évincée |
 | `ANALYTICS_CACHE_SECONDS` | `3600` | Durée de mise en cache des chiffres du tableau de bord (1 h) ; une synchronisation manuelle n'interroge pas GA4 tant que la dernière date de moins que cela |
 | `BODY_LIMIT_BYTES` | `1048576` | Taille max d'un corps JSON |
 | `REQUEST_TIMEOUT_MS` | `30000` | Délai max d'une requête |

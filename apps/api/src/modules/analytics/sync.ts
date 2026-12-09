@@ -1,4 +1,4 @@
-import type { SyncStatus } from '@fjkm/contracts';
+import { MS_PER_DAY, type SyncStatus } from '@fjkm/contracts';
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
@@ -16,11 +16,6 @@ export type SyncResult =
   | { status: 'failed'; rows: 0; error: string }
   | { status: 'not_configured' | 'busy'; rows: 0 };
 
-const LOCK_NAME = 'fjkm_analytics_sync';
-const STATE_KEY = 'analytics.sync';
-const CHUNK = 500;
-const DAY_MS = 86_400_000;
-
 interface StoredState {
   status: 'ok' | 'failed';
   syncedAt: string | null;
@@ -36,21 +31,21 @@ function dayOf(date: Date, timeZone: string): string {
 /** Les `windowDays` derniers jours, aujourd'hui compris : GA4 corrige ses chiffres pendant quelques jours. */
 function defaultRange(now: Date, config: Config): DateRange {
   const to = dayOf(now, config.app.displayTimezone);
-  const from = new Date(Date.parse(`${to}T00:00:00Z`) - (config.analytics.syncWindowDays - 1) * DAY_MS);
-  return { from: from.toISOString().slice(0, 10), to };
+  const from = new Date(Date.parse(`${to}T00:00:00Z`) - (config.analytics.syncWindowDays - 1) * MS_PER_DAY);
+  return { from: dayOf(from, 'UTC'), to };
 }
 
-async function readState(db: Database): Promise<StoredState | undefined> {
-  const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, STATE_KEY));
+async function readState(db: Database, key: string): Promise<StoredState | undefined> {
+  const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, key));
   return row?.value as StoredState | undefined;
 }
 
-const writeState = (db: Database, state: StoredState) =>
-  db.insert(settings).values({ key: STATE_KEY, value: state }).onDuplicateKeyUpdate({ set: { value: state } });
+const writeState = (db: Database, key: string, state: StoredState) =>
+  db.insert(settings).values({ key, value: state }).onDuplicateKeyUpdate({ set: { value: state } });
 
 export async function readSyncStatus({ config, db }: Pick<SyncDependencies, 'config' | 'db'>): Promise<SyncStatus> {
   if (!config.analytics.configured) return { configured: false, status: 'not_configured', syncedAt: null };
-  const state = await readState(db);
+  const state = await readState(db, config.analytics.stateKey);
   if (!state) return { configured: true, status: 'never', syncedAt: null };
   return { configured: true, status: state.status, syncedAt: state.syncedAt, ...(state.error && { error: state.error }) };
 }
@@ -66,7 +61,7 @@ export async function syncAnalytics({ config, db, clock }: SyncDependencies, ran
   const window = range ?? defaultRange(now, config);
 
   return db.transaction(async (tx) => {
-    const [granted] = (await tx.execute(sql`SELECT GET_LOCK(${LOCK_NAME}, 0) AS got`)) as unknown as [{ got: number | string | null }[]];
+    const [granted] = (await tx.execute(sql`SELECT GET_LOCK(${config.analytics.lockName}, 0) AS got`)) as unknown as [{ got: number | string | null }[]];
     if (Number(granted[0]?.got) !== 1) return { status: 'busy', rows: 0 } as const;
     try {
       let fetched: Record<MetricName, Ga4Row[]>;
@@ -79,7 +74,9 @@ export async function syncAnalytics({ config, db, clock }: SyncDependencies, ran
         };
       } catch (error) {
         if (!(error instanceof Ga4Error)) throw error;
-        await writeState(tx as unknown as Database, { status: 'failed', syncedAt: (await readState(tx as unknown as Database))?.syncedAt ?? null, error: error.code });
+        const database = tx as unknown as Database;
+        const key = config.analytics.stateKey;
+        await writeState(database, key, { status: 'failed', syncedAt: (await readState(database, key))?.syncedAt ?? null, error: error.code });
         return { status: 'failed', rows: 0, error: error.code } as const;
       }
       let rows = 0;
@@ -87,18 +84,18 @@ export async function syncAnalytics({ config, db, clock }: SyncDependencies, ran
         await tx
           .delete(analyticsMetrics)
           .where(and(eq(analyticsMetrics.metric, metric), gte(analyticsMetrics.metricDate, window.from), lte(analyticsMetrics.metricDate, window.to)));
-        for (let at = 0; at < found.length; at += CHUNK) {
+        for (let at = 0; at < found.length; at += config.analytics.insertChunk) {
           await tx
             .insert(analyticsMetrics)
-            .values(found.slice(at, at + CHUNK).map((row) => ({ metric, metricDate: row.date, dimensionKey: row.key, value: row.value, syncedAt: now })))
+            .values(found.slice(at, at + config.analytics.insertChunk).map((row) => ({ metric, metricDate: row.date, dimensionKey: row.key, value: row.value, syncedAt: now })))
             .onDuplicateKeyUpdate({ set: { value: sql`VALUES(value)`, syncedAt: now } });
         }
         rows += found.length;
       }
-      await writeState(tx as unknown as Database, { status: 'ok', syncedAt: now.toISOString() });
+      await writeState(tx as unknown as Database, config.analytics.stateKey, { status: 'ok', syncedAt: now.toISOString() });
       return { status: 'ok', rows } as const;
     } finally {
-      await tx.execute(sql`SELECT RELEASE_LOCK(${LOCK_NAME})`);
+      await tx.execute(sql`SELECT RELEASE_LOCK(${config.analytics.lockName})`);
     }
   });
 }

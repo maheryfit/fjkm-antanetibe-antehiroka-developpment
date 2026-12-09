@@ -43,9 +43,14 @@
   text-align: start;
 }
 
+.heatmap {
+  /* Teinte maximale : au-delà, le texte perdrait son contraste. */
+  --heat-max: 55%;
+}
+
 .heatmap td {
   text-align: center;
   font-variant-numeric: tabular-nums;
-  background: color-mix(in srgb, var(--chart-1) calc(var(--weight) * 55%), var(--color-surface));
+  background: color-mix(in srgb, var(--chart-1) calc(var(--weight) * var(--heat-max)), var(--color-surface));
   color: var(--color-text);
 }

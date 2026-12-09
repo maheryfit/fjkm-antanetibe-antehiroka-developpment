@@ -1,10 +1,8 @@
+import { PERCENT } from '@fjkm/contracts';
 import type { CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
+import { weekdayNames } from '../../../config/charts';
 import styles from './charts.module.css';
-
-const WEEK = 7;
-const MONDAY = 1; // 1er janvier 2024 : un lundi.
-const PRECISION = 100;
 
 export interface HeatmapRow {
   name: string;
@@ -20,10 +18,9 @@ export function Heatmap({ label, rows }: { label: string; rows: HeatmapRow[] }) 
   const t = useTranslations('admin.dashboard');
   const locale = useLocale();
   if (rows.length === 0) return <p className={styles.empty}>{t('noData')}</p>;
-  const day = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
-  const heads = Array.from({ length: WEEK }, (_, index) => day.format(new Date(Date.UTC(2024, 0, MONDAY + index))));
+  const heads = weekdayNames(locale);
   const max = Math.max(0, ...rows.flatMap((row) => row.days));
-  const weight = (value: number) => (max > 0 ? Math.round((value / max) * PRECISION) / PRECISION : 0);
+  const weight = (value: number) => (max > 0 ? Math.round((value / max) * PERCENT) / PERCENT : 0);
   return (
     <table className={styles.heatmap} aria-label={label}>
       <thead>

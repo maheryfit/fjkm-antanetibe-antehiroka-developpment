@@ -1,9 +1,9 @@
 import type { RequestHandler } from 'express';
 import type { Config } from '../config/env.js';
+import { HTTP_STATUS } from '../lib/http-status.js';
 
 type Security = Pick<Config['security'], 'corsOrigins' | 'corsMaxAgeSeconds' | 'corsMethods' | 'corsAllowedHeaders' | 'corsExposedHeaders'>;
 
-const NO_CONTENT = 204;
 const list = (items: readonly string[]) => items.join(', ');
 const tokens = (value: string | undefined) => (value ?? '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
 
@@ -43,6 +43,6 @@ export const cors = ({ corsOrigins, corsMaxAgeSeconds, corsMethods, corsAllowedH
       res.removeHeader('Access-Control-Allow-Origin');
       res.removeHeader('Access-Control-Allow-Credentials');
     }
-    res.status(NO_CONTENT).end();
+    res.status(HTTP_STATUS.noContent).end();
   };
 };

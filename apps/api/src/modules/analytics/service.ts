@@ -1,6 +1,5 @@
-import { monthOf, monthRange, previousMonths, type AnalyticsOverview, type ButtonClicks, type CountryShare, type HeatmapRow, type Month, type MonthlySeries, type SyncStatus } from '@fjkm/contracts';
+import { COUNTRY_CODE, DAYS_PER_WEEK, MONTHS_PER_YEAR, MS_PER_SECOND, OTHER_COUNTRY_CODE, PERCENT, ANALYTICS_LIMITS, monthOf, monthRange, previousMonths, shiftMonth, type AnalyticsOverview, type ButtonClicks, type CountryShare, type HeatmapRow, type Month, type MonthlySeries, type SyncStatus } from '@fjkm/contracts';
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
-import { defaults } from '../../config/defaults.js';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { analyticsMetrics, monitorIncidents } from '../../db/schema/index.js';
@@ -18,26 +17,18 @@ export interface AnalyticsDependencies {
 }
 type MetricName = (typeof analyticsMetrics.metric.enumValues)[number];
 
-const SERIES_MONTHS = 6;
-const WEEK = 7;
-const OTHER_CODE = 'other';
-/** Libellé de « autres pays » dans la langue source ; l'interface le remplace par sa propre traduction du code. */
-const OTHER_LABEL = 'Hafa';
-const COUNTRY_CODE = /^[A-Z]{2}$/;
-const PERCENT = 100;
-
 /** Écart (ms) entre un fuseau et UTC à un instant donné. */
 function offsetMs(at: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(at));
   const n = (type: string) => Number(parts.find((part) => part.type === type)?.value);
-  return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) - Math.floor(at / 1000) * 1000;
+  return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) - Math.floor(at / MS_PER_SECOND) * MS_PER_SECOND;
 }
 /** Instant UTC du premier jour d'un mois à minuit dans le fuseau d'affichage. */
 function monthStartUtc(month: Month, timeZone: string): Date {
   const guess = Date.parse(`${month}-01T00:00:00Z`);
   return new Date(guess - offsetMs(guess - offsetMs(guess, timeZone), timeZone));
 }
-const nextMonth = (month: Month): Month => previousMonths(monthOf(new Date(Date.parse(`${month}-15T00:00:00Z`) + 20 * 86_400_000), 'UTC'), 1)[0] ?? month;
+const nextMonth = (month: Month): Month => shiftMonth(month, 1);
 
 export function createAnalyticsService({ config, db, clock, logger }: AnalyticsDependencies) {
   const zone = config.app.displayTimezone;
@@ -46,12 +37,15 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
   // Cache en mémoire d'une durée `cacheSeconds` (1 h) : les chiffres ne changent qu'à la synchronisation, qui le vide.
   // On garde la promesse : des lectures simultanées ne calculent qu'une fois, et un échec n'est pas retenu.
   const cache = new Map<string, { at: number; value: Promise<unknown> }>();
-  const ttlMs = config.analytics.cacheSeconds * 1000;
+  const ttlMs = config.analytics.cacheSeconds * MS_PER_SECOND;
   const memo = <T>(key: string, compute: () => Promise<T>): Promise<T> => {
     const now = clock().getTime();
     const hit = cache.get(key);
     if (hit && now - hit.at < ttlMs) return hit.value as Promise<T>;
     const value = compute();
+    // Les mois et les années viennent de la requête : sans plafond, une boucle de demandes distinctes remplirait la mémoire.
+    for (const [stored, entry] of cache) if (now - entry.at >= ttlMs) cache.delete(stored);
+    while (cache.size >= config.analytics.cacheMaxEntries) cache.delete(cache.keys().next().value as string);
     cache.set(key, { at: now, value });
     value.catch(() => {
       if (cache.get(key)?.value === value) cache.delete(key);
@@ -115,16 +109,16 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
 
   const reads = {
     async overview(current: Month): Promise<AnalyticsOverview> {
-      const months = previousMonths(current, SERIES_MONTHS);
+      const months = previousMonths(current, ANALYTICS_LIMITS.seriesMonths);
       const [visitors, clicks, incidents, top] = await Promise.all([monthlyTotals('visitors', months), monthlyTotals('button_clicks', months), incidentTotals(months), buttons(current)]);
-      const last = SERIES_MONTHS - 1;
+      const last = ANALYTICS_LIMITS.seriesMonths - 1;
       const card = (series: number[]) => ({ value: series[last] ?? 0, prev: series[last - 1] ?? 0, series });
       const visits = visitors[last] ?? 0;
       return {
         month: current,
         previousMonth: months[last - 1] ?? current,
         visitors: card(visitors),
-        actions: { ...card(clicks), perVisitor: visits > 0 ? Math.round(((clicks[last] ?? 0) / visits) * PERCENT) / PERCENT : 0, top: top.slice(0, defaults.ANALYTICS_TOP_BUTTONS) },
+        actions: { ...card(clicks), perVisitor: visits > 0 ? Math.round(((clicks[last] ?? 0) / visits) * PERCENT) / PERCENT : 0, top: top.slice(0, config.analytics.topButtons) },
         incidents: card(incidents),
       };
     },
@@ -137,11 +131,11 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
         .groupBy(analyticsMetrics.dimensionKey)
         .orderBy(desc(sum(analyticsMetrics.value)), analyticsMetrics.dimensionKey);
       const named = rows.filter((row) => COUNTRY_CODE.test(row.key));
-      const kept = named.slice(0, defaults.ANALYTICS_TOP_COUNTRIES);
+      const kept = named.slice(0, config.analytics.topCountries);
       const rest = rows.reduce((total, row) => total + Number(row.total), 0) - kept.reduce((total, row) => total + Number(row.total), 0);
       return [
         ...kept.map((row) => ({ code: row.key, name: countryName(row.key), visits: Number(row.total) })),
-        ...(rest > 0 ? [{ code: OTHER_CODE, name: OTHER_LABEL, visits: rest }] : []),
+        ...(rest > 0 ? [{ code: OTHER_COUNTRY_CODE, name: config.analytics.otherLabel, visits: rest }] : []),
       ];
     },
 
@@ -155,20 +149,20 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
         .groupBy(analyticsMetrics.dimensionKey, weekday);
       const pages = new Map<string, number[]>();
       for (const row of rows) {
-        const days = pages.get(row.key) ?? Array.from({ length: WEEK }, () => 0);
+        const days = pages.get(row.key) ?? Array.from({ length: DAYS_PER_WEEK }, () => 0);
         days[Number(row.weekday)] = Number(row.total);
         pages.set(row.key, days);
       }
       const weight = (days: number[]) => days.reduce((total, value) => total + value, 0);
       return [...pages.entries()]
         .sort(([ka, a], [kb, b]) => weight(b) - weight(a) || ka.localeCompare(kb))
-        .slice(0, defaults.ANALYTICS_HEATMAP_PAGES)
+        .slice(0, config.analytics.heatmapPages)
         .map(([key, days]) => ({ pageId: key, name: key, days }));
     },
 
     async monthly(years: number[]): Promise<MonthlySeries> {
       const values: Record<string, number[]> = {};
-      for (const year of years) values[String(year)] = await monthlyTotals('visitors', Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`));
+      for (const year of years) values[String(year)] = await monthlyTotals('visitors', Array.from({ length: MONTHS_PER_YEAR }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`));
       return { years, values };
     },
 

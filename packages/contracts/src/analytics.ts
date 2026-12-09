@@ -1,4 +1,19 @@
 import { z } from 'zod';
+import { MONTHS_PER_YEAR, DAYS_PER_WEEK } from './calendar.js';
+
+/** Limites partagées par l'API et le tableau de bord (une seule définition). */
+export const ANALYTICS_LIMITS = {
+  /** Années acceptées par `years=` : bornes de la série et nombre maximal par demande. */
+  minYear: 2000,
+  maxYear: 2100,
+  maxYears: 10,
+  /** Longueur des courbes des cartes (mois courant compris). */
+  seriesMonths: 6,
+} as const;
+/** Code du regroupement « autres pays » ; l'interface le traduit. */
+export const OTHER_COUNTRY_CODE = 'other';
+/** Un code pays ISO 3166-1 alpha-2 ; GA4 renvoie aussi `(not set)`, rangé sous « autres ». */
+export const COUNTRY_CODE = /^[A-Z]{2}$/;
 
 /** Mois au format `YYYY-MM` (de 01 à 12). */
 export const monthSchema = z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/);
@@ -6,16 +21,13 @@ export type Month = z.infer<typeof monthSchema>;
 
 export const monthQuerySchema = z.strictObject({ month: monthSchema.optional() });
 
-const MIN_YEAR = 2000;
-const MAX_YEAR = 2100;
-const MAX_YEARS = 10;
 /** `years=2024,2025` : entiers entre 2000 et 2100, sans doublon, au plus dix, triés. */
 export const yearsQuerySchema = z.strictObject({
   years: z
     .string()
     .regex(/^[0-9]{4}(,[0-9]{4})*$/)
     .transform((value) => [...new Set(value.split(',').map(Number))].sort((a, b) => a - b))
-    .pipe(z.array(z.number().int().min(MIN_YEAR).max(MAX_YEAR)).max(MAX_YEARS)),
+    .pipe(z.array(z.number().int().min(ANALYTICS_LIMITS.minYear).max(ANALYTICS_LIMITS.maxYear)).max(ANALYTICS_LIMITS.maxYears)),
 });
 
 /** Mois d'un instant, lu dans le fuseau d'affichage (une minute après minuit à Madagascar est le mois suivant). */
@@ -32,18 +44,20 @@ export function monthRange(month: Month): { from: string; to: string } {
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
 }
 
+/** Le mois situé `delta` mois après `month` (négatif : avant). */
+export function shiftMonth(month: Month, delta: number): Month {
+  const [year = 0, number = 0] = month.split('-').map(Number);
+  const at = new Date(Date.UTC(year, number - 1 + delta, 1));
+  return `${at.getUTCFullYear()}-${String(at.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 /** Les `count` mois qui finissent à `month` (compris), du plus ancien au plus récent. */
 export function previousMonths(month: Month, count: number): Month[] {
-  const [year = 0, number = 0] = month.split('-').map(Number);
-  return Array.from({ length: count }, (_, index) => {
-    const at = new Date(Date.UTC(year, number - 1 - (count - 1 - index), 1));
-    return `${at.getUTCFullYear()}-${String(at.getUTCMonth() + 1).padStart(2, '0')}`;
-  });
+  return Array.from({ length: count }, (_, index) => shiftMonth(month, index - (count - 1)));
 }
 
 const count = z.number().int().min(0);
-const SERIES_LENGTH = 6;
-const series = z.array(count).length(SERIES_LENGTH);
+const series = z.array(count).length(ANALYTICS_LIMITS.seriesMonths);
 const card = z.object({ value: count, prev: count, series });
 
 export const buttonClicksSchema = z.object({ id: z.string(), label: z.string(), clicks: count });
@@ -55,8 +69,8 @@ export const analyticsOverviewSchema = z.object({
   incidents: card,
 });
 export const countryShareSchema = z.object({ code: z.string(), name: z.string(), visits: count });
-export const heatmapRowSchema = z.object({ pageId: z.string(), name: z.string(), days: z.array(count).length(7) });
-export const monthlySeriesSchema = z.object({ years: z.array(z.number().int()), values: z.record(z.string(), z.array(count).length(12)) });
+export const heatmapRowSchema = z.object({ pageId: z.string(), name: z.string(), days: z.array(count).length(DAYS_PER_WEEK) });
+export const monthlySeriesSchema = z.object({ years: z.array(z.number().int()), values: z.record(z.string(), z.array(count).length(MONTHS_PER_YEAR)) });
 
 export const SYNC_STATES = ['never', 'ok', 'failed', 'not_configured'] as const;
 export const syncStatusSchema = z.object({
