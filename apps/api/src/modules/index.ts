@@ -11,6 +11,7 @@ import { publicCoreRoutes } from './public/routes.js';
 import { contentRoutes } from './content/index.js';
 import { mediaFileRoutes, mediaUploadRoutes } from './media/routes.js';
 import { createMediaService } from './media/service.js';
+import { translationRoutes } from './translations/routes.js';
 import { roleRoutes } from './roles/routes.js';
 import { createRoleService } from './roles/service.js';
 import { userRoutes } from './users/routes.js';
@@ -28,6 +29,7 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...roleRoutes(createRoleService(deps)),
     ...contentRoutes(deps),
     ...analyticsRoutes(createAnalyticsService(deps)),
+    ...translationRoutes(deps.db),
     ...publicCoreRoutes(deps.config, deps.db),
     ...mediaFileRoutes(deps.config),
     ...mediaUploadRoutes(createMediaService(deps)),

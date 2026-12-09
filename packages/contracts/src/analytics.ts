@@ -73,3 +73,16 @@ export type CountryShare = z.infer<typeof countryShareSchema>;
 export type HeatmapRow = z.infer<typeof heatmapRowSchema>;
 export type MonthlySeries = z.infer<typeof monthlySeriesSchema>;
 export type SyncStatus = z.infer<typeof syncStatusSchema>;
+
+/** Couverture des traductions : fiches publiées d'un type, réparties selon l'état de leur traduction dans une langue. */
+export const translationCoverageRowSchema = z.object({
+  locale: z.string(),
+  entityType: z.string(),
+  total: count,
+  approved: count,
+  machine: count,
+  draft: count,
+  missing: count,
+  outdated: count,
+});
+export type TranslationCoverageRow = z.infer<typeof translationCoverageRowSchema>;
