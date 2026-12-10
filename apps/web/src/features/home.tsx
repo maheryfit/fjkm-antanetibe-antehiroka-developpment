@@ -1,4 +1,5 @@
-import { CONTENT_TAGS, publicPlaceSchema } from '@fjkm/contracts';
+import { CONTENT_TAGS, publicDepartmentSchema, publicPlaceSchema, publicTimelineWithEntriesSchema, type PublicTimelineWithEntries } from '@fjkm/contracts';
+import { z } from 'zod';
 import { HomeSections } from '../components/HomeSections';
 import { JsonLd } from '../components/JsonLd';
 import { LegacyHashRedirect } from '../components/LegacyHashRedirect';
@@ -8,16 +9,27 @@ import { load } from '../lib/load';
 import { siteLocales } from '../lib/locales';
 import { pageUrl } from '../lib/seo';
 import { tagsOf } from '../lib/tags';
+import { readJubilees } from './jubilees';
+import { readPastors } from './people';
 import { readSite } from './site';
+
+/** Sections of the home page are extras: one that cannot be read is left out, the page stays up. */
+const optional = <T,>(read: Promise<{ data: T }>): Promise<T | undefined> => read.then((result) => result.data, () => undefined);
 
 export async function HomeView({ locale }: { locale: string }) {
   const { data, meta } = await load(() => readSite(locale));
   const { source } = await siteLocales();
-  // Sans lieu principal publié, l'accueil et ses données structurées restent valables.
-  const place = await publicGet('/places/main', publicPlaceSchema, { locale, tags: tagsOf(CONTENT_TAGS.places, locale) }).then(
-    (result) => result.data,
-    () => undefined,
-  );
+  const timeline = (key: 'building' | 'town-church') =>
+    optional(publicGet(`/timelines/${key}`, publicTimelineWithEntriesSchema, { locale, tags: tagsOf(CONTENT_TAGS.timeline(key), locale) }));
+  const [place, building, life, pastors, departments, jubilees] = await Promise.all([
+    // Sans lieu principal publié, l'accueil et ses données structurées restent valables.
+    optional(publicGet('/places/main', publicPlaceSchema, { locale, tags: tagsOf(CONTENT_TAGS.places, locale) })),
+    timeline('building'),
+    timeline('town-church'),
+    optional(readPastors(locale)),
+    optional(publicGet('/departments', z.array(publicDepartmentSchema), { locale, tags: tagsOf(CONTENT_TAGS.departments, locale) })),
+    optional(readJubilees(locale)),
+  ]);
   const church = {
     '@context': SCHEMA_CONTEXT,
     '@type': ['Church', 'Organization'],
@@ -30,7 +42,17 @@ export async function HomeView({ locale }: { locale: string }) {
     <>
       <JsonLd data={church} />
       <LegacyHashRedirect locale={locale} />
-      <HomeSections site={data} meta={meta} locale={locale} />
+      <HomeSections
+        site={data}
+        meta={meta}
+        locale={locale}
+        place={place}
+        building={building as PublicTimelineWithEntries | undefined}
+        life={life as PublicTimelineWithEntries | undefined}
+        pastors={pastors}
+        departments={departments}
+        jubilee={jubilees && [...jubilees].sort((a, b) => b.n - a.n)[0]}
+      />
     </>
   );
 }

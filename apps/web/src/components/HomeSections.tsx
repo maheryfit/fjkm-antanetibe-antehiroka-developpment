@@ -1,59 +1,126 @@
-import { PUBLIC_PATHS, type PublicMeta, type PublicSite } from '@fjkm/contracts';
-import { useTranslations } from 'next-intl';
+import {
+  PUBLIC_PATHS,
+  type PublicDepartment,
+  type PublicJubilee,
+  type PublicMeta,
+  type PublicPastor,
+  type PublicPlace,
+  type PublicSite,
+  type PublicTimelineWithEntries,
+} from '@fjkm/contracts';
+import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+import { googleMapsUrl, osmPageUrl } from '../config/maps';
 import { Link } from '../i18n/navigation';
+import { paragraphs } from '../lib/text';
 import { HeroScene } from '../motion/HeroScene';
 import { JubileeScene } from '../motion/JubileeScene';
 import { BookSections } from './BookSections';
 import { FallbackNotice } from './FallbackNotice';
-import styles from './Blocks.module.css';
+import { Frise, History, HomeMotion, type HomeEntry } from './home/HomeClient';
+import { Locator } from './Locator';
+import { PhotoFigure } from './PhotoFigure';
 
-const List = ({ title, items, lang }: { title: string; items: readonly string[]; lang: string | undefined }) => (
-  <div className={styles.card}>
-    <h3>{title}</h3>
-    <ul lang={lang}>
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
-  </div>
+/** Photos of the churches founded from Antanetibe: fixed pictures of the prototype, in the order of the book. */
+const BUILT_IMAGES = [['/images/tsangambato.jpg', '/images/boky/p25-a.jpg'], ['/images/ambatolahy.jpg']];
+const COORDINATE_DIGITS = 5;
+
+const Head = ({ id, title, when, children }: { id: string; title: string; when?: string; children?: ReactNode }) => (
+  <header className="sec-head">
+    {when && <p className="when">{when}</p>}
+    <h2 className="h1" id={id}>
+      {title}
+    </h2>
+    {children}
+    <span className="rule" />
+  </header>
 );
 
+/** Index of the last church built at that year; -1 before the first one. */
+const stageAt = (stages: readonly { year: string }[], year: number | null) =>
+  year === null ? -1 : stages.reduce((found, stage, index) => (Number.parseInt(stage.year, 10) <= year ? index : found), -1);
+
+interface Props {
+  site: PublicSite;
+  meta: PublicMeta;
+  locale: string;
+  place?: PublicPlace | undefined;
+  building?: PublicTimelineWithEntries | undefined;
+  life?: PublicTimelineWithEntries | undefined;
+  pastors?: PublicPastor[] | undefined;
+  departments?: PublicDepartment[] | undefined;
+  jubilee?: PublicJubilee | undefined;
+}
+
 /**
- * Accueil : tout le texte est dans le HTML, lisible sans script ni animation. Les textes narratifs viennent de la base
- * (`GET /public/site`) et sont en langue source ; les titres de section sont ceux de l'interface.
+ * Accueil, repris du prototype de la landing : tout le texte est dans le HTML, lisible sans script ni animation.
+ * Les textes narratifs viennent de la base ; les titres de section sont ceux de l'interface.
  */
-export function HomeSections({ site, meta, locale }: { site: PublicSite; meta: PublicMeta; locale: string }) {
+export function HomeSections({ site, meta, locale, place, building, life, pastors, departments, jubilee: latest }: Props) {
   const t = useTranslations('landing.home');
+  const map = useTranslations('landing.map');
+  const current = useLocale();
   const lang = meta.locale === locale ? undefined : meta.locale;
   const { profile, narrative } = site;
   const { village, chantier, daughters, jubilee, stages } = narrative;
+  const other = (code: string) => (code === locale ? undefined : code);
+  const entry = (item: PublicTimelineWithEntries['entries'][number]): HomeEntry => ({ id: item.id, label: item.label, text: paragraphs(item.text).join(' '), lang: other(item.locale) });
+  const split = profile.name.lastIndexOf(' ');
+  const degrees = new Intl.NumberFormat(current, { maximumFractionDigits: COORDINATE_DIGITS });
+  // The current pastor closes the list, as in the prototype.
+  const ordered = pastors && [...pastors].sort((a, b) => Number(a.isCurrent) - Number(b.isCurrent) || (a.startYear ?? 0) - (b.startYear ?? 0));
+
   return (
-    <main id="contenu" className={styles.page}>
+    <main id="contenu" className="home">
+      <HomeMotion />
       <HeroScene>
-        <header className={styles.section}>
-        <h1>{profile.name}</h1>
-        <p lang={lang}>
-          {profile.jubilee} ({profile.years})
+        <p className="hero__place in in-1">{profile.place}</p>
+        <h1 className="hero__title">
+          <span className="ln">
+            <span>{profile.name.slice(0, split + 1)}</span>
+          </span>
+          <span className="ln">
+            <span>{profile.name.slice(split + 1)}</span>
+          </span>
+        </h1>
+        <p className="hero__years in in-3">
+          <span className="display">{/\d+/.exec(profile.jubilee)?.[0]}</span>
+          <span className="hero__sub" lang={lang}>
+            {profile.jubilee}
+            <br />
+            {profile.years}
+          </span>
         </p>
-        <figure className={styles.quote}>
+        <figure className="hero__verse in in-4">
           <blockquote lang={lang}>
             <p>{profile.verse.text}</p>
           </blockquote>
-          <figcaption className={styles.muted}>{profile.verse.ref}</figcaption>
+          <figcaption>{profile.verse.ref}</figcaption>
         </figure>
-        </header>
+        <p className="in in-5">
+          <a className="btn" href="#tanana">
+            {t('read')}
+          </a>
+        </p>
       </HeroScene>
       {meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}
 
-      <section className={styles.section} id="tanana" aria-labelledby="t-tanana">
-        <h2 id="t-tanana">{t('village')}</h2>
-        <div className={styles.section} lang={lang}>
-          {[village.intro, village.move, village.settle, village.faith].map((text) => (
-            <p key={text}>{text}</p>
-          ))}
-          <ul className={styles.grid}>
+      <section className="sec sec--stone" id="tanana" aria-labelledby="t-tanana">
+        <div className="wrap">
+          <Head id="t-tanana" title={t('village')} when={t('villageWhen')} />
+          <div className="village">
+            <div className="prose" lang={lang}>
+              {[village.intro, village.move, village.settle, village.faith].map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+            </div>
+            <figure className="village__fig">
+              <img src="/images/sketch-zozoro-full.jpg" alt="" loading="lazy" width="1239" height="879" />
+            </figure>
+          </div>
+          <ul className="facts" lang={lang}>
             {village.facts.map((fact) => (
-              <li key={fact.small} className={styles.card}>
+              <li key={fact.small}>
                 <strong>{fact.big}</strong>
                 <span>{fact.small}</span>
               </li>
@@ -62,80 +129,233 @@ export function HomeSections({ site, meta, locale }: { site: PublicSite; meta: P
         </div>
       </section>
 
-      <section className={styles.section} id="frise" aria-labelledby="t-frise">
-        <h2 id="t-frise">{t('church')}</h2>
-        <ol className={styles.grid} lang={lang}>
-          {stages.map((stage) => (
-            <li key={stage.year} className={styles.card}>
-              <strong>{stage.year}</strong>
-              <span>{stage.label}</span>
-            </li>
-          ))}
-        </ol>
-        <Link className={styles.button} href={PUBLIC_PATHS.timelines.building}>
-          {t('read')}
-        </Link>
+      <section className="sec frise" id="frise" aria-labelledby="t-frise">
+        <div className="wrap">
+          <Head id="t-frise" title={t('church')} when={t('churchWhen')} />
+        </div>
+        {building && (
+          <Frise
+            items={building.entries.map((item) => ({ ...entry(item), stage: stageAt(stages, item.sortYear) }))}
+            stages={stages}
+            base={PUBLIC_PATHS.timelines.building}
+            more={t('readMore')}
+            noChurch={t('noChurchYet')}
+          />
+        )}
       </section>
 
-      <section className={styles.section} id="tantara" aria-labelledby="t-tantara">
-        <h2 id="t-tantara">{t('life')}</h2>
-        <Link className={styles.button} href={PUBLIC_PATHS.timelines['town-church']}>
-          {t('read')}
-        </Link>
-      </section>
-
-      <section className={styles.section} id="chantier" aria-labelledby="t-chantier">
-        <h2 id="t-chantier">{t('chantier')}</h2>
-        <div className={styles.section} lang={lang}>
-          <p>{chantier.intro}</p>
-          <ul className={styles.grid}>
-            {chantier.figures.map((figure) => (
-              <li key={figure.title} className={styles.card}>
-                <strong>{figure.big}</strong>
-                <h3>{figure.title}</h3>
-                <p>{figure.text}</p>
-              </li>
-            ))}
-          </ul>
-          <blockquote className={styles.quote}>
-            <p>{chantier.bell}</p>
-          </blockquote>
+      <section className="sec hist" id="tantara" aria-labelledby="t-tantara">
+        <div className="wrap">
+          <Head id="t-tantara" title={t('life')} when={t('lifeWhen')}>
+            <p className="hist__lead">{t('lifeLead')}</p>
+          </Head>
+          <p className="hist__more">
+            <Link className="dlink" href={PUBLIC_PATHS.persons}>
+              {t('persons')}
+            </Link>
+          </p>
+          {life && (
+            <History
+              items={life.entries.map((item) => ({ ...entry(item), category: item.categorySlug }))}
+              categories={life.categories}
+              base={PUBLIC_PATHS.timelines['town-church']}
+              more={t('readMore')}
+              filter={t('filter')}
+              all={t('all')}
+            />
+          )}
         </div>
       </section>
 
-      <section className={styles.section} id="fiangonana-manodidina" aria-labelledby="t-daughters">
-        <h2 id="t-daughters">{t('daughters')}</h2>
-        {daughters.lead && <p lang={lang}>{daughters.lead}</p>}
-        <div className={styles.grid}>
-          <div className={styles.card}>
-            <h3>{t('built')}</h3>
-            <ul lang={lang}>
-              {daughters.built.map((church) => (
-                <li key={church.name}>
-                  <strong>{church.name}</strong> <span>{church.by}</span>
+      <section className="sec sec--stone" id="chantier" aria-labelledby="t-chantier">
+        <div className="wrap">
+          <Head id="t-chantier" title={t('chantier')} when={t('chantierWhen')} />
+          <p className="lead" lang={lang}>
+            {chantier.intro}
+          </p>
+          <div className="figures" lang={lang}>
+            {chantier.figures.map((figure) => (
+              <article className="fig" key={figure.title}>
+                <p className="fig__big">{figure.big}</p>
+                <h3 className="h3">{figure.title}</h3>
+                <p>{figure.text}</p>
+              </article>
+            ))}
+          </div>
+          <figure className="bell">
+            <blockquote lang={lang}>
+              <p>{chantier.bell}</p>
+            </blockquote>
+          </figure>
+        </div>
+      </section>
+
+      {ordered && ordered.length > 0 && (
+        <section className="sec" id="mpitandrina" aria-labelledby="t-mpitandrina">
+          <div className="wrap">
+            <Head id="t-mpitandrina" title={t('pastorsTitle')} when={t('pastorsWhen')} />
+            <ol className="pastors" id="pastors">
+              {ordered.map((pastor, index) => (
+                <li key={`${pastor.name}-${pastor.startYear ?? ''}`} className={pastor.isCurrent ? 'pastor pastor--current' : 'pastor'}>
+                  {pastor.photos[0] ? <PhotoFigure photo={pastor.photos[0]} sizes="88px" /> : <span className="pastor__num">{index + 1}</span>}
+                  <span className="pastor__name">{pastor.name}</span>
+                  <span className="pastor__years">{pastor.yearsLabel}</span>
+                  {pastor.isCurrent && <span className="vh-current">{t('current')}</span>}
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
-          <List title={t('near')} items={daughters.near} lang={lang} />
-          <List title={t('together')} items={daughters.together} lang={lang} />
-          <List title={t('regions')} items={daughters.regions} lang={lang} />
+        </section>
+      )}
+
+      {departments && departments.length > 0 && (
+        <section className="sec sec--stone" id="sampana" aria-labelledby="t-sampana">
+          <div className="wrap">
+            <Head id="t-sampana" title={t('departmentsTitle')} />
+            <ol className="ledger">
+              {departments.map((department) => (
+                <li className="led" key={department.slug} lang={other(department.locale)}>
+                  <Link className="led__link" href={`${PUBLIC_PATHS.departments}/${department.slug}`} data-loader-title={department.code}>
+                    <span className="led__year">{department.foundedYear}</span>
+                    <div>
+                      <h3 className="led__name">
+                        {department.code} {department.name && <span>{department.name}</span>}
+                      </h3>
+                      {department.info && <p>{department.info}</p>}
+                      <span className="led__more">{t('departmentRead')}</span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+
+      <section className="sec" id="fiangonana-manodidina" aria-labelledby="t-daughters">
+        <div className="wrap">
+          <Head id="t-daughters" title={t('daughters')} />
+          <p className="lead" lang={daughters.lead ? lang : undefined}>
+            {daughters.lead ?? t('daughtersLead')}
+          </p>
+          <div className="daughters">
+            <div>
+              <h3 className="h3">{t('built')}</h3>
+              <div className="dbuilt" lang={lang}>
+                {daughters.built.map((church, index) => (
+                  <figure key={church.name}>
+                    <div className="dbuilt__imgs">
+                      {(BUILT_IMAGES[index] ?? []).map((src) => (
+                        <img key={src} src={src} alt={church.alt ?? ''} loading="lazy" decoding="async" />
+                      ))}
+                    </div>
+                    <figcaption>
+                      <strong>{church.name}</strong>
+                      <span>{church.by}</span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+            <div className="dlists">
+              {(
+                [
+                  ['near', daughters.near],
+                  ['together', daughters.together],
+                  ['regions', daughters.regions],
+                ] as const
+              ).map(([key, items]) => (
+                <div className="dlist" key={key}>
+                  <h3 className="h3">{t(key)}</h3>
+                  <ul lang={lang}>
+                    {items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className={styles.section} id="jobily" aria-labelledby="t-jobily">
-        <h2 id="t-jobily">{t('jubilee')}</h2>
-        <JubileeScene />
-        <div className={styles.section} lang={lang}>
-          <figure className={styles.quote}>
+      {place && (
+        <section className="sec sec--stone" id="carte" aria-labelledby="t-carte">
+          <div className="wrap">
+            <Head id="t-carte" title={map('title')} />
+            <div className="map">
+              <div className="map__info">
+                {place.notes && (
+                  <p className="lead" lang={other(place.locale)}>
+                    {place.notes}
+                  </p>
+                )}
+                <dl className="map__dl">
+                  {place.address && (
+                    <div>
+                      <dt>{map('address')}</dt>
+                      <dd lang={other(place.locale)}>{place.address}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>{map('position')}</dt>
+                    <dd>{map('coordinates', { lat: degrees.format(Math.abs(place.lat)), lng: degrees.format(place.lng) })}</dd>
+                  </div>
+                  {place.hours && (
+                    <div>
+                      <dt>{map('hours')}</dt>
+                      <dd lang={other(place.locale)}>{place.hours}</dd>
+                    </div>
+                  )}
+                </dl>
+                <p className="map__links">
+                  <a className="btn" href={osmPageUrl(place.lat, place.lng)} target="_blank" rel="noopener noreferrer">
+                    {map('osm')}
+                  </a>
+                  <a className="btn btn--ghost" href={googleMapsUrl(place.lat, place.lng)} target="_blank" rel="noopener noreferrer">
+                    {map('google')}
+                  </a>
+                </p>
+                <p className="cap">{map('note')}</p>
+              </div>
+              <figure className="map__fig">
+                <Locator name={profile.name} />
+              </figure>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="sec sec--night" id="jobily" aria-labelledby="t-jobily">
+        <div className="wrap">
+          <header className="sec-head sec-head--night">
+            <p className="when">{t('jubileeWhen')}</p>
+            <h2 className="h1" id="t-jobily">
+              {t('jubilee')}
+            </h2>
+            <span className="rule" />
+          </header>
+          <JubileeScene />
+          <figure className="jub__msg" lang={lang}>
             <blockquote>
               <p>{jubilee.message.text}</p>
             </blockquote>
-            <figcaption className={styles.muted}>
+            <figcaption>
               {jubilee.message.by}, {jubilee.message.role}
             </figcaption>
           </figure>
-          {jubilee.thanks && <p>{jubilee.thanks}</p>}
+          {latest && latest.photos.length > 0 && (
+            <div className="jub__photos" lang={other(latest.locale)}>
+              {latest.photos.slice(0, 4).map((photo) => (
+                <PhotoFigure key={photo.url} photo={photo} sizes="(min-width: 768px) 25vw, 50vw" />
+              ))}
+            </div>
+          )}
+          <p className="jub__more">
+            <Link className="dlink dlink--night" href={PUBLIC_PATHS.jubilees}>
+              {t('jubileeMore')}
+            </Link>
+          </p>
         </div>
       </section>
 

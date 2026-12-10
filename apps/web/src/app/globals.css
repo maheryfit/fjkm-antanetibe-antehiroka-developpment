@@ -1,15 +1,5 @@
-body {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  min-block-size: 100dvh;
-  margin: 0;
-  background: var(--color-background);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  line-height: var(--leading-md);
-}
-
-main {
+/* Pages not yet ported to the prototype layout keep a centred column below the fixed bar. */
+main:not(.home) {
   display: grid;
   gap: var(--space-5);
   max-inline-size: var(--content-max);
@@ -17,7 +7,7 @@ main {
   padding: var(--space-7) var(--space-4);
 }
 
-h1 {
+main:not(.home) h1 {
   margin: 0;
   color: var(--color-brand);
   font-family: var(--font-display);

@@ -13,18 +13,38 @@
     "jubilee": "Jobily volamena",
     "foreword": "Teny fanolorana",
     "authorNote": "Teny avy amin’ny mpanoratra",
-    "organ": "Ny zava-maneno"
+    "organ": "Ny zava-maneno",
+    "villageWhen": "Taona 1790–1800",
+    "churchWhen": "Taona 1865–2023",
+    "lifeWhen": "Talohan’ny 1790 – 2023",
+    "chantierWhen": "Taona 1957–1962",
+    "pastorsWhen": "1873 – ankehitriny",
+    "jubileeWhen": "17 desambra 2023",
+    "lifeLead": "Ny zava-nisy ao Antanetibe tsy momba ny fanorenana na ny fanavaozana ny trano: ny tanàna, ny finoana, ny mpitandrina ary ny fiainam-piangonana.",
+    "persons": "Jereo ireo olona voalaza ao amin’ny tantara",
+    "readMore": "Hamaky bebe kokoa",
+    "noChurchYet": "Mbola tsy nisy fiangonana",
+    "filter": "Sivana ny tantara",
+    "all": "Rehetra",
+    "daughtersLead": "“Rehefa tsy manorina isika FJKM dia manorina ny hafa.” Tsy fisaraham-bazana fa fitomboan’ny sehatry ny fitoriana ny filazantsara.",
+    "pastorsTitle": "Ireo mpitandrina niasa teto",
+    "departmentsTitle": "Ny sampana",
+    "departmentRead": "Vakio ny tantara",
+    "current": "Mpitandrina amin’izao",
+    "jubileeMore": "Vakio ny tantaran’ny jobily rehetra",
+    "thanksYou": "Misaotra anao !"
   },
   "nav": {
     "skip": "Handeha mivantana any amin’ny votoaty",
     "menu": "Fitetezana",
     "fiainana": "Fiainana",
-    "fiangonana": "Fiangonana",
+    "fiangonana": "Tantara",
     "olona": "Olona",
     "mpitandrina": "Mpitandrina",
     "sampana": "Sampana",
     "jobily": "Jobily",
-    "toerana": "Toerana"
+    "toerana": "Toerana",
+    "antanetibe": "Antanetibe"
   },
   "language": {
     "label": "Teny"
@@ -98,5 +118,25 @@
     "accept": "Manaiky",
     "refuse": "Mandà",
     "manage": "Ovay ny safidiko momba ny fandrefesana"
+  },
+  "map": {
+    "title": "Ny toeran’ny fiangonana",
+    "address": "Adiresy",
+    "position": "Toerana",
+    "hours": "Fotoam-pivavahana",
+    "coordinates": "{lat}° atsimo · {lng}° atsinanana",
+    "osm": "Sokafy ao amin’ny OpenStreetMap",
+    "google": "Sokafy ao amin’ny Google Maps",
+    "note": "Tonga lafatra ny toeran’ny fiangonana. Ny toeran’ny toerana manodidina dia avy amin’ny OpenStreetMap, ary ny halavirana dia mahitsy, tsy ny lalana.",
+    "drawing": "Sarintany manodidina ny {name}",
+    "drawingText": "Ny fiangonana eo afovoany; any avaratra Phô Resto sy Orientis, atsinanana Club Nautique d’Ivato, andrefana Pause Café; Ivato any avaratra ary Antananarivo any atsimo-atsinanana.",
+    "ivato": "Ivato · 4 km",
+    "tana": "Antananarivo · 10 km",
+    "east": "400 m atsinanana",
+    "west": "310 m andrefana",
+    "northWest": "390 m avaratra-andrefana",
+    "north": "610 m avaratra",
+    "northMark": "A",
+    "ring": "{metres} m"
   }
 }

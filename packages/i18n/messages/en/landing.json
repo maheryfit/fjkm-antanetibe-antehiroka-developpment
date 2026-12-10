@@ -13,18 +13,38 @@
     "jubilee": "Golden jubilee",
     "foreword": "Foreword",
     "authorNote": "A word from the author",
-    "organ": "Church music"
+    "organ": "Church music",
+    "villageWhen": "1790–1800",
+    "churchWhen": "1865–2023",
+    "lifeWhen": "Before 1790 – 2023",
+    "chantierWhen": "1957–1962",
+    "pastorsWhen": "1873 – today",
+    "jubileeWhen": "17 December 2023",
+    "lifeLead": "What happened in Antanetibe apart from building and renovation: the village, faith, the pastors and church life.",
+    "persons": "See the people named in the history",
+    "readMore": "Read more",
+    "noChurchYet": "No church yet",
+    "filter": "Filter the history",
+    "all": "All",
+    "daughtersLead": "“When we are not building for the FJKM, we build for others.” Not a separation, but a wider reach for the preaching of the Gospel.",
+    "pastorsTitle": "The pastors who served here",
+    "departmentsTitle": "Departments",
+    "departmentRead": "Read the story",
+    "current": "Current pastor",
+    "jubileeMore": "Read about all the jubilees",
+    "thanksYou": "Thank you!"
   },
   "nav": {
     "skip": "Skip to content",
     "menu": "Main navigation",
     "fiainana": "Town and church",
-    "fiangonana": "The church",
+    "fiangonana": "History",
     "olona": "People",
     "mpitandrina": "Pastors",
     "sampana": "Departments",
     "jobily": "Jubilees",
-    "toerana": "Places"
+    "toerana": "Places",
+    "antanetibe": "Antanetibe"
   },
   "language": {
     "label": "Language"
@@ -98,5 +118,25 @@
     "accept": "Accept",
     "refuse": "Decline",
     "manage": "Manage my measurement choices"
+  },
+  "map": {
+    "title": "Where the church is",
+    "address": "Address",
+    "position": "Position",
+    "hours": "Services",
+    "coordinates": "{lat}° S · {lng}° E",
+    "osm": "Open in OpenStreetMap",
+    "google": "Open in Google Maps",
+    "note": "The church position is exact. Nearby places come from OpenStreetMap and distances are straight lines, not roads.",
+    "drawing": "Map of the area around {name}",
+    "drawingText": "The church in the centre; Phô Resto and Orientis to the north, the Ivato Nautical Club to the east, Pause Café to the west; Ivato to the north and Antananarivo to the south-east.",
+    "ivato": "Ivato · 4 km",
+    "tana": "Antananarivo · 10 km",
+    "east": "400 m east",
+    "west": "310 m west",
+    "northWest": "390 m north-west",
+    "north": "610 m north",
+    "northMark": "N",
+    "ring": "{metres} m"
   }
 }

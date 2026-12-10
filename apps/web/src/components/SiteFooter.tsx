@@ -1,5 +1,5 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import styles from './SiteFooter.module.css';
 
 interface Props {
   name: string;
@@ -7,25 +7,38 @@ interface Props {
   sendoff?: { text: string; ref: string };
   /** Langue du verset (le contenu éditorial est en malgache). */
   sendoffLang?: string;
-  /** Ce qui suit le nom : réglages de l'internaute (choix de mesure). */
+  /** Années et lieu, remerciements du jubilé : absents quand l'API est injoignable. */
+  about?: string;
+  thanks?: string | undefined;
+  /** Ce qui suit : réglages de l'internaute (choix de mesure). */
   children?: ReactNode;
 }
 
-export function SiteFooter({ name, sendoff, sendoffLang, children }: Props) {
+export function SiteFooter({ name, sendoff, sendoffLang, about, thanks, children }: Props) {
+  const t = useTranslations('landing.home');
   return (
-    <footer className={styles.footer}>
-      <div className={styles.inner}>
+    <footer className="foot">
+      <div className="wrap foot__inner">
+        <div>
+          <p className="foot__name">{name}</p>
+          {about && <p className="foot__years">{about}</p>}
+        </div>
         {sendoff && (
-          <figure className={styles.verse}>
-            <blockquote lang={sendoffLang} className={styles.text}>
+          <figure className="foot__verse">
+            <blockquote lang={sendoffLang}>
               <p>{sendoff.text}</p>
             </blockquote>
             <figcaption lang={sendoffLang}>{sendoff.ref}</figcaption>
           </figure>
         )}
-        <p className={styles.name}>{name}</p>
-        {children}
+        {thanks && (
+          <p className="foot__thanks" lang={sendoffLang}>
+            {thanks}
+          </p>
+        )}
       </div>
+      <p className="foot__end">{t('thanksYou')}</p>
+      <div className="foot__credit">{children}</div>
     </footer>
   );
 }

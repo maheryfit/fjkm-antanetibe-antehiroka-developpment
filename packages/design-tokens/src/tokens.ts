@@ -76,13 +76,16 @@ export const tokens = {
     '--space-8': '6rem',
 
     // rayons, bordures, ombres
+    '--radius-none': '0',
     '--radius-xs': '4px',
     '--radius-sm': '8px',
     '--radius-md': '16px',
     '--radius-pill': '999px',
+    '--radius-arch': '100px',
     '--border-width': '1px',
     '--border-width-strong': '2px',
     '--shadow-0': 'none',
+    '--shadow-highlight': 'inset 0 1px 0 rgb(255 255 255 / 0.55)',
     '--shadow-1': '0 1px 2px rgb(44 42 36 / 0.08)',
     '--shadow-2': '0 8px 24px rgb(44 42 36 / 0.14)',
     '--shadow-3': '0 16px 48px rgb(44 42 36 / 0.2)',
