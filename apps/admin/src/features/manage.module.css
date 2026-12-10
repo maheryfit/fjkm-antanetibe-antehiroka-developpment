@@ -91,3 +91,8 @@
 .box {
   inline-size: 20px;
 }
+
+/* The add button sits at the end of the filter bar, as in the prototype. */
+.toolbar > button:last-child {
+  margin-inline-start: auto;
+}

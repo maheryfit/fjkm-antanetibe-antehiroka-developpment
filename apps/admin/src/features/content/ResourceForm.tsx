@@ -1,4 +1,4 @@
-import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, useToast } from '@fjkm/ui';
+import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../../api/client';
@@ -214,9 +214,11 @@ export function ResourceForm({
         )}
         <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
           {config.fields.map(control)}
-          <Button type="submit" loading={busy}>
-            {form('save')}
-          </Button>
+          <SheetActions>
+            <Button type="submit" loading={busy}>
+              {form('save')}
+            </Button>
+          </SheetActions>
         </form>
         {base && config.extras?.(base, canEdit, () => void reload())}
       </Sheet>

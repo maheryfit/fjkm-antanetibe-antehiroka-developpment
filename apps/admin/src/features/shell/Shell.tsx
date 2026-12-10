@@ -1,6 +1,7 @@
 import { canDo, type Me } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
 import { Toaster } from '@fjkm/ui';
+import { useQueries } from '@tanstack/react-query';
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useTranslations } from 'use-intl';
@@ -79,6 +80,15 @@ const GROUPS = [
 ] as const;
 
 const MENU = 'side';
+/** Sections whose menu entry shows how many records they hold. */
+const COUNTED: Partial<Record<Section['label'], string>> = {
+  persons: '/persons',
+  pastors: '/pastors',
+  fiainana: '/timelines/town-church/entries',
+  fiangonana: '/timelines/building/entries',
+  departments: '/departments',
+  jubilees: '/jubilees',
+};
 /** `/flags/<code>.svg` : a language without a flag shows its code alone. */
 const Flag = ({ code }: { code: string }) => <img src={`flags/${code}.svg`} alt="" width="24" height="16" />;
 
@@ -95,6 +105,13 @@ export function Shell() {
   const name = me?.user.name ?? '';
   const initials = name.split(/\s+/).map((word) => word[0]).slice(0, 2).join('').toUpperCase();
   const allowed = SECTIONS.filter(({ permission }) => canDo(me?.permissions, permission.module, permission.action));
+
+  // Same key prefix as the lists: a creation or deletion refreshes the figure.
+  const counted = allowed.flatMap(({ label }) => (COUNTED[label] ? [{ label, path: COUNTED[label] }] : []));
+  const totals = useQueries({
+    queries: counted.map(({ path }) => ({ queryKey: ['content', path, 'count'], queryFn: () => api.get<unknown[]>(`${path}?pageSize=1`) })),
+  });
+  const countOf = (label: Section['label']) => (totals[counted.findIndex((item) => item.label === label)]?.data?.meta as { total?: number } | undefined)?.total;
 
   // Le routeur utilise le fragment : le lien d'évitement déplace le focus sans naviguer.
   const skip = (event: MouseEvent) => {
@@ -147,6 +164,11 @@ export function Shell() {
                       <NavLink end className="nav__i" to={section.path} onClick={() => setOpen(false)}>
                         <Icon>{ICONS[section.label]}</Icon>
                         <span>{t(`nav.${section.label}`)}</span>
+                        {countOf(section.label) !== undefined && (
+                          <em className="n" aria-hidden="true">
+                            {countOf(section.label)}
+                          </em>
+                        )}
                       </NavLink>
                     </li>
                   ))}
