@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { PUBLIC_PATHS } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FallbackNotice } from '../../src/components/FallbackNotice';
 import { LanguageSwitcher } from '../../src/components/LanguageSwitcher';
@@ -23,7 +23,7 @@ describe('sélecteur de langue', () => {
     renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/" />);
     const links = within(screen.getByRole('navigation', { name: 'Langue' })).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('lang'))).toEqual(['mg', 'fr', 'en']);
-    expect(links.map((link) => link.textContent)).toEqual(expect.arrayContaining(['Français', 'English']));
+    expect(links.map((link) => link.textContent)).toEqual(['MG Malagasy', 'FR Français', 'EN English']);
     expect(links.filter((link) => link.getAttribute('aria-current') === 'true').map((link) => link.getAttribute('lang'))).toEqual(['fr']);
   });
   it('prend chaque nom dans la table des langues, même quand le navigateur ne connaît pas la langue', () => {
@@ -32,8 +32,18 @@ describe('sélecteur de langue', () => {
       return { of: () => 'Malgache' } as unknown as Intl.DisplayNames;
     });
     renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/" />);
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Malagasy', 'Français', 'English']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['MG Malagasy', 'FR Français', 'EN English']);
     vi.restoreAllMocks();
+  });
+  it('se ferme avec Échap et montre la langue courante : drapeau et code', () => {
+    const { container } = renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/" />);
+    const menu = container.querySelector('details') as HTMLDetailsElement;
+    const toggle = menu.querySelector('summary') as HTMLElement;
+    expect(toggle.textContent).toBe('FR Français');
+    expect(toggle.querySelector('img')?.getAttribute('src')).toBe('/flags/fr.svg');
+    menu.open = true;
+    fireEvent.keyDown(toggle, { key: 'Escape' });
+    expect(menu.open).toBe(false);
   });
   it('garde la page courante dans chaque lien', () => {
     renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/olona/rakotomanga-i" />);

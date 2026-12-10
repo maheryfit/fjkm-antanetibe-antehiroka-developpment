@@ -79,6 +79,8 @@ const GROUPS = [
 ] as const;
 
 const MENU = 'side';
+/** `/flags/<code>.svg` : a language without a flag shows its code alone. */
+const Flag = ({ code }: { code: string }) => <img src={`flags/${code}.svg`} alt="" width="24" height="16" />;
 
 export function Shell() {
   const t = useTranslations('admin');
@@ -88,6 +90,8 @@ export function Shell() {
   const main = useRef<HTMLElement>(null);
   const [failure, setFailure] = useState<unknown>();
   const [open, setOpen] = useState(false);
+  const languages = useRef<HTMLDetailsElement>(null);
+  const chosen = me?.user.uiLocale ?? document.documentElement.lang;
   const name = me?.user.name ?? '';
   const initials = name.split(/\s+/).map((word) => word[0]).slice(0, 2).join('').toUpperCase();
   const allowed = SECTIONS.filter(({ permission }) => canDo(me?.permissions, permission.module, permission.action));
@@ -100,6 +104,7 @@ export function Shell() {
 
   async function choose(uiLocale: string) {
     setFailure(undefined);
+    languages.current?.removeAttribute('open');
     try {
       updateMe((await api.patch<Me>('/auth/me/preferences', { uiLocale })).data);
     } catch (error) {
@@ -161,13 +166,22 @@ export function Shell() {
             </div>
           </div>
           <div className="side__a">
-            <select className="side__lang" aria-label={t('shell.language')} value={me?.user.uiLocale ?? document.documentElement.lang} onChange={(event) => void choose(event.target.value)}>
-              {UI_LOCALES.map((locale) => (
-                <option key={locale} value={locale} lang={locale}>
-                  {nameOf(locale)}
-                </option>
-              ))}
-            </select>
+            <details ref={languages} className="langs">
+              <summary aria-label={`${t('shell.language')} : ${chosen.toUpperCase()}`}>
+                <Flag code={chosen} />
+                <span>{chosen.toUpperCase()}</span>
+              </summary>
+              <ul>
+                {UI_LOCALES.map((locale) => (
+                  <li key={locale}>
+                    <button type="button" lang={locale} aria-pressed={locale === chosen} title={nameOf(locale)} onClick={() => void choose(locale)}>
+                      <Flag code={locale} />
+                      <span>{locale.toUpperCase()}</span> <span className="sr">{nameOf(locale)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
             <button type="button" className="btn btn--out-light btn--sm" onClick={() => void signOut()}>
               {t('shell.signOut')}
             </button>

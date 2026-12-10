@@ -259,8 +259,16 @@ dialog{border:0;padding:0;color:var(--ink)}dialog::backdrop{background:color-mix
 
 /* ---------- additions for the application: not in the prototype ---------- */
 .skip{inset-inline-start:var(--space-3)}
-.side__lang{min-height:34px;border-radius:var(--radius-control);border:var(--border-width) solid color-mix(in srgb, var(--color-surface) 45%, transparent);background:transparent;color:var(--color-background);font-size:var(--text-sm);padding-inline:var(--space-2)}
-.side__lang option{color:var(--color-text);background:var(--color-surface)}
+.langs{position:relative}
+.langs summary{display:flex;align-items:center;gap:var(--space-2);min-height:34px;padding-inline:var(--space-2);border:var(--border-width) solid color-mix(in srgb, var(--color-surface) 45%, transparent);border-radius:var(--radius-control);font-size:var(--text-sm);font-weight:600;list-style:none;cursor:pointer}
+.langs summary::-webkit-details-marker{display:none}
+.langs summary::after{content:'▾'}
+.langs img{width:24px;height:16px;object-fit:cover;border-radius:var(--radius-xs)}
+.langs ul{position:absolute;bottom:calc(100% + 6px);inset-inline-start:0;min-width:100%;display:grid;gap:var(--space-1);margin:0;padding:var(--space-1);background:var(--color-surface);border-radius:var(--radius-control);box-shadow:var(--shadow-2);color:var(--color-text)}
+.langs ul button{display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:34px;padding-inline:var(--space-2);border:0;border-radius:var(--radius-xs);background:transparent;font-weight:600;cursor:pointer}
+.langs ul button:hover{background:var(--stone)}
+.langs ul button[aria-pressed=true]{background:var(--brand);color:var(--color-background)}
+.side .langs :focus-visible{outline-color:var(--color-focus-ring)}
 .view{display:grid;gap:var(--space-4)}
 .ph{margin-bottom:0}
 .lg__card h1{font-size:var(--text-2xl)}

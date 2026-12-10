@@ -4,33 +4,86 @@
   margin-inline-start: auto;
 }
 
-.list {
+.toggle,
+.link {
   display: flex;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-height-sm);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.toggle {
+  border: var(--border-width) solid var(--color-border);
   list-style: none;
 }
 
-.link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--control-height-sm);
-  padding-inline: var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  font-size: var(--text-xs);
-  text-decoration: none;
+.toggle::-webkit-details-marker {
+  display: none;
 }
 
+.toggle::after {
+  content: '▾';
+  color: var(--color-text-muted);
+}
+
+.toggle:hover,
 .link:hover {
   background: var(--color-surface-muted);
 }
 
+.flag {
+  inline-size: 24px;
+  block-size: 16px;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-1);
+  object-fit: cover;
+}
+
+.name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.list {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-2);
+  list-style: none;
+}
+
 .link[aria-current='true'] {
-  border-color: var(--color-brand);
   background: var(--color-brand);
   color: var(--color-on-action);
-  font-weight: 600;
+}
+
+/* In the burger panel the menu starts on the left edge. */
+@media (max-width: 767px) {
+  .nav {
+    margin-inline-start: 0;
+    align-self: flex-start;
+  }
+
+  .list {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
 }
