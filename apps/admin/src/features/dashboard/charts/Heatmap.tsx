@@ -19,7 +19,9 @@ export function Heatmap({ label, rows }: { label: string; rows: HeatmapRow[] }) 
   const locale = useLocale();
   if (rows.length === 0) return <p className={styles.empty}>{t('noData')}</p>;
   const heads = weekdayNames(locale);
-  const max = Math.max(0, ...rows.flatMap((row) => row.days));
+  const all = rows.flatMap((row) => row.days);
+  const max = Math.max(0, ...all);
+  const min = Math.min(...all);
   const weight = (value: number) => (max > 0 ? Math.round((value / max) * PERCENT) / PERCENT : 0);
   return (
     <div className={styles.scroll} role="region" aria-label={label} tabIndex={0}>
@@ -47,6 +49,11 @@ export function Heatmap({ label, rows }: { label: string; rows: HeatmapRow[] }) 
           ))}
         </tbody>
       </table>
+      <p className={styles.scale}>
+        <span>{min}</span>
+        <i aria-hidden="true" />
+        <span>{max}</span>
+      </p>
     </div>
   );
 }

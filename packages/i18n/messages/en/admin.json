@@ -297,6 +297,9 @@
       "department": "Departments",
       "jubilee": "Jubilees",
       "place": "Places"
-    }
+    },
+    "byMonth": "Monthly",
+    "yearly": "Yearly",
+    "year": "Year"
   }
 }

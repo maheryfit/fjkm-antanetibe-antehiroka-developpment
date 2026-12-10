@@ -21,9 +21,9 @@ import { ANALYTICS_KEY, useButtons, useCountries, useCoverage, useHeatmap, useMo
 const currentMonth = (): Month => monthOf(new Date(), DISPLAY_TIMEZONE);
 const yearOf = (month: Month): number => Number(month.split('-')[0]);
 
-function Panel({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Panel({ id, title, wide, children }: { id: string; title: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <Card>
+    <Card {...(wide && { className: styles.wide })}>
       <section aria-labelledby={id}>
         <h2 id={id} className={styles.cardTitle}>
           {title}
@@ -95,13 +95,18 @@ export function DashboardPage() {
         <Panel id="heatmap-title" title={t('heatmap')}>
           <Heatmap label={t('heatmap')} rows={heatmap.data ?? []} />
         </Panel>
-        <Panel id="monthly-title" title={t('monthly')}>
-          <fieldset className={styles.years}>
-            <legend>{t('years')}</legend>
-            {available.map((year) => (
-              <Checkbox key={year} label={String(year)} checked={years.includes(year)} onChange={(on) => toggleYear(year, on)} />
-            ))}
-          </fieldset>
+        <Panel id="monthly-title" title={t('monthly')} wide>
+          <details className={styles.years}>
+            <summary>
+              {t('years')} : <strong>{years.join(', ')}</strong>
+            </summary>
+            <fieldset>
+              <legend>{t('years')}</legend>
+              {available.map((year) => (
+                <Checkbox key={year} label={String(year)} checked={years.includes(year)} onChange={(on) => toggleYear(year, on)} />
+              ))}
+            </fieldset>
+          </details>
           <Bars label={t('monthly')} years={monthly.data?.years ?? []} values={monthly.data?.values ?? {}} />
         </Panel>
         <Panel id="buttons-title" title={t('buttons')}>

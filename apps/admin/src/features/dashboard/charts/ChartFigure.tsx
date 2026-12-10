@@ -21,9 +21,13 @@ export function ChartFigure({ label, summary, config, columns, rows }: Props) {
   if (rows.length === 0) return <p className={styles.empty}>{t('noData')}</p>;
   return (
     <figure className={styles.figure}>
-      <button type="button" className={styles.toggle} aria-pressed={asTable} onClick={() => setAsTable((value) => !value)}>
-        {asTable ? t('showChart') : t('showTable')}
-      </button>
+      <div className={styles.segment}>
+        {([false, true] as const).map((table) => (
+          <button key={String(table)} type="button" aria-pressed={asTable === table} onClick={() => setAsTable(table)}>
+            {table ? t('showTable') : t('showChart')}
+          </button>
+        ))}
+      </div>
       {asTable ? <DataTable label={label} columns={columns} rows={rows} /> : <ChartCanvas config={config} label={`${label} : ${summary}`} />}
     </figure>
   );
