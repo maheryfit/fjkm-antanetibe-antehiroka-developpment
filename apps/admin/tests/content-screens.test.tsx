@@ -11,7 +11,7 @@ import { createApi } from '../src/api/client';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { safeNext } from '../src/auth/next-path';
 import { createSessionChannel } from '../src/auth/session-channel';
-import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, PASTORS, PERSONS } from '../src/features/content/configs';
+import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, PASTORS, PERSONS, PLACES } from '../src/features/content/configs';
 import { ResourcePage } from '../src/features/content/ResourcePage';
 import type { ResourceConfig } from '../src/features/content/config';
 import { LocalizedIntl } from '../src/i18n/LocalizedIntl';
@@ -200,5 +200,67 @@ describe('menu', () => {
   it('accepte les chemins des sections comme destination après connexion', () => {
     for (const path of ['/persons', '/pastors', '/fiainana', '/fiangonana', '/departments', '/jubilees']) expect(safeNext(path)).toBe(path);
     expect(safeNext('/inconnu')).toBe('/');
+  });
+});
+
+describe('toerana', () => {
+  const church = { id: '1', version: 1, status: 'published', deletedAt: null, name: 'Fiangonana', type: 'church', address: 'Antanetibe', lat: -18.834934, lng: 47.467408, hours: null, notes: null, isMain: true, coordinatesConfirmed: false };
+  const rightsOn = (edit: boolean) => ({ ...ALL, toerana: { view: true, edit, publish: edit } });
+  beforeEach(() => {
+    server.use(http.get(`${BASE}/places`, () => HttpResponse.json({ data: [church], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } })));
+  });
+  const edit = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: c.actions.edit }));
+    await dialog().findByRole('button', { name: fr.admin.form.save });
+  };
+
+  it('n’ajoute et ne supprime qu’avec toerana:edit', async () => {
+    rights = rightsOn(false);
+    openPage(PLACES);
+    await screen.findByText('Fiangonana');
+    expect(screen.queryByRole('button', { name: c.add })).toBeNull();
+    expect(screen.queryByRole('button', { name: c.actions.delete })).toBeNull();
+  });
+  it('crée un lieu avec son type et des coordonnées négatives', async () => {
+    rights = rightsOn(true);
+    accept('/places');
+    openPage(PLACES);
+    await addNew();
+    fill(c.field.name, 'Fiantsonana');
+    fill(c.field.type, 'parking');
+    fill(c.field.lat, '-18.85');
+    fill(c.field.lng, '47.48');
+    save();
+    expect(await sentBody()).toMatchObject({ name: 'Fiantsonana', type: 'parking', lat: -18.85, lng: 47.48, isMain: false, coordinatesConfirmed: false });
+  });
+  it('signale les coordonnées non confirmées et donne les liens et le code à copier', async () => {
+    rights = rightsOn(true);
+    const copied: string[] = [];
+    Object.assign(navigator, { clipboard: { writeText: (text: string) => (copied.push(text), Promise.resolve()) } });
+    openPage(PLACES);
+    await edit();
+    expect(dialog().getByText(fr.admin.places.unconfirmed)).toBeTruthy();
+    const link = 'https://www.google.com/maps?q=-18.834934,47.467408';
+    expect((dialog().getByLabelText(fr.admin.places.mapsLink) as HTMLInputElement).value).toBe(link);
+    expect((dialog().getByLabelText(fr.admin.places.embed) as HTMLInputElement).value).toContain('<iframe src="https://www.google.com/maps?q=-18.834934,47.467408');
+    expect(JSON.parse((dialog().getByLabelText(fr.admin.places.json) as HTMLInputElement).value)).toMatchObject({ name: 'Fiangonana', lat: -18.834934, lng: 47.467408 });
+    fireEvent.click(dialog().getByRole('button', { name: `${fr.admin.places.copy} ${fr.admin.places.mapsLink}` }));
+    await waitFor(() => expect(copied).toEqual([link]));
+  });
+});
+
+describe('toerana : carte de contrôle', () => {
+  it('déplace le repère au clavier et met à jour la latitude et la longitude', async () => {
+    rights = { ...ALL, toerana: { view: true, edit: true, publish: true } };
+    server.use(http.get(`${BASE}/places`, () => empty()));
+    openPage(PLACES);
+    await addNew();
+    fill(c.field.lat, '-18.834934');
+    fill(c.field.lng, '47.467408');
+    const pin = dialog().getByRole('button', { name: fr.admin.places.pin });
+    fireEvent.keyDown(pin, { key: 'ArrowRight' });
+    expect(Number((dialog().getByLabelText(c.field.lng) as HTMLInputElement).value)).toBeGreaterThan(47.467408);
+    fireEvent.keyDown(pin, { key: 'ArrowDown' });
+    expect(Number((dialog().getByLabelText(c.field.lat) as HTMLInputElement).value)).toBeLessThan(-18.834934);
   });
 });

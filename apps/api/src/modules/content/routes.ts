@@ -9,7 +9,10 @@ const versioned = (dto: Input) => ({ data: dto, etag: dto.version as number });
 
 /** Les huit routes de l'API.md §5, avec le droit du module de la ressource. */
 export function resourceRoutes(def: ResourceDef, service: ResourceService): RouteDef[] {
-  const may = (action: 'view' | 'create' | 'edit' | 'delete' | 'publish') => ({ module: def.module, action }) as const;
+  const may = (action: 'view' | 'create' | 'edit' | 'delete' | 'publish') => {
+    const required = action === 'create' || action === 'delete' ? (def.actions?.[action] ?? action) : action;
+    return { module: def.module, action: required } as const;
+  };
   return [
     route({ method: 'get', path: def.path, access: may('view'), query: def.querySchema, handler: async ({ auth, query }) => service.list(auth, query as Input) }),
     route({

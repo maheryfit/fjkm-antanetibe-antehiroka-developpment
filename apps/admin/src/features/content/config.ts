@@ -1,4 +1,4 @@
-import type { ModuleId } from '@fjkm/contracts';
+import type { ActionId, ModuleId } from '@fjkm/contracts';
 import type { ReactNode } from 'react';
 import type { Api } from '../../api/client';
 
@@ -25,6 +25,10 @@ export interface FieldSpec {
   maxItems?: number;
   required?: boolean;
   options?: OptionsSource;
+  /** Valeurs fixes d'une liste ; le libellé est `admin.content.choice.<key>.<value>`. */
+  choices?: readonly string[];
+  /** Nombre à virgule, éventuellement négatif (coordonnées). */
+  decimal?: boolean;
 }
 
 export interface ColumnSpec {
@@ -37,10 +41,14 @@ export interface ColumnSpec {
 export interface ResourceConfig {
   path: string;
   module: ModuleId;
+  /** Droit exigé quand le module n'a pas `create`/`delete` (toerana : ajouter ou retirer exige `edit`). */
+  actions?: { create?: ActionId; delete?: ActionId };
   nameOf: (dto: Dto) => string;
   defaultSort: string;
   columns: ColumnSpec[];
   fields: FieldSpec[];
+  /** Contenu au-dessus des champs, qui lit et modifie la saisie (carte d'un lieu). */
+  preview?: (values: FormValues, set: (key: string, value: unknown) => void) => ReactNode;
   /** Contenu sous le formulaire d'une fiche existante (photos) ; `reload` relit la fiche. */
   extras?: (dto: Dto, canEdit: boolean, reload: () => void) => ReactNode;
 }

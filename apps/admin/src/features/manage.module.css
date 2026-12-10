@@ -96,3 +96,25 @@
 .toolbar > button:last-child {
   margin-inline-start: auto;
 }
+
+.copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.copy label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+.copy input {
+  min-inline-size: 0;
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: 400 var(--text-xs) / var(--leading-md) monospace;
+}

@@ -12,7 +12,8 @@
     "fiainana": "Vie de l’Église",
     "fiangonana": "Bâtiment",
     "departments": "Départements",
-    "jubilees": "Jubilés"
+    "jubilees": "Jubilés",
+    "places": "Lieux"
   },
   "shell": {
     "language": "Langue",
@@ -225,7 +226,15 @@
       "verses": "Versets",
       "n": "Numéro",
       "whenLabel": "Date",
-      "leadText": "Introduction"
+      "leadText": "Introduction",
+      "type": "Type",
+      "address": "Adresse",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "hours": "Horaires",
+      "notes": "Notes",
+      "isMain": "Lieu principal",
+      "coordinatesConfirmed": "Position confirmée"
     },
     "photos": {
       "title": "Photos",
@@ -243,6 +252,14 @@
       "saved": "Textes enregistrés.",
       "removed": "Photo supprimée.",
       "position": "Photo {n}"
+    },
+    "choice": {
+      "type": {
+        "church": "Église",
+        "parking": "Stationnement",
+        "meeting": "Salle de réunion",
+        "other": "Autre"
+      }
     }
   },
   "dashboard": {
@@ -301,5 +318,22 @@
     "byMonth": "Par mois",
     "yearly": "Par an",
     "year": "Année"
+  },
+  "places": {
+    "share": "Liens et intégration",
+    "unconfirmed": "Ces coordonnées ne sont pas confirmées : ne les présentez pas comme exactes.",
+    "unconfirmedShort": "Non confirmée",
+    "mapsLink": "Lien Google Maps",
+    "directions": "Lien d’itinéraire",
+    "embed": "Code iframe",
+    "json": "JSON",
+    "copy": "Copier",
+    "copied": "Copié.",
+    "copyFailed": "Copie impossible : sélectionnez le texte.",
+    "pin": "Repère du lieu",
+    "mapHelp": "Cliquez ou faites glisser le repère, ou utilisez les flèches (Maj : plus loin).",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "recentre": "Recentrer sur le repère"
   }
 }

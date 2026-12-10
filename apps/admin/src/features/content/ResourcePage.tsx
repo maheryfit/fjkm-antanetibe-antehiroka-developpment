@@ -41,7 +41,8 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
   const toast = useToast();
   const queries = useQueryClient();
   const { api, me } = useAuth();
-  const may = (action: ActionId) => canDo(me?.permissions, config.module, action);
+  const may = (action: ActionId) =>
+    canDo(me?.permissions, config.module, action === 'create' || action === 'delete' ? (config.actions?.[action] ?? action) : action);
   const [filters, setFilters] = useState({ q: '', status: '', sort: config.defaultSort, page: 1, trash: false });
   const [editing, setEditing] = useState<Dto | 'new'>();
   const [removing, setRemoving] = useState<Dto>();

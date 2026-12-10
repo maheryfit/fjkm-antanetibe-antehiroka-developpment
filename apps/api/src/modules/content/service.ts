@@ -127,8 +127,9 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
 
     async list(auth: Auth, query: Input) {
       // La corbeille est réservée à ceux qui peuvent supprimer (et donc restaurer) : le droit de lire ne suffit pas.
-      if (query.deleted && !canDo(await permissions.forRole(auth.roleId), def.module, 'delete')) {
-        throw new AppError('FORBIDDEN', { details: { required: `${def.module}:delete` } });
+      const trash = def.actions?.delete ?? 'delete';
+      if (query.deleted && !canDo(await permissions.forRole(auth.roleId), def.module, trash)) {
+        throw new AppError('FORBIDDEN', { details: { required: `${def.module}:${trash}` } });
       }
       const page = Number(query.page);
       const pageSize = Number(query.pageSize);
@@ -152,14 +153,14 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
       const input = toRow(raw);
       let id = '';
       await write(auth, meta, 'create', id, async (tx, now) => {
-        await def.beforeSave?.(tx, input, undefined);
+        const extra = await def.beforeSave?.(tx, input, undefined);
         const values = Object.fromEntries(def.fields.map((key) => [key, input[key] ?? null]));
         const slug = def.slug ? { [def.slug.column]: def.slug.from(raw) || ids().toLowerCase() } : {};
         const row = { ...values, ...slug, ...def.fixed, ...def.derived?.(values) };
         id = insertedId(await tx.insert(table).values({ ...row, status: 'draft', version: 1, createdBy: auth.userId, createdAt: now, ...stamp(auth, now) } as never));
         const links = relations ? ((input[relations.key] as string[] | undefined) ?? []) : undefined;
         if (relations && links) await relations.save(tx, id, links);
-        return { touched: true, created: id, changes: { ...diff({}, values, def.fields), ...(relations && links && { [relations.key]: [null, links] }) } };
+        return { touched: true, created: id, changes: { ...diff({}, values, def.fields), ...(relations && links && { [relations.key]: [null, links] }), ...extra } };
       });
       return get(id);
     },
@@ -169,7 +170,7 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
       await write(auth, meta, 'update', id, async (tx, now) => {
         const current = await lock(tx, id);
         if (current.version !== expected) throw new AppError('CONFLICT_VERSION');
-        await def.beforeSave?.(tx, patch, current);
+        const extra = await def.beforeSave?.(tx, patch, current);
         const changed = def.fields.filter((key) => patch[key] !== undefined && !same(patch[key], current[key]));
         const set = Object.fromEntries(changed.map((key) => [key, patch[key]]));
         const derived = def.derived?.({ ...current, ...set }) ?? {};
@@ -186,7 +187,7 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
         return {
           touched: true,
           before: current,
-          changes: { ...diff(current, set, changed), ...(relations && linksChanged && { [relations.key]: [before, links] }) },
+          changes: { ...diff(current, set, changed), ...(relations && linksChanged && { [relations.key]: [before, links] }), ...extra },
         };
       });
       return get(id);
@@ -214,11 +215,12 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
       await write(auth, meta, status === 'published' ? 'publish' : 'unpublish', id, async (tx, now) => {
         const current = await lock(tx, id);
         if (current.status === status) return { touched: false };
+        const extra = status === 'published' ? await def.beforePublish?.(tx, current) : undefined;
         await tx
           .update(table)
           .set({ status, publishedAt: status === 'published' ? now : null, version: current.version + 1, ...stamp(auth, now) } as never)
           .where(eq(table.id, id));
-        return { touched: true, before: current, changes: { status: [current.status, status] } };
+        return { touched: true, before: current, changes: { status: [current.status, status], ...extra } };
       });
       return get(id);
     },

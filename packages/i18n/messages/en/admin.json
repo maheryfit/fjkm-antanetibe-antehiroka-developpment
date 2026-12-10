@@ -12,7 +12,8 @@
     "fiainana": "Church life",
     "fiangonana": "Building",
     "departments": "Departments",
-    "jubilees": "Jubilees"
+    "jubilees": "Jubilees",
+    "places": "Places"
   },
   "shell": {
     "language": "Language",
@@ -225,7 +226,15 @@
       "verses": "Verses",
       "n": "Number",
       "whenLabel": "When",
-      "leadText": "Lead"
+      "leadText": "Lead",
+      "type": "Type",
+      "address": "Address",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "hours": "Hours",
+      "notes": "Notes",
+      "isMain": "Main place",
+      "coordinatesConfirmed": "Position confirmed"
     },
     "photos": {
       "title": "Photos",
@@ -243,6 +252,14 @@
       "saved": "Texts saved.",
       "removed": "Photo deleted.",
       "position": "Photo {n}"
+    },
+    "choice": {
+      "type": {
+        "church": "Church",
+        "parking": "Parking",
+        "meeting": "Meeting room",
+        "other": "Other"
+      }
     }
   },
   "dashboard": {
@@ -301,5 +318,22 @@
     "byMonth": "Monthly",
     "yearly": "Yearly",
     "year": "Year"
+  },
+  "places": {
+    "share": "Links and embed",
+    "unconfirmed": "These coordinates are not confirmed: do not present them as exact.",
+    "unconfirmedShort": "Not confirmed",
+    "mapsLink": "Google Maps link",
+    "directions": "Directions link",
+    "embed": "Iframe code",
+    "json": "JSON",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "copyFailed": "Could not copy: select the text.",
+    "pin": "Place marker",
+    "mapHelp": "Click or drag the marker, or use the arrow keys (Shift: further).",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "recentre": "Recentre on the marker"
   }
 }

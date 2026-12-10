@@ -12,7 +12,8 @@
     "fiainana": "Fiainana",
     "fiangonana": "Fiangonana",
     "departments": "Sampana",
-    "jubilees": "Jobily"
+    "jubilees": "Jobily",
+    "places": "Toerana"
   },
   "shell": {
     "language": "Fiteny",
@@ -225,7 +226,15 @@
       "verses": "Andininy",
       "n": "Laharana",
       "whenLabel": "Fotoana",
-      "leadText": "Fampidirana"
+      "leadText": "Fampidirana",
+      "type": "Karazana",
+      "address": "Adiresy",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "hours": "Ora",
+      "notes": "Fanamarihana",
+      "isMain": "Toerana fototra",
+      "coordinatesConfirmed": "Voamarina ny toerana"
     },
     "photos": {
       "title": "Sary",
@@ -243,6 +252,14 @@
       "saved": "Voatahiry ny soratra.",
       "removed": "Voafafa ny sary.",
       "position": "Sary {n}"
+    },
+    "choice": {
+      "type": {
+        "church": "Fiangonana",
+        "parking": "Fiantsonana",
+        "meeting": "Efitrano fivoriana",
+        "other": "Hafa"
+      }
     }
   },
   "dashboard": {
@@ -301,5 +318,22 @@
     "byMonth": "Isam-bolana",
     "yearly": "Isan-taona",
     "year": "Taona"
+  },
+  "places": {
+    "share": "Rohy sy kaody",
+    "unconfirmed": "Tsy mbola voamarina ireo coordonnées ireo: aza ampiasaina ho toerana marina.",
+    "unconfirmedShort": "Tsy voamarina",
+    "mapsLink": "Rohy Google Maps",
+    "directions": "Rohy lalana",
+    "embed": "Kaody iframe",
+    "json": "JSON",
+    "copy": "Adikao",
+    "copied": "Voadika.",
+    "copyFailed": "Tsy afaka nandika: safidio ny lahatsoratra.",
+    "pin": "Mariky ny toerana",
+    "mapHelp": "Tsindrio na tariho ny mariky, na ampiasao ny zana-tsipìka (Shift : lehibe kokoa).",
+    "zoomIn": "Akaikezo",
+    "zoomOut": "Halavirio",
+    "recentre": "Afovoany ny mariky"
   }
 }

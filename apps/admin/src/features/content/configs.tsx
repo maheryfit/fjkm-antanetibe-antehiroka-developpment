@@ -1,5 +1,9 @@
+import { PLACE_TYPES } from '@fjkm/contracts';
+import { useTranslations } from 'use-intl';
 import type { Api } from '../../api/client';
+import { MapField } from './MapField';
 import { PhotoManager } from './PhotoManager';
+import { PlaceExtras } from './PlaceExtras';
 import type { Dto, Option, OptionsSource, ResourceConfig } from './config';
 
 const names = async (api: Api, path: string, field: string): Promise<Option[]> =>
@@ -100,4 +104,51 @@ export const JUBILEES: ResourceConfig = {
     { key: 'facts', kind: 'list' },
   ],
   extras: photos('jubilee'),
+};
+
+const PlaceType = ({ value }: { value: string }) => useTranslations('admin.content.choice.type')(value);
+/** Un lieu dont les coordonnées ne sont pas confirmées le dit dans la liste (texte et signe, pas la couleur seule). */
+const PlaceName = ({ dto }: { dto: Dto }) => {
+  const t = useTranslations('admin.places');
+  return (
+    <>
+      {String(dto.name)}
+      {!dto.coordinatesConfirmed && <span className="badge badge--warn">⚠ {t('unconfirmedShort')}</span>}
+    </>
+  );
+};
+
+export const PLACES: ResourceConfig = {
+  path: '/places',
+  module: 'toerana',
+  actions: { create: 'edit', delete: 'edit' },
+  nameOf: (dto) => String(dto.name),
+  defaultSort: 'name',
+  columns: [
+    { key: 'name', sortKey: 'name', cell: (dto) => <PlaceName dto={dto} /> },
+    { key: 'type', sortKey: 'type', cell: (dto) => <PlaceType value={String(dto.type)} /> },
+    { key: 'address' },
+  ],
+  fields: [
+    { key: 'name', kind: 'text', max: 120, required: true },
+    { key: 'type', kind: 'select', choices: PLACE_TYPES },
+    { key: 'address', kind: 'text', max: 255 },
+    { key: 'lat', kind: 'number', decimal: true, required: true },
+    { key: 'lng', kind: 'number', decimal: true, required: true },
+    { key: 'hours', kind: 'text', max: 255 },
+    { key: 'notes', kind: 'textarea', max: 500 },
+    { key: 'isMain', kind: 'checkbox' },
+    { key: 'coordinatesConfirmed', kind: 'checkbox' },
+  ],
+  preview: (values, set) => (
+    <MapField
+      lat={String(values.lat ?? '')}
+      lng={String(values.lng ?? '')}
+      onMove={(position) => {
+        set('lat', String(position.lat));
+        set('lng', String(position.lng));
+      }}
+    />
+  ),
+  extras: (dto) => <PlaceExtras place={dto} />,
 };

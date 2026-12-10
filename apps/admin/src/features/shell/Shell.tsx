@@ -59,6 +59,12 @@ const ICONS: Record<Section['label'], ReactNode> = {
     </>
   ),
   jubilees: <path d="m10 2.5 2.2 4.7 5.1.7-3.7 3.6.9 5.1L10 14.2l-4.5 2.4.9-5.1-3.7-3.6 5.1-.7z" />,
+  places: (
+    <>
+      <path d="M10 17.5s5.5-4.8 5.5-9.2a5.5 5.5 0 0 0-11 0c0 4.4 5.5 9.2 5.5 9.2z" />
+      <circle cx="10" cy="8.3" r="2" />
+    </>
+  ),
   users: (
     <>
       <circle cx="10" cy="7" r="3" />
@@ -76,7 +82,7 @@ const ICONS: Record<Section['label'], ReactNode> = {
 const GROUPS = [
   { title: null, labels: ['home'] },
   { title: 'groupContent', labels: ['persons', 'pastors', 'fiainana', 'fiangonana', 'departments', 'jubilees'] },
-  { title: 'groupSystem', labels: ['users', 'roles'] },
+  { title: 'groupSystem', labels: ['places', 'users', 'roles'] },
 ] as const;
 
 const MENU = 'side';
@@ -88,6 +94,7 @@ const COUNTED: Partial<Record<Section['label'], string>> = {
   fiangonana: '/timelines/building/entries',
   departments: '/departments',
   jubilees: '/jubilees',
+  places: '/places',
 };
 /** `/flags/<code>.svg` : a language without a flag shows its code alone. */
 const Flag = ({ code }: { code: string }) => <img src={`flags/${code}.svg`} alt="" width="24" height="16" />;
