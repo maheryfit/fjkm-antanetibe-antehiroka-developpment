@@ -190,7 +190,7 @@ const schema = z.object({
   ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS: integer(defaults.ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS, 0, 3000),
   ANALYTICS_INSERT_CHUNK: integer(defaults.ANALYTICS_INSERT_CHUNK, 1, 5000),
   ANALYTICS_SYNC_WINDOW_DAYS: integer(defaults.ANALYTICS_SYNC_WINDOW_DAYS, 1, 60),
-  ANALYTICS_SYNC_CRON: z.string().regex(/^(S+ ){4}S+$/, 'expression cron à cinq champs').default(defaults.ANALYTICS_SYNC_CRON),
+  ANALYTICS_SYNC_CRON: z.string().regex(/^([^ ]+ ){4}[^ ]+$/, 'expression cron à cinq champs').default(defaults.ANALYTICS_SYNC_CRON),
   ANALYTICS_BUTTON_EVENT_NAME: eventName(defaults.ANALYTICS_BUTTON_EVENT_NAME),
   ANALYTICS_BUTTON_PARAM: eventName(defaults.ANALYTICS_BUTTON_PARAM),
   SEED_IMAGES_DIR: z.string().min(1).default(defaults.SEED_IMAGES_DIR),

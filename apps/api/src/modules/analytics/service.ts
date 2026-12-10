@@ -196,7 +196,7 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
       const last = await readSyncStatus({ config, db });
       if (last.status === 'ok' && last.syncedAt && clock().getTime() - Date.parse(last.syncedAt) < ttlMs) return { status: 'fresh', syncedAt: last.syncedAt };
       await writeAudit(db, { userId: auth.userId, action: 'sync', entity: 'analytics', entityId: null, ip: meta.ip, requestId: meta.requestId }, clock());
-      running = syncAnalytics({ config, db, clock })
+      running = syncAnalytics({ config, db, clock, onError: (error) => logger.error({ err: error }, 'synchronisation GA4 en échec') })
         .then((result) => {
           if (result.status === 'ok') cache.clear();
         })

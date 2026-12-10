@@ -126,6 +126,38 @@ describe('pannes', () => {
   });
 });
 
+describe('échec qui n’est pas celui de GA4', () => {
+  it('note l’échec, garde les anciennes lignes et rend le verrou', async () => {
+    await run();
+    const before = await metrics();
+    ga.clear();
+    ga.serve(['date'], [[['20261209'], 99]]);
+    ga.serve(['date', 'countryId'], []);
+    ga.serve(['date', 'pagePath'], []);
+    // Un nom de bouton plus long que la colonne : la base refuse l'écriture, ce n'est pas une panne de GA4.
+    ga.serve(['date', 'customEvent:button_name'], [[['20261209', 'x'.repeat(300)], 1]]);
+    const later = new Date(NOON.getTime() + 3_600_000);
+    expect(await run(later)).toMatchObject({ status: 'failed', rows: 0, error: 'SYNC_FAILED' });
+    expect(await metrics()).toEqual(before);
+    expect(await readSyncStatus({ config: config(), db: t.db })).toMatchObject({ status: 'failed', syncedAt: NOON.toISOString(), attemptedAt: later.toISOString(), error: 'SYNC_FAILED' });
+    serveAll();
+    expect(await run(later)).toMatchObject({ status: 'ok' });
+  });
+});
+
+describe('clés que la base juge identiques', () => {
+  it('additionne au lieu d’écraser (casse et accents ne comptent pas dans la collation)', async () => {
+    ga.clear();
+    ga.serve(['date'], []);
+    ga.serve(['date', 'countryId'], []);
+    ga.serve(['date', 'pagePath'], [[['20261209', '/mg/Olona'], 4], [['20261209', '/mg/olona'], 6]]);
+    ga.serve(['date', 'customEvent:button_name'], [[['20261209', 'Itinéraire'], 3], [['20261209', 'itineraire'], 2]]);
+    await run();
+    expect((await metrics('page_views')).map((row) => [String(row.k).toLowerCase(), Number(row.value)])).toEqual([['/olona', 10]]);
+    expect((await metrics('button_clicks')).map((row) => Number(row.value))).toEqual([5]);
+  });
+});
+
 describe('un seul passage à la fois', () => {
   it('deux synchronisations simultanées : une s’exécute, l’autre le dit', async () => {
     ga.state.delayMs = 300;

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ConfigError } from '../../src/config/env.js';
 import { testConfig } from '../helpers/config.js';
@@ -47,6 +48,13 @@ describe('configuration de la mesure d’audience', () => {
     expect(() => testConfig({ GA4_PROPERTY_ID: '123456789' })).toThrow(/GA4_PROPERTY_ID.*GA4_SERVICE_ACCOUNT_JSON_B64/);
     expect(() => testConfig({ GA4_SERVICE_ACCOUNT_JSON_B64: encode(account) })).toThrow(/GA4_PROPERTY_ID.*GA4_SERVICE_ACCOUNT_JSON_B64/);
     expect(() => testConfig(withGa4({ GA4_PROPERTY_ID: 'properties/12' }))).toThrow(/GA4_PROPERTY_ID/);
+  });
+  it('accepte la valeur de .env.example pour la synchronisation nocturne', () => {
+    const text = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8');
+    const value = (/^ANALYTICS_SYNC_CRON=(.*)$/m.exec(text)?.[1] ?? '').trim().replaceAll('"', '');
+    expect(value).not.toBe('');
+    expect(testConfig({ ANALYTICS_SYNC_CRON: value }).analytics.syncCron).toBe(value);
+    expect(() => testConfig({ ANALYTICS_SYNC_CRON: 'pas un cron' })).toThrow(/ANALYTICS_SYNC_CRON/);
   });
   it('borne la fenêtre de synchronisation et les noms d’évènement', () => {
     expect(() => testConfig({ ANALYTICS_SYNC_WINDOW_DAYS: '0' })).toThrow(/ANALYTICS_SYNC_WINDOW_DAYS/);
