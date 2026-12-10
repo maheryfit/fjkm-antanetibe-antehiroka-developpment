@@ -69,7 +69,8 @@
     "people": "Olona voalaza amin’ity taona ity",
     "allPeople": "Jereo ny olona rehetra voalaza ao amin’ny tantara",
     "facts": "Antsipiriany",
-    "photos": "Sary"
+    "photos": "Sary",
+    "zoom": "Hanitatra ny sary"
   },
   "person": {
     "back": "Hiverina any amin’ny {section}",
@@ -84,7 +85,8 @@
     "back": "Hiverina any amin’ny {section}",
     "founded": "Niorina",
     "verses": "Teny atao ho fanamarihana ny taon-jobily",
-    "photos": "Sary"
+    "photos": "Sary",
+    "pager": "Sampana hafa"
   },
   "jubilee": {
     "committee": "Komity",

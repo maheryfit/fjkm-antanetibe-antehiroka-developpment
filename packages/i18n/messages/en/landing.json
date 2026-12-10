@@ -69,7 +69,8 @@
     "people": "People mentioned at this date",
     "allPeople": "See everyone in the story",
     "facts": "Details",
-    "photos": "Photos"
+    "photos": "Photos",
+    "zoom": "Enlarge the photo"
   },
   "person": {
     "back": "Back to {section}",
@@ -84,7 +85,8 @@
     "back": "Back to {section}",
     "founded": "Founded",
     "verses": "Verses chosen for the jubilee",
-    "photos": "Photos"
+    "photos": "Photos",
+    "pager": "Other departments"
   },
   "jubilee": {
     "committee": "Committee",

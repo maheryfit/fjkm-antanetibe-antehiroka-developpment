@@ -2,6 +2,7 @@
 
 /* Browser behaviour of the prototype's home page (fjkm-antanetibe/src/main.js and motion.js), fed with API data. */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PublicPhoto } from '@fjkm/contracts';
 import { Link } from '../../i18n/navigation';
 import type { TimelineApi } from '../../motion/scenes/timeline.js';
 import { useReducedMotion } from '../../motion/useReducedMotion';
@@ -166,4 +167,65 @@ export function HomeMotion() {
     };
   }, [reduced]);
   return null;
+}
+
+/** Unveils photos and draws rules on the inner pages (prototype `detailMotion`). */
+export function DetailMotion() {
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return undefined;
+    let cancelled = false;
+    let stop = () => {};
+    void import('../../motion/prototype-motion.js')
+      .then((motion) => {
+        if (cancelled) return;
+        motion.detailMotion();
+        stop = () => motion.killDetailMotion();
+      })
+      .catch((error: unknown) => window.reportError?.(error));
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [reduced]);
+  return null;
+}
+
+/** Photos of an inner page; one click opens the large picture. */
+export function Gallery({ photos, label, zoom, sizes }: { photos: readonly PublicPhoto[]; label: string; zoom: string; sizes: string }) {
+  const [open, setOpen] = useState<PublicPhoto | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open) dialog.current?.showModal?.();
+  }, [open]);
+  if (photos.length === 0) return null;
+  return (
+    <div className="dphotos" role="group" aria-label={label}>
+      {photos.map((photo) => (
+        <figure className="dphoto" key={photo.url}>
+          <button type="button" className="dphoto__btn" aria-label={`${zoom} ${photo.alt ?? photo.caption ?? ''}`.trim()} onClick={() => setOpen(photo)}>
+            <img
+              src={photo.url}
+              srcSet={[...photo.variants.map((variant) => `${variant.url} ${variant.width}w`), `${photo.url} ${photo.width}w`].join(', ')}
+              sizes={sizes}
+              width={photo.width}
+              height={photo.height}
+              alt={photo.alt ?? ''}
+              loading="lazy"
+              decoding="async"
+            />
+          </button>
+          {photo.caption && <figcaption className="cap">{photo.caption}</figcaption>}
+        </figure>
+      ))}
+      <dialog ref={dialog} className="lightbox" onClick={() => dialog.current?.close()} onClose={() => setOpen(null)}>
+        {open && (
+          <>
+            <img src={open.url} alt={open.alt ?? ''} />
+            <p className="cap">{open.caption}</p>
+          </>
+        )}
+      </dialog>
+    </div>
+  );
 }

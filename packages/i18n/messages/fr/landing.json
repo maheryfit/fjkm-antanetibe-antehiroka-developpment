@@ -69,7 +69,8 @@
     "people": "Personnes citées à cette date",
     "allPeople": "Voir toutes les personnes de l’histoire",
     "facts": "Détails",
-    "photos": "Photos"
+    "photos": "Photos",
+    "zoom": "Agrandir la photo"
   },
   "person": {
     "back": "Retour à : {section}",
@@ -84,7 +85,8 @@
     "back": "Retour à : {section}",
     "founded": "Fondation",
     "verses": "Versets retenus pour le jubilé",
-    "photos": "Photos"
+    "photos": "Photos",
+    "pager": "Autres départements"
   },
   "jubilee": {
     "committee": "Comité",

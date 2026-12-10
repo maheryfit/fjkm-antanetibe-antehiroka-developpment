@@ -1,5 +1,5 @@
 /* Pages not yet ported to the prototype layout keep a centred column below the fixed bar. */
-main:not(.home) {
+main:not(.home, .detail) {
   display: grid;
   gap: var(--space-5);
   max-inline-size: var(--content-max);
@@ -7,7 +7,7 @@ main:not(.home) {
   padding: var(--space-7) var(--space-4);
 }
 
-main:not(.home) h1 {
+main:not(.home, .detail) h1 {
   margin: 0;
   color: var(--color-brand);
   font-family: var(--font-display);

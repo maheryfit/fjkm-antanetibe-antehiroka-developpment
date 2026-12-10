@@ -2,7 +2,7 @@ import { PUBLIC_PATHS } from '@fjkm/contracts';
 import type { Metadata } from 'next';
 import { pageMetadata } from '../../../../lib/page-metadata';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import styles from '../../../../components/Blocks.module.css';
+import { DetailPage } from '../../../../components/Detail';
 import { PlaceView, readMainPlace } from '../../../../features/place';
 
 interface Props {
@@ -21,9 +21,8 @@ export default async function PlacePage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'landing.nav' });
   return (
-    <main id="contenu" className={styles.page}>
-      <h1>{t('toerana')}</h1>
+    <DetailPage title={t('toerana')}>
       <PlaceView locale={locale} />
-    </main>
+    </DetailPage>
   );
 }

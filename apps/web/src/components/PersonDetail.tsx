@@ -1,9 +1,9 @@
 import { PUBLIC_PATHS, type PublicMeta, type PublicPersonDetail } from '@fjkm/contracts';
 import { useTranslations } from 'next-intl';
 import { Link } from '../i18n/navigation';
+import { DetailPage } from './Detail';
 import { FallbackNotice } from './FallbackNotice';
-import { PhotoFigure } from './PhotoFigure';
-import styles from './PersonDetail.module.css';
+import { Gallery } from './home/HomeClient';
 
 interface Props {
   person: PublicPersonDetail;
@@ -15,38 +15,41 @@ const PHOTO_SIZES = '(min-width: 960px) 30vw, 100vw';
 
 export function PersonDetail({ person, meta, locale }: Props) {
   const t = useTranslations('landing.person');
+  const entryText = useTranslations('landing.entry');
   const nav = useTranslations('landing.nav');
+  const lang = person.locale === locale ? undefined : person.locale;
   return (
-    <main id="contenu" className={styles.page}>
-      <Link href={PUBLIC_PATHS.persons}>{t('back', { section: nav('olona') })}</Link>
-      {meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}
-      <article className={styles.article} lang={person.locale === locale ? undefined : person.locale}>
-        <h1>{person.name}</h1>
-        {person.roleLabel && <p className={styles.role}>{person.roleLabel}</p>}
-        {person.yearsLabel && <p className={styles.years}>{person.yearsLabel}</p>}
-        {person.note && <p>{person.note}</p>}
-        {person.entries.length > 0 && (
-          <section>
-            <h2>{t('entries')}</h2>
-            <ul className={styles.entries}>
-              {person.entries.map((entry) => (
-                <li key={entry.id}>
-                  <Link href={`${PUBLIC_PATHS.timelines[entry.timeline]}/${entry.id}`} data-loader-title={entry.label}>
-                    {entry.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+    <DetailPage
+      back={{ href: PUBLIC_PATHS.persons, label: t('back', { section: nav('olona') }) }}
+      when={nav('olona')}
+      title={person.name}
+      lang={lang}
+      notice={meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}
+      subtitle={person.roleLabel && <p className="dfounded">{person.roleLabel}</p>}
+    >
+      <div className={person.photos.length ? 'dgrid' : 'dgrid dgrid--solo'}>
+        <article className="dtext" lang={lang}>
+          <section className="dblock">
+            {person.yearsLabel && <p className="pcard__when">{person.yearsLabel}</p>}
+            {person.note && <p className="dlead">{person.note}</p>}
           </section>
-        )}
-      </article>
-      {person.photos.length > 0 && (
-        <section aria-label={t('photos')} className={styles.photos}>
-          {person.photos.map((photo) => (
-            <PhotoFigure key={photo.url} photo={photo} sizes={PHOTO_SIZES} />
-          ))}
-        </section>
-      )}
-    </main>
+          {person.entries.length > 0 && (
+            <section className="dblock">
+              <h2 className="h3">{t('entries')}</h2>
+              <ul className="pcard__years">
+                {person.entries.map((entry) => (
+                  <li key={entry.id}>
+                    <Link className="ychip" href={`${PUBLIC_PATHS.timelines[entry.timeline]}/${entry.id}`} data-loader-title={entry.label}>
+                      {entry.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </article>
+        <Gallery photos={person.photos} label={t('photos')} zoom={entryText('zoom')} sizes={PHOTO_SIZES} />
+      </div>
+    </DetailPage>
   );
 }

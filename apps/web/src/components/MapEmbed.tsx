@@ -10,9 +10,9 @@ export function MapEmbed({ src, title, button, notice }: { src: string; title: s
     return <iframe className={styles.frame} src={src} title={title} referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups" />;
   }
   return (
-    <div className={styles.section}>
-      <p className={styles.muted}>{notice}</p>
-      <button type="button" className={styles.button} onClick={() => setShown(true)} data-track="show_map">
+    <div className="map__way">
+      <p className="cap">{notice}</p>
+      <button type="button" className="btn btn--ghost" onClick={() => setShown(true)} data-track="show_map">
         {button}
       </button>
     </div>
