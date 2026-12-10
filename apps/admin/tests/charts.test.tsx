@@ -18,7 +18,7 @@ vi.mock('chart.js', () => {
     }
   }
   const element = vi.fn();
-  return { Chart, ArcElement: element, BarElement: element, LineElement: element, PointElement: element, CategoryScale: element, LinearScale: element, DoughnutController: element, BarController: element, LineController: element, Tooltip: element, Legend: element, Filler: element };
+  return { Chart, ArcElement: element, BarElement: element, LineElement: element, PointElement: element, CategoryScale: element, LinearScale: element, PieController: element, BarController: element, LineController: element, Tooltip: element, Legend: element, Filler: element };
 });
 
 import { Bars } from '../src/features/dashboard/charts/Bars';
