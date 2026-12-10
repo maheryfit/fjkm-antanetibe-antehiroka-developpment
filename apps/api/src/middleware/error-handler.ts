@@ -2,6 +2,7 @@ import { ERROR_CODES, type ErrorCode, type Problem } from '@fjkm/contracts';
 import type { ErrorRequestHandler } from 'express';
 import type { Logger } from 'pino';
 import { AppError, TITLES } from '../lib/errors.js';
+import type { Failure } from '../modules/logs/recorder.js';
 
 /** Erreurs d'Express et de body-parser (statut 4xx porté par l'objet) traduites en codes stables. */
 function toAppError(error: unknown): AppError {
@@ -16,14 +17,19 @@ function toAppError(error: unknown): AppError {
 const slug = (code: ErrorCode) => code.toLowerCase().replaceAll('_', '-');
 
 export const errorHandler =
-  (publicUrl: string, logger: Logger): ErrorRequestHandler =>
-  (error, _req, res, next) => {
+  (publicUrl: string, logger: Logger, record?: (failure: Failure) => Promise<void>): ErrorRequestHandler =>
+  (error, req, res, next) => {
     const appError = toAppError(error);
     const requestId = String(res.locals.requestId);
     if (appError.status >= 500) {
       // une base pas prête est un état attendu, sondé en boucle : avertissement, pas erreur
       const level = appError.code === 'NOT_READY' ? 'warn' : 'error';
       logger[level]({ err: error, requestId, code: appError.code }, 'requête en échec');
+      // Sans attendre : la réponse ne dépend pas du journal. Le motif de la route, pas l'adresse saisie.
+      if (appError.code !== 'NOT_READY') {
+        const pattern = (req.route as { path?: string } | undefined)?.path;
+        void record?.({ status: appError.status, path: pattern ?? req.path, error });
+      }
     }
     if (res.headersSent) return next(error);
 

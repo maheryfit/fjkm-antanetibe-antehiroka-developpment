@@ -1,7 +1,9 @@
 import { purgeDeleted } from '../modules/content/purge.js';
+import { purgeLogs } from '../modules/logs/purge.js';
 import { runCommand } from './run.js';
 
 await runCommand(async (deps) => {
   const { rows, files } = await purgeDeleted(deps, deps.config.retention.softDeleteDays);
-  return `Purge : ${rows} contenu(s) et ${files} fichier(s) supprimés.`;
+  const logs = await purgeLogs(deps);
+  return `Purge : ${rows} contenu(s), ${files} fichier(s), ${logs.connections} connexion(s) et ${logs.errors} erreur(s) résolue(s) supprimés.`;
 });

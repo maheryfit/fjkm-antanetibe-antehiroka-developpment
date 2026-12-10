@@ -160,6 +160,9 @@ const schema = z.object({
   RATE_LIMIT_PUBLIC_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_PUBLIC_WINDOW_SECONDS),
   TRANSLATION_SERVE_OUTDATED: flag('true'),
   SOFT_DELETE_PURGE_DAYS: positive(defaults.SOFT_DELETE_PURGE_DAYS),
+  LOG_RETENTION_DAYS_CONNECTION: positive(defaults.LOG_RETENTION_DAYS_CONNECTION),
+  LOG_RETENTION_DAYS_ERRORS: positive(defaults.LOG_RETENTION_DAYS_ERRORS),
+  EXPORT_MAX_ROWS: positive(defaults.EXPORT_MAX_ROWS),
   MONITOR_TARGET_WEB_URL: url.optional(),
   MONITOR_TARGET_API_URL: url.optional(),
   MONITOR_TARGET_CDN_URL: url.optional(),
@@ -399,7 +402,8 @@ function shape(e: z.output<typeof schema>) {
     docs: { enabled: e.API_DOCS_ENABLED },
     publicApi: { maxAgeSeconds: e.PUBLIC_MAX_AGE_SECONDS, staleSeconds: e.PUBLIC_STALE_SECONDS },
     translation: { serveOutdated: e.TRANSLATION_SERVE_OUTDATED },
-    retention: { softDeleteDays: e.SOFT_DELETE_PURGE_DAYS },
+    retention: { softDeleteDays: e.SOFT_DELETE_PURGE_DAYS, connectionLogDays: e.LOG_RETENTION_DAYS_CONNECTION, errorLogDays: e.LOG_RETENTION_DAYS_ERRORS },
+    exports: { maxRows: e.EXPORT_MAX_ROWS },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET, timeoutMs: e.REVALIDATE_TIMEOUT_MS },
     monitor: {
       targets: {

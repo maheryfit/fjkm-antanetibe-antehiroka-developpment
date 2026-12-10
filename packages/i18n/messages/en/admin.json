@@ -13,7 +13,8 @@
     "fiangonana": "Building",
     "departments": "Departments",
     "jubilees": "Jubilees",
-    "places": "Places"
+    "places": "Places",
+    "logs": "Logs"
   },
   "shell": {
     "language": "Language",
@@ -335,5 +336,53 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "recentre": "Recentre on the marker"
+  },
+  "logs": {
+    "connections": "Sign-ins",
+    "errors": "Errors",
+    "search": "Search",
+    "period": "Period",
+    "all": "All",
+    "export": "Export as CSV",
+    "empty": "No line matches these filters.",
+    "stack": "Stack trace",
+    "resolve": "Mark resolved",
+    "reopen": "Reopen",
+    "resolved": "Error marked resolved.",
+    "reopened": "Error reopened.",
+    "isResolved": "✓ Resolved",
+    "isOpen": "! Open",
+    "range": {
+      "1": "Last 24 hours",
+      "7": "7 days",
+      "30": "30 days",
+      "0": "All"
+    },
+    "event": {
+      "login": "Sign-in",
+      "failed": "Failure",
+      "logout": "Sign-out",
+      "locked": "Locked",
+      "refresh_reuse": "Token replayed",
+      "password_reset": "Password reset",
+      "password_changed": "Password changed"
+    },
+    "level": {
+      "warning": "Warning",
+      "error": "Error",
+      "critical": "Critical"
+    },
+    "column": {
+      "date": "Date",
+      "account": "Account",
+      "event": "Event",
+      "device": "Device",
+      "lastSeen": "Last seen",
+      "level": "Level",
+      "path": "Origin",
+      "message": "Message",
+      "occurrences": "Count",
+      "state": "State"
+    }
   }
 }

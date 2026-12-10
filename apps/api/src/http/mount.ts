@@ -87,6 +87,10 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
         res.status(reply.status ?? 200).json(reply.raw);
         return;
       }
+      if (reply?.text) {
+        res.attachment(reply.text.filename).type(reply.text.contentType).send(reply.text.body);
+        return;
+      }
       if (reply?.file) {
         await sendFile(res, reply.file);
         return;

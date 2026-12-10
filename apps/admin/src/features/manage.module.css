@@ -118,3 +118,11 @@
   color: var(--color-text);
   font: 400 var(--text-xs) / var(--leading-md) monospace;
 }
+
+.stack {
+  max-block-size: 12rem;
+  margin: var(--space-2) 0 0;
+  overflow: auto;
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}

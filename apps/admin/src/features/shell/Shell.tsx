@@ -65,6 +65,12 @@ const ICONS: Record<Section['label'], ReactNode> = {
       <circle cx="10" cy="8.3" r="2" />
     </>
   ),
+  logs: (
+    <>
+      <rect x="3.5" y="2.5" width="13" height="15" rx="2" />
+      <path d="M6.5 7h7M6.5 10h7M6.5 13h4" />
+    </>
+  ),
   users: (
     <>
       <circle cx="10" cy="7" r="3" />
@@ -73,8 +79,9 @@ const ICONS: Record<Section['label'], ReactNode> = {
   ),
   roles: (
     <>
-      <rect x="3.5" y="2.5" width="13" height="15" rx="2" />
-      <path d="M6.5 7h7M6.5 10h7M6.5 13h4" />
+      <circle cx="7" cy="7" r="2.5" />
+      <circle cx="14" cy="8" r="2" />
+      <path d="M2.5 16c.5-2.7 2.2-4 4.5-4s4 1.3 4.5 4M12.5 12.5c2 0 3.7.9 4.3 3.5" />
     </>
   ),
 };
@@ -82,7 +89,7 @@ const ICONS: Record<Section['label'], ReactNode> = {
 const GROUPS = [
   { title: null, labels: ['home'] },
   { title: 'groupContent', labels: ['persons', 'pastors', 'fiainana', 'fiangonana', 'departments', 'jubilees'] },
-  { title: 'groupSystem', labels: ['places', 'users', 'roles'] },
+  { title: 'groupSystem', labels: ['places', 'logs', 'users', 'roles'] },
 ] as const;
 
 const MENU = 'side';

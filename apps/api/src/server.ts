@@ -8,6 +8,7 @@ import { smtpMailer } from './lib/mailer.js';
 import { httpRevalidator } from './lib/revalidate.js';
 import { createPermissionCache } from './middleware/authorize.js';
 import { createModules } from './modules/index.js';
+import { createErrorRecorder } from './modules/logs/recorder.js';
 import { assertSourceLanguage, SourceLanguageMismatch } from './db/source-language.js';
 import { createLogger } from './lib/logger.js';
 
@@ -23,6 +24,7 @@ const app = createApp({
   logger,
   checkDb: () => database.ping(config.http.readyTimeoutMs),
   routes: (router) => mount(router, definitions, shared),
+  recordError: createErrorRecorder({ db: database.db, clock: systemClock, logger }),
 });
 const server = app.listen(config.http.port, config.http.host, (error) => {
   if (error) {

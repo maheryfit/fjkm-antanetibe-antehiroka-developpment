@@ -13,7 +13,8 @@
     "fiangonana": "Bâtiment",
     "departments": "Départements",
     "jubilees": "Jubilés",
-    "places": "Lieux"
+    "places": "Lieux",
+    "logs": "Journaux"
   },
   "shell": {
     "language": "Langue",
@@ -335,5 +336,53 @@
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "recentre": "Recentrer sur le repère"
+  },
+  "logs": {
+    "connections": "Connexions",
+    "errors": "Erreurs",
+    "search": "Rechercher",
+    "period": "Période",
+    "all": "Tout",
+    "export": "Exporter en CSV",
+    "empty": "Aucune ligne pour ces filtres.",
+    "stack": "Pile d’appels",
+    "resolve": "Marquer résolue",
+    "reopen": "Rouvrir",
+    "resolved": "Erreur marquée résolue.",
+    "reopened": "Erreur rouverte.",
+    "isResolved": "✓ Résolue",
+    "isOpen": "! Ouverte",
+    "range": {
+      "1": "24 dernières heures",
+      "7": "7 jours",
+      "30": "30 jours",
+      "0": "Tout"
+    },
+    "event": {
+      "login": "Connexion",
+      "failed": "Échec",
+      "logout": "Déconnexion",
+      "locked": "Verrouillage",
+      "refresh_reuse": "Jeton rejoué",
+      "password_reset": "Réinitialisation",
+      "password_changed": "Mot de passe changé"
+    },
+    "level": {
+      "warning": "Avertissement",
+      "error": "Erreur",
+      "critical": "Critique"
+    },
+    "column": {
+      "date": "Date",
+      "account": "Compte",
+      "event": "Évènement",
+      "device": "Appareil",
+      "lastSeen": "Dernière fois",
+      "level": "Niveau",
+      "path": "Origine",
+      "message": "Message",
+      "occurrences": "Nombre",
+      "state": "État"
+    }
   }
 }

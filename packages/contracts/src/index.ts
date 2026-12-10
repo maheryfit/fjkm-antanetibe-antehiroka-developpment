@@ -11,6 +11,7 @@ export * from './content/departments.js';
 export * from './content/jubilees.js';
 export * from './content/pastors.js';
 export * from './content/places.js';
+export * from './logs.js';
 export * from './content/persons.js';
 export * from './content/timeline-entries.js';
 export * from './matrix.js';

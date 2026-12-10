@@ -13,7 +13,8 @@
     "fiangonana": "Fiangonana",
     "departments": "Sampana",
     "jubilees": "Jobily",
-    "places": "Toerana"
+    "places": "Toerana",
+    "logs": "Logs"
   },
   "shell": {
     "language": "Fiteny",
@@ -335,5 +336,53 @@
     "zoomIn": "Akaikezo",
     "zoomOut": "Halavirio",
     "recentre": "Afovoany ny mariky"
+  },
+  "logs": {
+    "connections": "Logs fidirana",
+    "errors": "Logs hadisoana",
+    "search": "Karohy",
+    "period": "Fotoana",
+    "all": "Rehetra",
+    "export": "Avoahy CSV",
+    "empty": "Tsy misy andalana mifanaraka amin’izany.",
+    "stack": "Antsipirian’ny hadisoana",
+    "resolve": "Marihina ho voavaha",
+    "reopen": "Sokafy indray",
+    "resolved": "Voamarika ho voavaha.",
+    "reopened": "Nosokafana indray.",
+    "isResolved": "✓ Voavaha",
+    "isOpen": "! Mbola misokatra",
+    "range": {
+      "1": "24 ora farany",
+      "7": "7 andro",
+      "30": "30 andro",
+      "0": "Rehetra"
+    },
+    "event": {
+      "login": "Fidirana",
+      "failed": "Tsy nahomby",
+      "logout": "Fivoahana",
+      "locked": "Nohidiana",
+      "refresh_reuse": "Jeton naverina",
+      "password_reset": "Famerenana teny miafina",
+      "password_changed": "Novana ny teny miafina"
+    },
+    "level": {
+      "warning": "Fampitandremana",
+      "error": "Hadisoana",
+      "critical": "Mafy"
+    },
+    "column": {
+      "date": "Fotoana",
+      "account": "Mpampiasa",
+      "event": "Hetsika",
+      "device": "Fitaovana",
+      "lastSeen": "Farany",
+      "level": "Haavo",
+      "path": "Loharano",
+      "message": "Hafatra",
+      "occurrences": "Isa",
+      "state": "Sata"
+    }
   }
 }
