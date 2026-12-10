@@ -4,13 +4,14 @@ import { Link } from 'react-router';
 import { useTranslations } from 'use-intl';
 import { Guard } from '../../auth/guard';
 import type { Section } from './menu';
-import styles from './shell.module.css';
 
 function Notice({ title, text }: { title: string; text: string }) {
   const t = useTranslations('admin.forbidden');
   return (
     <>
-      <h1 className={styles.title}>{title}</h1>
+      <header className="ph">
+        <h1>{title}</h1>
+      </header>
       <Card>
         <p>{text}</p>
         <Link to="/">{t('home')}</Link>
@@ -29,7 +30,9 @@ export function SectionPage({ section, children }: { section: Section; children?
   const t = useTranslations('admin');
   return (
     <Guard permission={section.permission} forbidden={<Notice title={t('forbidden.title')} text={t('forbidden.text')} />}>
-      <h1 className={styles.title}>{t(`nav.${section.label}`)}</h1>
+      <header className="ph">
+        <h1>{t(`nav.${section.label}`)}</h1>
+      </header>
       {children ?? (
         <Card>
           <p>{t('building')}</p>

@@ -69,12 +69,12 @@ describe('bandeau de repli', () => {
 });
 
 describe('entête, pied de page, lien d’évitement', () => {
-  it.each(UI_LOCALES)('l’entête (%s) propose les sept rubriques, la marque et le sélecteur', (locale) => {
+  it.each(UI_LOCALES)('l’entête (%s) propose les huit rubriques du prototype, la marque et le sélecteur', (locale) => {
     const { container } = renderIn(locale, <SiteHeader languages={languages} />);
     const menu = within(container.querySelector('header') as HTMLElement).getAllByRole('navigation');
     expect(menu.length).toBe(2);
     const hrefs = within(menu[0] as HTMLElement).getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual([PUBLIC_PATHS.timelines['town-church'], PUBLIC_PATHS.timelines.building, PUBLIC_PATHS.persons, PUBLIC_PATHS.pastors, PUBLIC_PATHS.departments, PUBLIC_PATHS.jubilees, PUBLIC_PATHS.place].map((path) => `/${locale}${path}`));
+    expect(hrefs).toEqual(['/#tanana', PUBLIC_PATHS.timelines.building, PUBLIC_PATHS.timelines['town-church'], PUBLIC_PATHS.persons, PUBLIC_PATHS.pastors, PUBLIC_PATHS.departments, PUBLIC_PATHS.jubilees, PUBLIC_PATHS.place].map((path) => `/${locale}${path.startsWith('/#') ? path.slice(1) : path}`));
     expect(screen.getByRole('link', { name: 'FJKM Antanetibe Fitiavana' }).getAttribute('href')).toBe(`/${locale}`);
   });
   it('le lien d’évitement mène au contenu', () => {
@@ -88,6 +88,11 @@ describe('entête, pied de page, lien d’évitement', () => {
     expect(screen.getByText('Réf 1:1')).toBeTruthy();
     expect(screen.getByRole('contentinfo').textContent).toContain('FJKM Antanetibe Fitiavana');
   });
+  it('le pied de page porte les années et les remerciements du jubilé', () => {
+    renderIn('fr', <SiteFooter name="FJKM" about="1873–2023 · Antehiroka" thanks="Misaotra" />);
+    expect(screen.getByRole('contentinfo').textContent).toContain('1873–2023 · Antehiroka');
+    expect(screen.getByText('Misaotra')).toBeTruthy();
+  });
   it('le pied de page reste correct sans données du site', () => {
     renderIn('mg', <SiteFooter name="FJKM Antanetibe Fitiavana" />);
     expect(screen.queryByRole('blockquote')).toBeNull();
@@ -96,20 +101,20 @@ describe('entête, pied de page, lien d’évitement', () => {
 });
 
 describe('pages 404 et erreur', () => {
-  it.each(UI_LOCALES)('404 utile en %s : titre, accueil et les sept rubriques', (locale) => {
+  it.each(UI_LOCALES)('404 utile en %s : titre, accueil et les huit rubriques', (locale) => {
     renderIn(locale, <NotFound />);
     const main = screen.getByRole('main');
     expect(main.getAttribute('id')).toBe('contenu');
     expect(within(main).getByRole('heading', { level: 1 }).textContent).not.toBe('');
     const links = within(main).getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(links).toContain(`/${locale}`);
-    expect(links.filter((href) => href !== `/${locale}`)).toHaveLength(7);
+    expect(links.filter((href) => href !== `/${locale}`)).toHaveLength(8);
   });
   it.each(UI_LOCALES)('erreur utile en %s : réessayer, accueil et rubriques', (locale) => {
     renderIn(locale, <ErrorPage reset={() => undefined} />);
     expect(screen.getByRole('button').textContent).not.toBe('');
     const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(links).toContain(`/${locale}`);
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(9);
   });
 });

@@ -111,7 +111,12 @@ describe('accueil', () => {
       jubilee: { message: { text: 'Message', by: 'RAJERISON Liva', role: 'Filoha' }, thanks: 'Merci' },
     },
   };
-  const view = (m = meta({ locale: 'mg', fallback: true })) => renderIn('fr', <HomeSections site={site} meta={m} locale="fr" />);
+  const timeline = (key: 'building' | 'town-church', id: string) => ({
+    key, title: 'Frise', categoryLabel: 'Sokajy', categories: [], locale: 'mg', fallback: false,
+    entries: [{ id, label: '1875', sortYear: 1875, categorySlug: null, text: `Texte ${key}`, facts: [], persons: [], locale: 'mg', fallback: false }],
+  });
+  const view = (m = meta({ locale: 'mg', fallback: true })) =>
+    renderIn('fr', <HomeSections site={site} meta={m} locale="fr" building={timeline('building', '7')} life={timeline('town-church', '9')} />);
 
   it('montre toutes les sections, lisibles sans animation', () => {
     view();
@@ -124,12 +129,12 @@ describe('accueil', () => {
       'Églises fondées aux alentours',
       'Jubilé d’or',
     ]);
-    for (const text of ['Intro village', 'Trano zozoro', 'Intro chantier', 'Chapeau filles', 'Eglise A', 'Ambohidroa', 'Verset d’ouverture', 'Merci']) expect(screen.getByText(text, { exact: false })).toBeTruthy();
+    for (const text of ['Intro village', 'Trano zozoro', 'Intro chantier', 'Chapeau filles', 'Eglise A', 'Ambohidroa', 'Verset d’ouverture']) expect(screen.getByText(text, { exact: false })).toBeTruthy();
   });
   it('mène aux deux frises', () => {
     view();
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(links).toEqual(expect.arrayContaining(['/fr/fiangonana', '/fr/fiainana']));
+    expect(links).toEqual(expect.arrayContaining(['/fr/fiangonana/7', '/fr/fiainana/9']));
   });
   it('signale le repli et déclare la langue des textes narratifs', () => {
     view();

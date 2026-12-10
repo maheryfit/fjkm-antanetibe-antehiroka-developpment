@@ -2,7 +2,6 @@
 
 import type { JubileeApi } from './scenes/jubilee.js';
 import { useScene } from './useScene';
-import styles from './Scene.module.css';
 
 const load = () => import('./scenes/jubilee.js');
 const converge = (scene: JubileeApi) => scene.converge();
@@ -11,7 +10,7 @@ const converge = (scene: JubileeApi) => scene.converge();
 export function JubileeScene() {
   const { host, canvas } = useScene({ load, onVisible: converge });
   return (
-    <div ref={host} className={styles.banner} aria-hidden="true">
+    <div ref={host} className="jub__scene" aria-hidden="true">
       <canvas ref={canvas} />
     </div>
   );

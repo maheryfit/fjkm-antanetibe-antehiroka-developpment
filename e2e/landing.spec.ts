@@ -36,7 +36,7 @@ test('E15 : toutes les rubriques se parcourent, sans aucun script d’analyse', 
   await page.goto('/mg');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('FJKM Antanetibe Fitiavana');
   const menu = page.getByRole('navigation', { name: 'Fitetezana' });
-  for (const name of ['Fiainana', 'Fiangonana']) {
+  for (const name of ['Fiainana', 'Tantara']) {
     await menu.getByRole('link', { name, exact: true }).click();
     await expect(main(page).getByRole('listitem').first()).toBeVisible();
     await main(page).getByRole('link', { name: 'Hijery ny antsipiriany' }).first().click();

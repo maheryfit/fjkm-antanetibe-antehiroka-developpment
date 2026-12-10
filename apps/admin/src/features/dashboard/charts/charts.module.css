@@ -54,3 +54,7 @@
   background: color-mix(in srgb, var(--chart-1) calc(var(--weight) * var(--heat-max)), var(--color-surface));
   color: var(--color-text);
 }
+
+.scroll {
+  overflow-x: auto;
+}

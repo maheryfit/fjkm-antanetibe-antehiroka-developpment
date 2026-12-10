@@ -13,18 +13,38 @@
     "jubilee": "Jubilé d’or",
     "foreword": "Avant-propos",
     "authorNote": "Le mot de l’auteur",
-    "organ": "La musique à l’église"
+    "organ": "La musique à l’église",
+    "villageWhen": "Années 1790–1800",
+    "churchWhen": "De 1865 à 2023",
+    "lifeWhen": "D’avant 1790 à 2023",
+    "chantierWhen": "De 1957 à 1962",
+    "pastorsWhen": "De 1873 à aujourd’hui",
+    "jubileeWhen": "17 décembre 2023",
+    "lifeLead": "Ce qui s’est passé à Antanetibe en dehors des constructions et rénovations : le village, la foi, les pasteurs et la vie de l’église.",
+    "persons": "Voir les personnes citées dans l’histoire",
+    "readMore": "Lire la suite",
+    "noChurchYet": "Pas encore d’église",
+    "filter": "Filtrer l’histoire",
+    "all": "Tout",
+    "daughtersLead": "« Quand nous ne construisons pas pour la FJKM, nous construisons pour d’autres. » Non pas une séparation, mais l’élargissement de l’annonce de l’Évangile.",
+    "pastorsTitle": "Les pasteurs qui ont servi ici",
+    "departmentsTitle": "Les départements",
+    "departmentRead": "Lire l’histoire",
+    "current": "Pasteur actuel",
+    "jubileeMore": "Lire l’histoire de tous les jubilés",
+    "thanksYou": "Merci à vous !"
   },
   "nav": {
     "skip": "Aller au contenu",
     "menu": "Navigation principale",
     "fiainana": "Ville et église",
-    "fiangonana": "L’église",
+    "fiangonana": "Histoire",
     "olona": "Personnes",
     "mpitandrina": "Pasteurs",
     "sampana": "Départements",
     "jobily": "Jubilés",
-    "toerana": "Lieux"
+    "toerana": "Lieux",
+    "antanetibe": "Antanetibe"
   },
   "language": {
     "label": "Langue"
@@ -49,7 +69,8 @@
     "people": "Personnes citées à cette date",
     "allPeople": "Voir toutes les personnes de l’histoire",
     "facts": "Détails",
-    "photos": "Photos"
+    "photos": "Photos",
+    "zoom": "Agrandir la photo"
   },
   "person": {
     "back": "Retour à : {section}",
@@ -64,7 +85,8 @@
     "back": "Retour à : {section}",
     "founded": "Fondation",
     "verses": "Versets retenus pour le jubilé",
-    "photos": "Photos"
+    "photos": "Photos",
+    "pager": "Autres départements"
   },
   "jubilee": {
     "committee": "Comité",
@@ -98,5 +120,25 @@
     "accept": "Accepter",
     "refuse": "Refuser",
     "manage": "Gérer mes choix de mesure"
+  },
+  "map": {
+    "title": "Où se trouve l’église",
+    "address": "Adresse",
+    "position": "Position",
+    "hours": "Cultes",
+    "coordinates": "{lat}° sud · {lng}° est",
+    "osm": "Ouvrir dans OpenStreetMap",
+    "google": "Ouvrir dans Google Maps",
+    "note": "La position de l’église est exacte. Les lieux voisins viennent d’OpenStreetMap et les distances sont à vol d’oiseau.",
+    "drawing": "Plan des environs de {name}",
+    "drawingText": "L’église au centre ; au nord Phô Resto et Orientis, à l’est le Club Nautique d’Ivato, à l’ouest Pause Café ; Ivato au nord et Antananarivo au sud-est.",
+    "ivato": "Ivato · 4 km",
+    "tana": "Antananarivo · 10 km",
+    "east": "400 m à l’est",
+    "west": "310 m à l’ouest",
+    "northWest": "390 m au nord-ouest",
+    "north": "610 m au nord",
+    "northMark": "N",
+    "ring": "{metres} m"
   }
 }

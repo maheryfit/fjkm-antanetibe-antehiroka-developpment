@@ -11,6 +11,26 @@ import { ResourceForm } from './ResourceForm';
 
 const PAGE_SIZE = 20;
 const STATUS_ICONS = { draft: '✎', published: '✓' } as const;
+const STATUS_BADGE = { draft: 'badge badge--draft', published: 'badge badge--ok' } as const;
+
+/* Row actions of the prototype: icon buttons, named for screen readers and on hover. */
+const ICONS = {
+  edit: 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4',
+  publish: 'M12 19V6M6 12l6-6 6 6M5 3h14',
+  unpublish: 'M12 5v13M6 12l6 6 6-6M5 21h14',
+  delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6',
+  restore: 'M4 9h10a6 6 0 0 1 0 12H9M4 9l4-4M4 9l4 4',
+} as const;
+
+function RowAction({ icon, label, onClick }: { icon: keyof typeof ICONS; label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={icon === 'delete' ? 'ib ib--danger' : 'ib'} aria-label={label} title={label} onClick={onClick}>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d={ICONS[icon]} />
+      </svg>
+    </button>
+  );
+}
 
 export function ResourcePage({ config }: { config: ResourceConfig }) {
   const t = useTranslations('admin.content');
@@ -84,40 +104,30 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
       key: 'status',
       header: t('status.label'),
       cell: (dto) => (
-        <>
-          <span aria-hidden="true">{STATUS_ICONS[dto.status]} </span>
+        <span className={STATUS_BADGE[dto.status]}>
+          <span aria-hidden="true">{STATUS_ICONS[dto.status]}</span>
           <span>{t(`status.${dto.status}`)}</span>
-        </>
+        </span>
       ),
     },
     {
       key: 'actions',
       header: t('actions.label'),
       cell: (dto) => (
-        <div className={styles.actions}>
+        <div className="row-actions">
           {filters.trash ? (
-            may('delete') && (
-              <Button variant="secondary" size="sm" onClick={() => void post(dto, 'restore', t('restored'))}>
-                {t('actions.restore')}
-              </Button>
-            )
+            may('delete') && <RowAction icon="restore" label={t('actions.restore')} onClick={() => void post(dto, 'restore', t('restored'))} />
           ) : (
             <>
-              {may('edit') && (
-                <Button variant="secondary" size="sm" onClick={() => setEditing(dto)}>
-                  {t('actions.edit')}
-                </Button>
-              )}
+              {may('edit') && <RowAction icon="edit" label={t('actions.edit')} onClick={() => setEditing(dto)} />}
               {may('publish') && (
-                <Button variant="ghost" size="sm" onClick={() => void post(dto, dto.status === 'published' ? 'unpublish' : 'publish', dto.status === 'published' ? t('unpublished') : t('published'))}>
-                  {dto.status === 'published' ? t('actions.unpublish') : t('actions.publish')}
-                </Button>
+                <RowAction
+                  icon={dto.status === 'published' ? 'unpublish' : 'publish'}
+                  label={dto.status === 'published' ? t('actions.unpublish') : t('actions.publish')}
+                  onClick={() => void post(dto, dto.status === 'published' ? 'unpublish' : 'publish', dto.status === 'published' ? t('unpublished') : t('published'))}
+                />
               )}
-              {may('delete') && (
-                <Button variant="ghost" size="sm" onClick={() => setRemoving(dto)}>
-                  {t('actions.delete')}
-                </Button>
-              )}
+              {may('delete') && <RowAction icon="delete" label={t('actions.delete')} onClick={() => setRemoving(dto)} />}
             </>
           )}
         </div>

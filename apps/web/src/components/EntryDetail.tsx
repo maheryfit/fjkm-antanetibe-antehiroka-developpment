@@ -2,9 +2,9 @@ import { PUBLIC_PATHS, type PublicEntryDetail, type PublicMeta } from '@fjkm/con
 import { useTranslations } from 'next-intl';
 import { Link } from '../i18n/navigation';
 import { paragraphs } from '../lib/text';
+import { DetailPage, PersonMark } from './Detail';
 import { FallbackNotice } from './FallbackNotice';
-import { PhotoFigure } from './PhotoFigure';
-import styles from './EntryDetail.module.css';
+import { Gallery } from './home/HomeClient';
 
 interface Props {
   entry: PublicEntryDetail;
@@ -21,64 +21,73 @@ const PHOTO_SIZES = '(min-width: 960px) 40vw, 100vw';
 export function EntryDetail({ entry, meta, base, section, locale }: Props) {
   const t = useTranslations('landing.entry');
   const nav = useTranslations('landing.nav');
+  const lang = entry.locale === locale ? undefined : entry.locale;
   return (
-    <main id="contenu" className={styles.page}>
-      <Link href={base}>{t('back', { section: nav(section) })}</Link>
-      {meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}
-      <article className={styles.article} lang={entry.locale === locale ? undefined : entry.locale}>
-        <h1>{entry.label}</h1>
-        <div className={styles.text}>
-          {paragraphs(entry.text).map((text, index) => (
-            <p key={index}>{text}</p>
-          ))}
-        </div>
-        {entry.facts.length > 0 && (
-          <section>
-            <h2>{t('facts')}</h2>
-            <ul>
-              {entry.facts.map((fact) => (
-                <li key={fact}>{fact}</li>
-              ))}
-            </ul>
+    <DetailPage
+      back={{ href: base, label: t('back', { section: nav(section) }) }}
+      when={nav(section)}
+      title={entry.label}
+      lang={lang}
+      notice={meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}
+    >
+      <div className={entry.photos.length ? 'dgrid' : 'dgrid dgrid--solo'}>
+        <article className="dtext" lang={lang}>
+          <section className="dblock">
+            {paragraphs(entry.text).map((text, index) => (
+              <p key={index} className={index === 0 ? 'dlead' : undefined}>
+                {text}
+              </p>
+            ))}
           </section>
-        )}
-        {entry.persons.length > 0 && (
-          <section>
-            <h2>{t('people')}</h2>
-            <ul>
-              {entry.persons.map((person) => (
-                <li key={person.slug}>
-                  <Link href={`${PUBLIC_PATHS.persons}/${person.slug}`}>{person.name}</Link>
-                </li>
-              ))}
-            </ul>
-            <p>
-              <Link href={PUBLIC_PATHS.persons}>{t('allPeople')}</Link>
-            </p>
-          </section>
-        )}
-      </article>
-      {entry.photos.length > 0 && (
-        <section aria-label={t('photos')} className={styles.photos}>
-          {entry.photos.map((photo) => (
-            <PhotoFigure key={photo.url} photo={photo} sizes={PHOTO_SIZES} />
-          ))}
-        </section>
-      )}
+          {entry.facts.length > 0 && (
+            <section className="dblock">
+              <h2 className="h3">{t('facts')}</h2>
+              <ul className="dlist2">
+                {entry.facts.map((fact) => (
+                  <li key={fact}>{fact}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {entry.persons.length > 0 && (
+            <section className="dblock">
+              <h2 className="h3">{t('people')}</h2>
+              <ul className="dpeople">
+                {entry.persons.map((person) => (
+                  <li className="pmini" key={person.slug}>
+                    <PersonMark />
+                    <Link className="dlink" href={`${PUBLIC_PATHS.persons}/${person.slug}`}>
+                      {person.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="dafter">
+                <Link className="dlink" href={PUBLIC_PATHS.persons}>
+                  {t('allPeople')}
+                </Link>
+              </p>
+            </section>
+          )}
+        </article>
+        <Gallery photos={entry.photos} label={t('photos')} zoom={t('zoom')} sizes={PHOTO_SIZES} />
+      </div>
       {(entry.previous || entry.next) && (
-        <nav aria-label={t('pager')} className={styles.pager}>
+        <nav aria-label={t('pager')} className="dpager">
           {entry.previous && (
-            <Link href={`${base}/${entry.previous.id}`} rel="prev" data-loader-title={entry.previous.label}>
-              <span>{t('previous')}</span> <strong>{entry.previous.label}</strong>
+            <Link className="dpager__a" href={`${base}/${entry.previous.id}`} rel="prev" data-loader-title={entry.previous.label}>
+              <span className="cap">{t('previous')}</span>
+              <strong>{entry.previous.label}</strong>
             </Link>
           )}
           {entry.next && (
-            <Link href={`${base}/${entry.next.id}`} rel="next" className={styles.next} data-loader-title={entry.next.label}>
-              <span>{t('next')}</span> <strong>{entry.next.label}</strong>
+            <Link className="dpager__a dpager__a--next" href={`${base}/${entry.next.id}`} rel="next" data-loader-title={entry.next.label}>
+              <span className="cap">{t('next')}</span>
+              <strong>{entry.next.label}</strong>
             </Link>
           )}
         </nav>
       )}
-    </main>
+    </DetailPage>
   );
 }

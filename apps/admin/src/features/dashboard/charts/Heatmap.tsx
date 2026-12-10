@@ -22,29 +22,31 @@ export function Heatmap({ label, rows }: { label: string; rows: HeatmapRow[] }) 
   const max = Math.max(0, ...rows.flatMap((row) => row.days));
   const weight = (value: number) => (max > 0 ? Math.round((value / max) * PERCENT) / PERCENT : 0);
   return (
-    <table className={styles.heatmap} aria-label={label}>
-      <thead>
-        <tr>
-          <th scope="col">{t('day')}</th>
-          {heads.map((head) => (
-            <th key={head} scope="col">
-              {head}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.name}>
-            <th scope="row">{row.name}</th>
-            {row.days.map((value, index) => (
-              <td key={index} className={styles.cell} style={{ '--weight': weight(value) } as CSSProperties}>
-                {value}
-              </td>
+    <div className={styles.scroll} role="region" aria-label={label} tabIndex={0}>
+      <table className={styles.heatmap} aria-label={label}>
+        <thead>
+          <tr>
+            <th scope="col">{t('day')}</th>
+            {heads.map((head) => (
+              <th key={head} scope="col">
+                {head}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name}>
+              <th scope="row">{row.name}</th>
+              {row.days.map((value, index) => (
+                <td key={index} className={styles.cell} style={{ '--weight': weight(value) } as CSSProperties}>
+                  {value}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

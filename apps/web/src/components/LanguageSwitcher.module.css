@@ -1,4 +1,6 @@
 .nav {
+  position: relative;
+  z-index: 1;
   margin-inline-start: auto;
 }
 
@@ -14,11 +16,11 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--control-height-sm);
-  padding-inline: var(--space-3);
-  border: var(--border-width) solid var(--color-border-control);
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   text-decoration: none;
 }
 

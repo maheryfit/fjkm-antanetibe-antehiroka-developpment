@@ -93,7 +93,7 @@ export function LoginPage() {
           onChange={setEmail}
           {...(invalid.email && { error: invalid.email })}
         />
-        <div onKeyDown={watchCapsLock} onKeyUp={watchCapsLock}>
+        <div className="pw" onKeyDown={watchCapsLock} onKeyUp={watchCapsLock}>
           <Field
             label={t('password')}
             type={shown ? 'text' : 'password'}
@@ -104,18 +104,24 @@ export function LoginPage() {
             {...(invalid.password && { error: invalid.password })}
             {...(capsLock && { help: t('capsLock') })}
           />
+          <button type="button" className="pw__t" aria-label={t('show')} aria-pressed={shown} onClick={() => setShown(!shown)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10z" />
+              <circle cx="10" cy="10" r="2.5" />
+              {shown && <path d="M3 3l14 14" />}
+            </svg>
+          </button>
         </div>
-        <Button variant="ghost" size="sm" aria-pressed={shown} onClick={() => setShown(!shown)}>
-          {t('show')}
-        </Button>
-        <Checkbox label={t('remember')} checked={remember} onChange={setRemember} />
+        <div className="lg__row">
+          <Checkbox label={t('remember')} checked={remember} onChange={setRemember} />
+          <Link className={styles.link} to="/forgot">
+            {t('forgot')}
+          </Link>
+        </div>
         <Button type="submit" loading={busy} disabled={wait > 0}>
           {t('submit')}
         </Button>
       </form>
-      <Link className={styles.link} to="/forgot">
-        {t('forgot')}
-      </Link>
     </AuthPage>
   );
 }

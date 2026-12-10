@@ -1,16 +1,15 @@
 import type { PublicSite } from '@fjkm/contracts';
 import { useLocale, useTranslations } from 'next-intl';
-import styles from './Blocks.module.css';
 
 type Book = NonNullable<PublicSite['book']>;
 type Group = NonNullable<PublicSite['olona']>[number];
 
 const Quote = ({ text, cite }: { text: string; cite: string }) => (
-  <figure className={styles.quote}>
+  <figure className="dverse">
     <blockquote>
       <p>{text}</p>
     </blockquote>
-    <figcaption className={styles.muted}>{cite}</figcaption>
+    <figcaption>{cite}</figcaption>
   </figure>
 );
 
@@ -23,21 +22,22 @@ export function BookSections({ book, musicians, sourceLocale }: { book: Book; mu
   const { foreword, authorNote, organ } = book;
   return (
     <>
-      <section className={styles.section} id="teny-fanolorana" aria-labelledby="t-foreword">
-        <h2 id="t-foreword">{t('foreword')}</h2>
-        <div className={styles.section} lang={lang}>
+      <section className="sec" id="teny-fanolorana" aria-labelledby="t-foreword">
+        <div className="wrap"><h2 className="h1" id="t-foreword">{t('foreword')}</h2>
+        <div className="prose" lang={lang}>
           <Paragraphs items={foreword.paragraphs} />
           {foreword.verses.map((verse) => (
             <Quote key={verse.ref} text={verse.text} cite={verse.ref} />
           ))}
-          <p className={styles.muted}>
+          <p className="cap">
             {foreword.role} · {foreword.by}
           </p>
         </div>
+        </div>
       </section>
-      <section className={styles.section} id="mpanoratra" aria-labelledby="t-author">
-        <h2 id="t-author">{t('authorNote')}</h2>
-        <div className={styles.section} lang={lang}>
+      <section className="sec sec--stone" id="mpanoratra" aria-labelledby="t-author">
+        <div className="wrap"><h2 className="h1" id="t-author">{t('authorNote')}</h2>
+        <div className="prose" lang={lang}>
           <Paragraphs items={authorNote.paragraphs} />
           <ul>
             {authorNote.elders.map((elder) => (
@@ -45,18 +45,19 @@ export function BookSections({ book, musicians, sourceLocale }: { book: Book; mu
             ))}
           </ul>
           <Paragraphs items={authorNote.closing} />
-          <p className={styles.muted}>
+          <p className="cap">
             {authorNote.role} · {authorNote.by}
           </p>
         </div>
+        </div>
       </section>
-      <section className={styles.section} id="zava-maneno" aria-labelledby="t-organ">
-        <h2 id="t-organ">{t('organ')}</h2>
-        <div className={styles.section} lang={lang}>
+      <section className="sec" id="zava-maneno" aria-labelledby="t-organ">
+        <div className="wrap"><h2 className="h1" id="t-organ">{t('organ')}</h2>
+        <div className="prose" lang={lang}>
           <Quote text={organ.verse.text} cite={organ.verse.ref} />
           <Paragraphs items={organ.paragraphs} />
           {musicians?.items && (
-            <dl className={styles.pairs}>
+            <dl className="kv kv--wide">
               {musicians.items.map(([year, name]) => (
                 <div key={`${year}-${name}`}>
                   <dt>{year}</dt>
@@ -65,6 +66,7 @@ export function BookSections({ book, musicians, sourceLocale }: { book: Book; mu
               ))}
             </dl>
           )}
+        </div>
         </div>
       </section>
     </>

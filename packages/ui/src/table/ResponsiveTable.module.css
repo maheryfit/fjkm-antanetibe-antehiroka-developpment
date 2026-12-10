@@ -1,6 +1,11 @@
 .table {
   inline-size: 100%;
-  border-collapse: collapse;
+  border: var(--border-width) solid var(--color-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
   background: var(--color-surface);
   color: var(--color-text);
   font: 400 var(--text-sm) / var(--leading-sm) var(--font-body);
@@ -14,9 +19,25 @@
   clip-path: inset(50%);
 }
 
+.table thead th {
+  background: color-mix(in srgb, var(--color-surface-muted) 35%, var(--color-surface));
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-surface-muted) 30%, var(--color-surface));
+}
+
+.table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
 .table th,
 .table td {
-  padding: var(--space-3);
+  padding: var(--space-3) 14px;
   border-block-end: var(--border-width) solid var(--color-border);
   text-align: start;
   vertical-align: middle;

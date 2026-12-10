@@ -1,5 +1,6 @@
 import '@fjkm/design-tokens/tokens.css';
 import '../globals.css';
+import '../site.css';
 import type { Metadata } from 'next';
 import { Lora, Open_Sans } from 'next/font/google';
 import { notFound } from 'next/navigation';
@@ -39,7 +40,8 @@ export async function generateMetadata({ params }: LocaleProps): Promise<Metadat
 async function loadSendoff(locale: string) {
   try {
     const { data, meta } = await readSite(locale);
-    return { sendoff: data.profile.sendoff, lang: meta.locale };
+    const { sendoff, years, place } = data.profile;
+    return { sendoff, about: `${years} · ${place}`, thanks: data.narrative.jubilee.thanks, lang: meta.locale };
   } catch {
     return null;
   }
@@ -61,7 +63,7 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
   const measured = Boolean(analytics.measurementId);
 
   return (
-    <html lang={locale} dir={language.direction} className={`${lora.variable} ${openSans.variable}`}>
+    <html lang={locale} dir={language.direction} className={`js ${lora.variable} ${openSans.variable}`}>
       <body>
         <NextIntlClientProvider>
           <ConsentProvider enabled={measured} consentRequired={analytics.consentRequired} cookie={analytics.cookie}>
@@ -72,7 +74,7 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
             <SkipLink />
             <SiteHeader languages={languages} />
             {children}
-            <SiteFooter name={common('appName')} {...(site && { sendoff: site.sendoff, sendoffLang: site.lang })}>
+            <SiteFooter name={common('appName')} {...(site && { sendoff: site.sendoff, sendoffLang: site.lang, about: site.about, thanks: site.thanks })}>
               <ManageConsent />
             </SiteFooter>
             <ConsentBanner />

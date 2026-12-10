@@ -27,5 +27,14 @@ export async function DepartmentsView({ locale }: { locale: string }) {
 export async function DepartmentView({ locale, slug }: { locale: string; slug: string }) {
   const { data, meta } = await readDepartment(locale, slug);
   const { source } = await siteLocales();
-  return <DepartmentDetail department={data} meta={meta} locale={locale} verseLang={source} />;
+  // The pager is an extra: without the list the page stays complete.
+  const all = await readDepartments(locale).then(
+    (result) => result.data,
+    () => [],
+  );
+  const index = all.findIndex((department) => department.slug === slug);
+  const previous = all[(index - 1 + all.length) % all.length];
+  const next = all[(index + 1) % all.length];
+  const around = index >= 0 && all.length > 1 && previous && next ? { previous, next } : undefined;
+  return <DepartmentDetail department={data} meta={meta} locale={locale} verseLang={source} around={around} />;
 }
