@@ -125,7 +125,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-50 | Logs fidirana (connexions) | Connexion, échec, déconnexion, verrouillage, refresh rejoué ; filtres période/événement/recherche | M | ✅ Fait | P5 | RF-8 |
 | BO-51 | Logs hadisoana (erreurs) | Erreurs groupées par **empreinte** avec compteur d'occurrences ; état « résolu » | M | ✅ Fait | P5 | RF-8 |
 | BO-52 | Export CSV | Plafonné, échappé | M | ✅ Fait | P5 | RF-8 |
-| BO-53 | Rétention configurable | Purge par tâche planifiée | M | ✅ Fait | P5 | DATABASE §6 |
+| BO-53 | Rétention configurable | Purge par tâche planifiée (commande de purge prête ; planification : API-15) | M | 🔨 À faire | P5 | DATABASE §6 |
 | BO-54 | Journal d'audit des écritures | Qui a fait quoi, quand, sur quoi (valeurs sensibles masquées) | M | ✅ Fait | P2 | RF-3 (7) |
 | BO-55 | Visualisation de l'audit | Page/filtre dédiés | S | 🔨 À faire | P6 | — |
 
