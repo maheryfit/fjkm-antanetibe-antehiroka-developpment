@@ -325,10 +325,15 @@ Content-Type: application/json
 | `GET /analytics/pages-heatmap` | `month` | `[{ pageId, name, days[7] }]` (lundi→dimanche ou dimanche→samedi selon `config`) |
 | `GET /analytics/monthly` | `years=2024,2025,2026` | `{ years[], values: { "2026": [12 mois] } }` |
 | `GET /analytics/buttons` | `month` | `[{ id, label, clicks }]` |
-| `GET /analytics/status` | — | dernière synchronisation (`syncedAt`, `status`) |
-| `POST /analytics/sync` | admin | `202` — lance la synchronisation GA4 (limitée) |
+| `GET /analytics/status` | — | `{ configured, status: never|ok|failed|not_configured, syncedAt, attemptedAt?, error? }` (jamais mis en cache) |
+| `POST /analytics/sync` | `dashboard:edit` (admin) | `202` + `{ status }` : `started` (lancée en arrière-plan, l'état se lit sur `/status`), `running`, `fresh` (+ `syncedAt` : la dernière réussite a moins de `ANALYTICS_CACHE_SECONDS`, GA4 n'est pas rappelé) ou `not_configured`. Limitée (`RATE_LIMIT_ACTIONS_*`) |
+| `GET /translations/coverage` | `fiteny:view` | `[{ locale, entityType, total, approved, machine, draft, missing, outdated }]` — fiches publiées seulement ; les photos n'y figurent pas encore |
 
 Les chiffres viennent de `analytics_metrics` (MySQL) ; la synchronisation GA4 est décrite dans [ARCHITECTURE.md](./ARCHITECTURE.md) (ADR-008).
+
+**Précisions** : les mois se lisent dans le fuseau `DISPLAY_TIMEZONE` ; « visiteurs » d'un mois = somme des utilisateurs actifs journaliers (approximation des visiteurs uniques mensuels) ; `incidents` compte `monitor_incidents` (zéro avant P5) ; `countries` garde `ANALYTICS_TOP_COUNTRIES` pays, le reste et `(not set)` vont sous `code: "other"` (`name` : « Hafa », l'interface le traduit) ; `pages-heatmap` : lundi → dimanche, `ANALYTICS_HEATMAP_PAGES` pages ; les pages sont comptées sans préfixe de langue ni paramètres. Requête invalide : `422`.
+
+**Cache** : chaque lecture est gardée `ANALYTICS_CACHE_SECONDS` (1 h) en mémoire, par endpoint et mois/années, avec au plus `ANALYTICS_CACHE_MAX_ENTRIES` entrées ; une synchronisation réussie le vide. Le back office réutilise ses chiffres autant de temps (`VITE_ANALYTICS_STALE_SECONDS`). L'affichage du tableau de bord n'appelle jamais GA4.
 
 ---
 

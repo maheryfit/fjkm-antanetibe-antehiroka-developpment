@@ -7,9 +7,14 @@ const DEFAULT_API_TIMEOUT_MS = 5000;
 const DEFAULT_COOKIE_NAME = 'fjkm_locale';
 const DEFAULT_COOKIE_DAYS = 365;
 const MAX_COOKIE_DAYS = 400;
+const DEFAULT_CONSENT_COOKIE_NAME = 'fjkm_consent';
+const DEFAULT_CONSENT_COOKIE_DAYS = 180;
+const DEFAULT_BUTTON_EVENT = 'button_click';
+const DEFAULT_BUTTON_PARAM = 'button_name';
 
 const url = z.url({ protocol: /^https?$/ });
 const flag = (fallback: 'true' | 'false') => z.enum(['true', 'false']).default(fallback).transform((value) => value === 'true');
+const eventName = (fallback: string) => z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'nom en minuscules, chiffres et _').default(fallback);
 const positive = (fallback: number) => z.coerce.number().int().min(1).default(fallback);
 
 const schema = z.object({
@@ -26,6 +31,14 @@ const schema = z.object({
   NEXT_PUBLIC_MAPS_EMBED_API_KEY: z.string().max(200).optional(),
   // Hôte seul (`media.example.org`, `localhost:4000`) : il entre dans la politique de contenu.
   NEXT_PUBLIC_API_MEDIA_HOST: z.string().regex(/^[A-Za-z0-9.-]+(:[0-9]{1,5})?$/).optional(),
+  // Vide ⇒ aucun script de mesure, aucun bandeau, aucun hôte de Google dans la politique de contenu.
+  NEXT_PUBLIC_GA4_MEASUREMENT_ID: z.string().regex(/^G-[A-Z0-9]{4,20}$/, 'identifiant de mesure GA4 attendu (G-XXXXXXXX)').optional(),
+  NEXT_PUBLIC_CONSENT_REQUIRED: flag('true'),
+  NEXT_PUBLIC_CONSENT_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).default(DEFAULT_CONSENT_COOKIE_NAME),
+  NEXT_PUBLIC_CONSENT_COOKIE_DAYS: positive(DEFAULT_CONSENT_COOKIE_DAYS).pipe(z.number().max(MAX_COOKIE_DAYS)),
+  // Doivent correspondre à ANALYTICS_BUTTON_EVENT_NAME et ANALYTICS_BUTTON_PARAM de l'API.
+  NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME: eventName(DEFAULT_BUTTON_EVENT),
+  NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM: eventName(DEFAULT_BUTTON_PARAM),
   WEB_PORT: z.coerce.number().int().min(1).default(DEFAULT_PORT),
 });
 
@@ -49,6 +62,13 @@ export function parseWebEnv(env: Record<string, string | undefined>) {
     localeCookie: { name: e.NEXT_PUBLIC_LOCALE_COOKIE_NAME, days: e.NEXT_PUBLIC_LOCALE_COOKIE_DAYS },
     mapsEmbedKey: e.NEXT_PUBLIC_MAPS_EMBED_API_KEY,
     mediaHost: e.NEXT_PUBLIC_API_MEDIA_HOST ?? new URL(e.API_INTERNAL_URL).host,
+    analytics: {
+      measurementId: e.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
+      consentRequired: e.NEXT_PUBLIC_CONSENT_REQUIRED,
+      cookie: { name: e.NEXT_PUBLIC_CONSENT_COOKIE_NAME, days: e.NEXT_PUBLIC_CONSENT_COOKIE_DAYS },
+      buttonEvent: e.NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME,
+      buttonParam: e.NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM,
+    },
     port: e.WEB_PORT,
   };
 }

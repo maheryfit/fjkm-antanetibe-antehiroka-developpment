@@ -6,6 +6,7 @@
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./paths": { "types": "./dist/paths.d.ts", "default": "./dist/paths.js" },
+    "./calendar": { "types": "./dist/calendar.d.ts", "default": "./dist/calendar.js" },
     "./translations": { "types": "./dist/translations.d.ts", "default": "./dist/translations.js" }
   },
   "scripts": {

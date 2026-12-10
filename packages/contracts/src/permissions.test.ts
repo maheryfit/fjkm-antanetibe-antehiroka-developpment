@@ -29,15 +29,15 @@ const validProblem = {
 };
 
 describe('permissions', () => {
-  it('catalogue : 50 permissions', () => {
-    expect(PERMISSION_CATALOG).toHaveLength(50);
+  it('catalogue : 51 permissions', () => {
+    expect(PERMISSION_CATALOG).toHaveLength(51);
     expect(MODULE_ACTIONS.logs).toEqual(['view', 'edit']);
     expect(MODULE_ACTIONS.toerana).toEqual(['view', 'edit', 'publish', 'translate']);
     expect(MODULE_ACTIONS.fiteny).toEqual(['view', 'edit']);
     expect(MODULE_ACTIONS.mpitandrina).not.toContain('translate');
   });
   it('admin a tout et est verrouillé', () => {
-    expect(granted('admin')).toHaveLength(50);
+    expect(granted('admin')).toHaveLength(51);
     expect(DEFAULT_ROLES.filter((r) => r.locked).map((r) => r.key)).toEqual(['admin']);
   });
   it('editor ne supprime pas', () => {

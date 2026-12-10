@@ -27,6 +27,23 @@ const split = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean);
 const url = z.url({ protocol: /^https?$/ });
+
+const ACCOUNT_UNREADABLE = 'clé de compte de service illisible (base64 d’un JSON avec client_email et private_key)';
+const accountSchema = z.object({ client_email: z.string().min(3), private_key: z.string().min(20), token_uri: z.string().optional() });
+/** La clé est décodée une fois ; aucun message d'erreur ne reprend la valeur reçue. */
+const serviceAccount = z
+  .string()
+  .transform((value, ctx) => {
+    try {
+      const found = accountSchema.safeParse(JSON.parse(Buffer.from(value, 'base64').toString('utf8')));
+      if (found.success) return found.data;
+    } catch {
+      // Base64 ou JSON illisible : même message sûr ci-dessous.
+    }
+    ctx.addIssue({ code: 'custom', message: ACCOUNT_UNREADABLE });
+    return z.NEVER;
+  });
+const eventName = (fallback: string) => z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'nom en minuscules, chiffres et _').default(fallback);
 const positive = (fallback: number) => integer(fallback, 1);
 const isOrigin = (value: string) => URL.canParse(value) && new URL(value).origin === value;
 const longEnough = (value: string) => Buffer.byteLength(value) >= MIN_SECRET_BYTES;
@@ -54,7 +71,13 @@ const schema = z.object({
   ALLOWED_ORIGINS: required
     .transform(split)
     .refine((items) => items.length > 0 && items.every(isOrigin), 'origines exactes attendues (sans chemin ni barre finale)'),
-  CORS_ORIGINS: z.string().default('').transform(split),
+  // Liste blanche exacte : ni joker, ni chemin, ni « null » (AUTH §9.2).
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform(split)
+    .refine((items) => items.every(isOrigin), 'origines exactes attendues (sans joker, chemin ni barre finale)'),
+  CORS_MAX_AGE_SECONDS: integer(defaults.CORS_MAX_AGE_SECONDS, 1, 86_400),
   DB_HOST: required,
   DB_PORT: port,
   DB_NAME: required,
@@ -122,6 +145,8 @@ const schema = z.object({
     .default(defaults.IMAGE_VARIANT_WIDTHS)
     .transform(split)
     .pipe(z.array(z.coerce.number<string>().int().min(10).max(9999))),
+  RATE_LIMIT_ACTIONS_MAX: positive(defaults.RATE_LIMIT_ACTIONS_MAX),
+  RATE_LIMIT_ACTIONS_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_ACTIONS_WINDOW_SECONDS),
   RATE_LIMIT_UPLOAD_MAX: positive(defaults.RATE_LIMIT_UPLOAD_MAX),
   RATE_LIMIT_UPLOAD_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_UPLOAD_WINDOW_SECONDS),
   STORAGE_PUBLIC_BASE_URL: url,
@@ -145,6 +170,29 @@ const schema = z.object({
   MONITOR_DEFAULT_SSL_DAYS: integer(defaults.MONITOR_DEFAULT_SSL_DAYS, 1, 90),
   SEED_CONTENT: flag('false'),
   SEED_DEMO: flag('false'),
+  DISPLAY_TIMEZONE: z
+    .string()
+    .refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone) || zone === 'UTC', 'fuseau IANA attendu (ex. Indian/Antananarivo)')
+    .default(defaults.DISPLAY_TIMEZONE),
+  GA4_PROPERTY_ID: z.string().regex(/^[0-9]{1,20}$/, 'numéro de propriété attendu (chiffres seulement)').optional(),
+  GA4_SERVICE_ACCOUNT_JSON_B64: serviceAccount.optional(),
+  GA4_API_BASE_URL: url.default(defaults.GA4_API_BASE_URL),
+  GA4_TOKEN_URL: url.default(defaults.GA4_TOKEN_URL),
+  ANALYTICS_TIMEOUT_MS: positive(defaults.ANALYTICS_TIMEOUT_MS),
+  ANALYTICS_CACHE_SECONDS: positive(defaults.ANALYTICS_CACHE_SECONDS),
+  ANALYTICS_CACHE_MAX_ENTRIES: integer(defaults.ANALYTICS_CACHE_MAX_ENTRIES, 1, 10_000),
+  ANALYTICS_TOP_COUNTRIES: integer(defaults.ANALYTICS_TOP_COUNTRIES, 1, 50),
+  ANALYTICS_TOP_BUTTONS: integer(defaults.ANALYTICS_TOP_BUTTONS, 1, 50),
+  ANALYTICS_HEATMAP_PAGES: integer(defaults.ANALYTICS_HEATMAP_PAGES, 1, 50),
+  ANALYTICS_REPORT_PAGE_SIZE: integer(defaults.ANALYTICS_REPORT_PAGE_SIZE, 1, 250_000),
+  ANALYTICS_REPORT_MAX_PAGES: integer(defaults.ANALYTICS_REPORT_MAX_PAGES, 1, 1000),
+  ANALYTICS_ASSERTION_TTL_SECONDS: integer(defaults.ANALYTICS_ASSERTION_TTL_SECONDS, 60, 3600),
+  ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS: integer(defaults.ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS, 0, 3000),
+  ANALYTICS_INSERT_CHUNK: integer(defaults.ANALYTICS_INSERT_CHUNK, 1, 5000),
+  ANALYTICS_SYNC_WINDOW_DAYS: integer(defaults.ANALYTICS_SYNC_WINDOW_DAYS, 1, 60),
+  ANALYTICS_SYNC_CRON: z.string().regex(/^([^ ]+ ){4}[^ ]+$/, 'expression cron à cinq champs').default(defaults.ANALYTICS_SYNC_CRON),
+  ANALYTICS_BUTTON_EVENT_NAME: eventName(defaults.ANALYTICS_BUTTON_EVENT_NAME),
+  ANALYTICS_BUTTON_PARAM: eventName(defaults.ANALYTICS_BUTTON_PARAM),
   SEED_IMAGES_DIR: z.string().min(1).default(defaults.SEED_IMAGES_DIR),
 });
 
@@ -172,12 +220,17 @@ function unsafeValues(env: Record<string, string>): string[] {
   for (const key of ['COOKIE_ACCESS_NAME', 'COOKIE_REFRESH_NAME']) {
     if (env[key]?.startsWith('__') && env.COOKIE_SECURE === 'false') problems.push(`${key}: préfixe impossible sans COOKIE_SECURE=true`);
   }
+  // Sans l'un des deux, aucune synchronisation n'est possible : mieux vaut le dire au démarrage.
+  if (Boolean(env.GA4_PROPERTY_ID) !== Boolean(env.GA4_SERVICE_ACCOUNT_JSON_B64)) {
+    problems.push('GA4_PROPERTY_ID et GA4_SERVICE_ACCOUNT_JSON_B64 vont ensemble : les deux, ou aucun');
+  }
   if (env.PASSWORD_BREACH_CHECK === 'true') problems.push('PASSWORD_BREACH_CHECK: contrôle pas encore disponible, laisser false');
   if (env.APP_ENV === 'production') {
     if (!env.COOKIE_ACCESS_NAME?.startsWith('__Host-')) problems.push('COOKIE_ACCESS_NAME: préfixe __Host- obligatoire en production');
     if (!env.COOKIE_REFRESH_NAME?.startsWith('__Secure-')) problems.push('COOKIE_REFRESH_NAME: préfixe __Secure- obligatoire en production');
     if (env.COOKIE_SAMESITE && env.COOKIE_SAMESITE !== 'strict') problems.push('COOKIE_SAMESITE: strict obligatoire en production');
     if (env.COOKIE_SECURE === 'false') problems.push('COOKIE_SECURE: doit valoir true en production');
+    if (env.CORS_ORIGINS) problems.push('CORS_ORIGINS: doit rester vide en production (l’admin est de même origine)');
     for (const key of ['DB_LOG_QUERIES', 'LOG_PRETTY', 'SEED_DEMO', 'API_DOCS_ENABLED']) {
       if (env[key] === 'true') problems.push(`${key}: interdit en production`);
     }
@@ -193,9 +246,65 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/** La clé du compte de service est lisible (`credentials`) mais jamais énumérée : ni `JSON.stringify`, ni journal ne la reprend. */
+function analytics(e: z.output<typeof schema>) {
+  const result: {
+    configured: boolean;
+    propertyId: string | undefined;
+    apiBaseUrl: string;
+    tokenUrl: string;
+    timeoutMs: number;
+    cacheSeconds: number;
+    cacheMaxEntries: number;
+    topCountries: number;
+    topButtons: number;
+    heatmapPages: number;
+    reportPageSize: number;
+    reportMaxPages: number;
+    assertionTtlSeconds: number;
+    tokenRenewMarginSeconds: number;
+    insertChunk: number;
+    lockName: string;
+    stateKey: string;
+    otherLabel: string;
+    syncWindowDays: number;
+    syncCron: string;
+    buttonEvent: string;
+    buttonParam: string;
+    credentials?: { clientEmail: string; privateKey: string; tokenUri: string };
+  } = {
+    configured: Boolean(e.GA4_PROPERTY_ID && e.GA4_SERVICE_ACCOUNT_JSON_B64),
+    propertyId: e.GA4_PROPERTY_ID,
+    apiBaseUrl: e.GA4_API_BASE_URL,
+    tokenUrl: e.GA4_TOKEN_URL,
+    timeoutMs: e.ANALYTICS_TIMEOUT_MS,
+    cacheSeconds: e.ANALYTICS_CACHE_SECONDS,
+    cacheMaxEntries: e.ANALYTICS_CACHE_MAX_ENTRIES,
+    topCountries: e.ANALYTICS_TOP_COUNTRIES,
+    topButtons: e.ANALYTICS_TOP_BUTTONS,
+    heatmapPages: e.ANALYTICS_HEATMAP_PAGES,
+    reportPageSize: e.ANALYTICS_REPORT_PAGE_SIZE,
+    reportMaxPages: e.ANALYTICS_REPORT_MAX_PAGES,
+    assertionTtlSeconds: e.ANALYTICS_ASSERTION_TTL_SECONDS,
+    tokenRenewMarginSeconds: e.ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS,
+    insertChunk: e.ANALYTICS_INSERT_CHUNK,
+    lockName: defaults.ANALYTICS_LOCK_NAME,
+    stateKey: defaults.ANALYTICS_STATE_KEY,
+    otherLabel: defaults.ANALYTICS_OTHER_LABEL,
+    syncWindowDays: e.ANALYTICS_SYNC_WINDOW_DAYS,
+    syncCron: e.ANALYTICS_SYNC_CRON,
+    buttonEvent: e.ANALYTICS_BUTTON_EVENT_NAME,
+    buttonParam: e.ANALYTICS_BUTTON_PARAM,
+  };
+  const account = e.GA4_SERVICE_ACCOUNT_JSON_B64;
+  if (!account) return result;
+  const credentials = Object.freeze({ clientEmail: account.client_email, privateKey: account.private_key, tokenUri: account.token_uri ?? e.GA4_TOKEN_URL });
+  return Object.defineProperty(result, 'credentials', { value: credentials, enumerable: false });
+}
+
 function shape(e: z.output<typeof schema>) {
   return {
-    app: { env: e.APP_ENV, nodeEnv: e.NODE_ENV },
+    app: { env: e.APP_ENV, nodeEnv: e.NODE_ENV, displayTimezone: e.DISPLAY_TIMEZONE },
     http: {
       host: e.API_HOST,
       port: e.API_PORT,
@@ -225,6 +334,10 @@ function shape(e: z.output<typeof schema>) {
     security: {
       allowedOrigins: e.ALLOWED_ORIGINS,
       corsOrigins: e.CORS_ORIGINS,
+      corsMaxAgeSeconds: e.CORS_MAX_AGE_SECONDS,
+      corsMethods: defaults.CORS_METHODS,
+      corsAllowedHeaders: defaults.CORS_ALLOWED_HEADERS,
+      corsExposedHeaders: defaults.CORS_EXPOSED_HEADERS,
       jwtSecrets: e.JWT_SECRETS,
       jwtIssuer: e.JWT_ISSUER,
       jwtAudience: e.JWT_AUDIENCE,
@@ -270,6 +383,7 @@ function shape(e: z.output<typeof schema>) {
       auth: { max: e.RATE_LIMIT_AUTH_MAX, windowSeconds: e.RATE_LIMIT_AUTH_WINDOW_SECONDS },
       private: { max: e.RATE_LIMIT_PRIVATE_MAX, windowSeconds: e.RATE_LIMIT_PRIVATE_WINDOW_SECONDS },
       upload: { max: e.RATE_LIMIT_UPLOAD_MAX, windowSeconds: e.RATE_LIMIT_UPLOAD_WINDOW_SECONDS },
+      actions: { max: e.RATE_LIMIT_ACTIONS_MAX, windowSeconds: e.RATE_LIMIT_ACTIONS_WINDOW_SECONDS },
       public: { max: e.RATE_LIMIT_PUBLIC_MAX, windowSeconds: e.RATE_LIMIT_PUBLIC_WINDOW_SECONDS },
     },
     // Relatif au dossier de l'API (et non au dossier de lancement).
@@ -299,6 +413,7 @@ function shape(e: z.output<typeof schema>) {
       uptimeMin: e.MONITOR_DEFAULT_UPTIME_MIN,
       sslDays: e.MONITOR_DEFAULT_SSL_DAYS,
     },
+    analytics: analytics(e),
     seed: { content: e.SEED_CONTENT, demo: e.SEED_DEMO, imagesDir: resolve(API_ROOT, e.SEED_IMAGES_DIR) },
     version: { version: e.APP_VERSION, commit: e.APP_COMMIT, builtAt: e.APP_BUILT_AT },
   };

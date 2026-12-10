@@ -17,8 +17,9 @@ import { seedExtras } from '../apps/api/src/db/seed/extras.js';
 import { systemClock } from '../apps/api/src/lib/clock.js';
 import { newId } from '../apps/api/src/lib/ids.js';
 import { testConfig, validEnv } from '../apps/api/tests/helpers/config.js';
+import { startFakeGa4, testServiceAccount } from '../apps/api/tests/helpers/fake-ga4.js';
 import { startTestDb } from '../apps/api/tests/helpers/mysql.js';
-import { ADMIN_EMAIL, ADMIN_PORT, ADMIN_URL, API_PORT, HEARTBEAT_SECONDS, LANDING_PORT, LANDING_URL, LOCK_SECONDS, MAIL_PATH, REVALIDATIONS_PATH, TRANSLATED_NOTE, adminPassword } from './env.js';
+import { GA4_FAKE, GA4_MEASUREMENT_ID, ADMIN_EMAIL, ADMIN_PORT, ADMIN_URL, API_PORT, HEARTBEAT_SECONDS, LANDING_PORT, LANDING_URL, LOCK_SECONDS, MAIL_PATH, REVALIDATIONS_PATH, TRANSLATED_NOTE, adminPassword } from './env.js';
 
 const mail = await new GenericContainer('axllent/mailpit')
   .withExposedPorts(8025, 1025)
@@ -46,8 +47,21 @@ const fakeLanding = createHttpServer((req, res) => {
 await new Promise<void>((resolve) => fakeLanding.listen(0, '127.0.0.1', resolve));
 const landing = `http://127.0.0.1:${(fakeLanding.address() as AddressInfo).port}`;
 
+// Faux GA4 : un vrai serveur HTTP local (jeton OAuth + rapports) ; l'API le lit comme elle lirait Google.
+const keys = testServiceAccount('replaced');
+const ga = await startFakeGa4(keys.publicKey);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Indian/Antananarivo' }).format(new Date()).replaceAll('-', '');
+ga.serve(['date'], [[[today], GA4_FAKE.visitors]]);
+ga.serve(['date', 'countryId'], [[[today, GA4_FAKE.country], GA4_FAKE.visitors]]);
+ga.serve(['date', 'pagePath'], [[[today, '/mg'], 5], [[today, '/fr/olona'], 2]]);
+ga.serve(['date', 'customEvent:button_name'], [[[today, 'directions'], GA4_FAKE.clicks]]);
+
 const env: Record<string, string> = {
   ...validEnv,
+  GA4_PROPERTY_ID: '123456789',
+  GA4_SERVICE_ACCOUNT_JSON_B64: Buffer.from(JSON.stringify({ ...keys.account, token_uri: `${ga.url}/token` })).toString('base64'),
+  GA4_API_BASE_URL: ga.url,
+  RATE_LIMIT_ACTIONS_MAX: '1000',
   API_PORT: String(API_PORT),
   ADMIN_PUBLIC_URL: ADMIN_URL,
   ALLOWED_ORIGINS: ADMIN_URL,
@@ -100,6 +114,7 @@ const webEnv = {
   // Les photos viennent du serveur du back office : la politique de contenu doit le permettre.
   NEXT_PUBLIC_API_MEDIA_HOST: new URL(ADMIN_URL).host,
   NEXT_PUBLIC_DEFAULT_LOCALE: env.DEFAULT_LOCALE,
+  NEXT_PUBLIC_GA4_MEASUREMENT_ID: GA4_MEASUREMENT_ID,
   // Long : un changement visible vient du webhook, pas de l'expiration.
   ISR_REVALIDATE_SECONDS: '3600',
   LANGUAGES_REVALIDATE_SECONDS: '5',

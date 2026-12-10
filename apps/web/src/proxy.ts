@@ -30,7 +30,7 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
 
   // Un nonce par requête. La politique passe aussi dans la requête : Next y lit le nonce pour ses propres scripts.
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
-  const policy = contentSecurityPolicy({ nonce, mediaHost: env.mediaHost, development: isDevelopment() });
+  const policy = contentSecurityPolicy({ nonce, mediaHost: env.mediaHost, development: isDevelopment(), measurementId: env.analytics.measurementId });
   const guarded = (response: NextResponse) => {
     response.headers.set('Content-Security-Policy', policy);
     return response;

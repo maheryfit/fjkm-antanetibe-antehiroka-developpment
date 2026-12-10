@@ -27,7 +27,7 @@ describe('configuration de l’authentification', () => {
       quality: 82,
       variantWidths: [480, 960, 1600],
     });
-    expect(config.rate).toEqual({ auth: { max: 10, windowSeconds: 900 }, private: { max: 300, windowSeconds: 60 }, upload: { max: 30, windowSeconds: 60 }, public: { max: 120, windowSeconds: 60 } });
+    expect(config.rate).toEqual({ auth: { max: 10, windowSeconds: 900 }, private: { max: 300, windowSeconds: 60 }, upload: { max: 30, windowSeconds: 60 }, actions: { max: 6, windowSeconds: 3600 }, public: { max: 120, windowSeconds: 60 } });
   });
   it.each(['http://a.test/', 'http://a.test/x', 'a.test'])('refuse « %s » comme origine', (origin) => {
     expect(() => load({ ALLOWED_ORIGINS: origin })).toThrow(/ALLOWED_ORIGINS/);

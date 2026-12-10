@@ -49,7 +49,7 @@ export interface RouteDef {
   access: Access;
   /** `origin-only` : pas de jeton CSRF (rafraîchissement et déconnexion). */
   csrf?: 'origin-only';
-  limit?: 'auth' | 'private' | 'upload' | 'public';
+  limit?: 'auth' | 'private' | 'upload' | 'public' | 'actions';
   /** Corps `multipart/form-data`, lu après les contrôles d'accès. */
   multipart?: boolean;
   body?: z.ZodType;

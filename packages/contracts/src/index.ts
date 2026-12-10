@@ -3,6 +3,8 @@ export * from './public.js';
 export * from './roles.js';
 export * from './problem.js';
 export * from './translations.js';
+export * from './analytics.js';
+export * from './calendar.js';
 export * from './auth.js';
 export * from './content/common.js';
 export * from './content/departments.js';

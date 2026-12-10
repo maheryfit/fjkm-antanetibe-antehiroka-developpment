@@ -91,5 +91,12 @@
     "jubilee": "Manidina mankany amin’ny tantaran’ny jobily…",
     "generic": "Eo am-panorenana ny tantara…",
     "photos": "Sary {loaded}/{total}"
+  },
+  "consent": {
+    "title": "Fandrefesana ny fitsidihana",
+    "text": "Mandrefy ny isan’ny mpitsidika ny tranokala amin’ny alalan’ny Google Analytics izahay, tsy misy dokam-barotra. Tsy misy fandrefesana atao raha tsy mahazo ny fanekenao.",
+    "accept": "Manaiky",
+    "refuse": "Mandà",
+    "manage": "Ovay ny safidiko momba ny fandrefesana"
   }
 }

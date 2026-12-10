@@ -28,7 +28,7 @@ const counts = async () => {
 };
 
 const expected = {
-  permissions: 50, roles: 4, role_permissions: 111, languages: 3, glossary_terms: 7, glossary_translations: 8,
+  permissions: 51, roles: 4, role_permissions: 112, languages: 3, glossary_terms: 7, glossary_translations: 8,
   content_translations: 0, timelines: 2, timeline_categories: 10, person_groups: 5, settings: 2, monitor_checks: 2, users: 0,
 };
 

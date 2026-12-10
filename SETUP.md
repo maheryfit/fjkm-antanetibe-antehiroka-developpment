@@ -128,11 +128,18 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `DB_LOG_QUERIES` | `false` | `true` : journalise le SQL Drizzle (local uniquement ; refusé en production) |
 | `API_DEBUG_PORT` | `9229` | Port de l'inspecteur Node (`npm run dev:debug`) ; local uniquement |
 | `TZ` | `UTC` | Fuseau du processus (laisser UTC) |
-| `DISPLAY_TIMEZONE` | `Indian/Antananarivo` | Fuseau d'affichage (exports, e-mails) |
+| `DISPLAY_TIMEZONE` | `Indian/Antananarivo` | Fuseau d'affichage (exports, e-mails, mois du tableau de bord, fenêtre de synchronisation GA4) |
 | `ADMIN_PUBLIC_URL` * | `http://localhost:5173` | Origine du back office (CSRF `Origin`, liens d'e-mail) |
 | `WEB_PUBLIC_URL` * | `http://localhost:3000` | Origine de la landing |
 | `ALLOWED_ORIGINS` * | `http://localhost:5173` | Origines autorisées pour les écritures (liste séparée par virgules) |
-| `CORS_ORIGINS` | `http://localhost:5173` | Liste blanche CORS (développement ; vide en production) |
+| `CORS_ORIGINS` | `http://localhost:5173` | Liste blanche CORS exacte (développement) : origines sans joker, chemin ni barre finale ; **vide en production** (refusé sinon) |
+| `CORS_MAX_AGE_SECONDS` | `600` | Durée pendant laquelle le navigateur retient une réponse préliminaire |
+| `ANALYTICS_TOP_COUNTRIES` · `ANALYTICS_TOP_BUTTONS` · `ANALYTICS_HEATMAP_PAGES` | `5` · `5` · `8` | Lignes montrées par l'anneau des pays (le reste va sous « Hafa »), la liste des boutons et la carte de chaleur des pages |
+| `ANALYTICS_REPORT_PAGE_SIZE` · `ANALYTICS_REPORT_MAX_PAGES` | `10000` · `100` | Lignes par appel à la Data API de GA4 et garde-fou sur le nombre d'appels d'un même rapport |
+| `ANALYTICS_ASSERTION_TTL_SECONDS` · `ANALYTICS_TOKEN_RENEW_MARGIN_SECONDS` | `3600` · `60` | Durée de l'assertion signée envoyée à Google (au plus 1 h) ; marge avant l'expiration du jeton pour en demander un nouveau |
+| `ANALYTICS_INSERT_CHUNK` | `500` | Lignes écrites par requête SQL à la synchronisation |
+| `ANALYTICS_CACHE_MAX_ENTRIES` | `200` | Plafond d'entrées du cache du tableau de bord (les mois et années demandés varient) ; la plus ancienne est évincée |
+| `ANALYTICS_CACHE_SECONDS` | `3600` | Durée de mise en cache des chiffres du tableau de bord (1 h) ; une synchronisation manuelle n'interroge pas GA4 tant que la dernière date de moins que cela |
 | `BODY_LIMIT_BYTES` | `1048576` | Taille max d'un corps JSON |
 | `REQUEST_TIMEOUT_MS` | `30000` | Délai max d'une requête |
 | `READY_TIMEOUT_MS` | `2000` | Délai max de la vérification de base par `/health/ready` |
@@ -172,6 +179,10 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `GA4_SERVICE_ACCOUNT_JSON_B64` | | Clé du compte de service (base64) |
 | `ANALYTICS_SYNC_CRON` | `15 2 * * *` | Synchronisation nocturne (UTC) |
 | `ANALYTICS_BUTTON_EVENT_NAME` · `ANALYTICS_BUTTON_PARAM` | `button_click` · `button_name` | Doit correspondre à la landing |
+| `ANALYTICS_TIMEOUT_MS` · `ANALYTICS_SYNC_WINDOW_DAYS` | `15000` · `7` | Délai d'un appel à GA4 ; nombre de jours relus à chaque synchronisation (GA4 corrige ses chiffres) |
+| `GA4_API_BASE_URL` · `GA4_TOKEN_URL` | adresses de Google | Ne se surchargent que pour les tests |
+
+`GA4_PROPERTY_ID` et `GA4_SERVICE_ACCOUNT_JSON_B64` vont ensemble. La clé n'est jamais journalisée ni renvoyée par l'API. Synchronisation nocturne : `npm run analytics:sync -w apps/api` lancée par le cron de la machine hôte (voir `ANALYTICS_SYNC_CRON`).
 | `MONITOR_ENABLED` | `true` | |
 | `MONITOR_INTERVAL_SECONDS` · `MONITOR_TIMEOUT_MS` | `300` · `10000` | |
 | `MONITOR_TARGET_WEB_URL` · `MONITOR_TARGET_API_URL` · `MONITOR_TARGET_CDN_URL` · `MONITOR_TARGET_DNS_HOST` | | Cibles seedées dans `monitor_checks` |
@@ -210,8 +221,10 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `ISR_REVALIDATE_SECONDS` | serveur | `300` | Rafraîchissement de repli |
 | `NEXT_PUBLIC_SITE_URL` * | public | `http://localhost:3000` | URL canonique (sitemap, Open Graph) |
 | `NEXT_PUBLIC_API_MEDIA_HOST` | public | `localhost:4000` | Hôte des photos autorisé par la Content-Security-Policy (défaut : celui d'`API_INTERNAL_URL`) ; il doit être celui de `STORAGE_PUBLIC_BASE_URL` côté API |
-| `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | public | | Vide ⇒ aucun script GA |
-| `NEXT_PUBLIC_CONSENT_REQUIRED` | public | `true` | Bandeau de consentement |
+| `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | public | `G-XXXXXXXXXX` | Vide ⇒ aucun script, aucun bandeau, aucun hôte de Google dans la politique de contenu |
+| `NEXT_PUBLIC_CONSENT_REQUIRED` | public | `true` | Bandeau de consentement ; `false` ⇒ la mesure part sans demander (déploiement privé seulement) |
+| `NEXT_PUBLIC_CONSENT_COOKIE_NAME` · `NEXT_PUBLIC_CONSENT_COOKIE_DAYS` | public | `fjkm_consent` · `180` | Cookie qui mémorise le choix (« granted » ou « denied », rien de personnel) |
+| `NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME` · `NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM` | public | `button_click` · `button_name` | Doivent être égaux à `ANALYTICS_BUTTON_EVENT_NAME` et `ANALYTICS_BUTTON_PARAM` de l'API ; le paramètre est à déclarer comme dimension personnalisée dans GA4 |
 | `NEXT_PUBLIC_MAPS_EMBED_API_KEY` | public | | Clé Maps Embed, **restreinte par référent** |
 | `NEXT_PUBLIC_SENTRY_DSN` · `SENTRY_DSN` | public / serveur | | |
 | `NEXT_PUBLIC_APP_ENV` · `NEXT_PUBLIC_RELEASE` | public | `local` · `dev` | |
@@ -233,6 +246,10 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `VITE_DEFAULT_LOCALE` * | `mg` | Langue d'interface par défaut (profil → navigateur → cette valeur) |
 | `VITE_LOCALE_STORAGE` | `profile` | Choix de langue conservé dans le **profil serveur** (`uiLocale`) ; aucune donnée sensible hors du serveur |
 | `VITE_QUERY_STALE_SECONDS` | `30` | `staleTime` TanStack Query |
+| `VITE_ANALYTICS_STALE_SECONDS` | `3600` | Durée pendant laquelle le tableau de bord réutilise ses chiffres sans les redemander (1 h, comme le cache de l'API) |
+| `VITE_ANALYTICS_OUTDATED_HOURS` | `36` | Âge de la dernière synchronisation au-delà duquel les données sont dites obsolètes |
+| `VITE_ANALYTICS_STATUS_POLL_SECONDS` | `3` | Intervalle de relecture de l'état pendant qu'une synchronisation tourne |
+| `VITE_ANALYTICS_YEARS_SHOWN` · `VITE_ANALYTICS_DEFAULT_YEARS` | `5` · `3` | Années proposées dans le filtre de l'histogramme et années cochées au départ |
 | `VITE_MAPS_JS_API_KEY` | | Clé Maps JavaScript, restreinte par référent |
 | `VITE_SENTRY_DSN` · `VITE_SENTRY_TRACES_SAMPLE_RATE` | | |
 | `ADMIN_PORT` · `DEV_API_PROXY_TARGET` | `5173` · `http://localhost:4000` | Lus par `vite.config.ts` (développement) |
@@ -268,6 +285,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run db:generate` / `db:migrate` / `db:seed` / `db:check` | Drizzle Kit, migrations, seed, dérive de schéma |
 | | `npm run user:create-admin` | Crée le premier administrateur |
 | | `npm run language:publish -- --code <code>` | Rend une langue publique (refusée sans messages d'interface) ; trace l'action dans l'audit |
+| | `npm run analytics:sync -w apps/api` | Relit GA4 (fenêtre de `ANALYTICS_SYNC_WINDOW_DAYS` jours) et réécrit `analytics_metrics` ; à lancer chaque nuit par le cron de l'hôte ; code de sortie non nul si GA4 refuse |
 | | `npm run content:purge` | Supprime pour de bon les contenus supprimés depuis plus de `SOFT_DELETE_PURGE_DAYS` jours, avec leurs photos (la planification viendra en P5) |
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |

@@ -273,7 +273,9 @@ Exception documentée : `POST /auth/logout` n'exige que la vérification `Origin
 Les valeurs de CSP sont produites à partir des variables d'environnement (hôtes Sentry, médias, Maps) par un gabarit (`infra/nginx/*.template`, `envsubst`) : **pas d'hôte en dur**.
 
 ### 9.2 CORS
-En production, l'admin est **same-origin** : CORS désactivé. En développement : liste blanche exacte `CORS_ORIGINS`, `credentials: true`, méthodes et en-têtes listés, jamais `*` avec les cookies.
+En production, l'admin est **same-origin** : CORS désactivé (`CORS_ORIGINS` doit rester vide, la configuration le refuse sinon). En développement : liste blanche exacte `CORS_ORIGINS` (origines sans joker, chemin ni barre finale ; `null` refusé), `credentials: true`, jamais `*` avec les cookies.
+
+Comportement (`apps/api/src/middleware/cors.ts`) : l'origine n'est renvoyée que si elle figure **exactement** dans la liste (casse, schéma et port compris) ; méthodes (`GET, POST, PUT, PATCH, DELETE`) et en-têtes (`Content-Type, X-CSRF-Token, If-Match`) forment une liste **fixe**, jamais le reflet de la demande ; `Authorization` n'est pas permis (les jetons vivent dans des cookies) ; `Vary: Origin` partout ; une requête préliminaire refusée (origine, méthode ou en-tête hors liste) reçoit `204` sans en-tête CORS et n'atteint aucune route ; une requête préliminaire acceptée n'exige ni session ni jeton CSRF et dure `CORS_MAX_AGE_SECONDS`. CORS ne remplace pas la vérification `Origin` des écritures (§7) ni le jeton CSRF.
 
 ### 9.3 Entrées et sorties
 - **Zod strict** (`.strict()`) sur chaque corps, paramètre et requête : champs inconnus rejetés (pas de *mass assignment*).

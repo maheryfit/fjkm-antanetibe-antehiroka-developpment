@@ -28,7 +28,8 @@ export const CONTENT_MODULES: readonly ModuleId[] = [
 
 /** `translate` n'existe que sur les modules qui ont des champs traduisibles. */
 export const MODULE_ACTIONS: Record<ModuleId, readonly ActionId[]> = {
-  dashboard: ['view'],
+  // `edit` : lancer la synchronisation des mesures (accordé au seul rôle admin par défaut).
+  dashboard: ['view', 'edit'],
   olona: ACTIONS,
   mpitandrina: ['view', 'create', 'edit', 'delete', 'publish'],
   fiainana: ACTIONS,
