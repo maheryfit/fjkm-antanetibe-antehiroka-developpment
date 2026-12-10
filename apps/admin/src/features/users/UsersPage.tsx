@@ -80,10 +80,10 @@ export function UsersPage() {
       header: t('status'),
       sortKey: 'status',
       cell: (user) => (
-        <>
-          <span aria-hidden="true">{STATUS_ICONS[statusOf(user)]} </span>
+        <span className="badge">
+          <span aria-hidden="true">{STATUS_ICONS[statusOf(user)]}</span>
           <span>{t(`statusValues.${statusOf(user)}`)}</span>
-        </>
+        </span>
       ),
     },
     {

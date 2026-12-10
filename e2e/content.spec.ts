@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, request, test, type Page } from '@playwright/test';
 import { ADMIN_URL, REVALIDATIONS_PATH } from './env';
-import { admin, adminApi, button, fr, heading, newPage, signIn, t } from './fixtures';
+import { admin, adminApi, button, fr, heading, newPage, signIn, t, openMenu } from './fixtures';
 
 const c = t.content;
 /** Image valide d'un pixel : assez pour passer le ré-encodage de l'API. */
@@ -24,6 +24,7 @@ async function createPerson(name: string) {
   return id;
 }
 async function openPersons(page: Page, name?: string) {
+  await openMenu(page);
   await page.getByRole('link', { name: t.nav.persons }).click();
   await expect(heading(page, t.nav.persons)).toBeVisible();
   if (name) await page.getByLabel(c.search, { exact: true }).fill(name);

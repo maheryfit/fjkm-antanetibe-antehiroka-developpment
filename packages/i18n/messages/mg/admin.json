@@ -16,7 +16,11 @@
   },
   "shell": {
     "language": "Fiteny",
-    "signOut": "Hivoaka"
+    "signOut": "Hivoaka",
+    "menu": "Sokafy ny menio",
+    "brandSub": "Back office",
+    "groupContent": "Votoatiny",
+    "groupSystem": "Rafitra"
   },
   "login": {
     "title": "Hiditra",
@@ -32,7 +36,11 @@
     "notice": {
       "revoked": "Tapitra ny fidiranao. Midira indray.",
       "expired": "Lany daty ny fidiranao. Midira indray."
-    }
+    },
+    "artTitle": "Back office",
+    "artText": "Ny votoatiny, ny mpampiasa ary ny tranonkala, eo am-pelatanana.",
+    "place": "Antehiroka, Antananarivo",
+    "footer": "© {year} FJKM Antanetibe Fitiavana · Antehiroka, Antananarivo"
   },
   "forgot": {
     "title": "Hanavao ny teny miafina",

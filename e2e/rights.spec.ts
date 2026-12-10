@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { admin, adminApi, button, field, fr, heading, newPage, signIn, t } from './fixtures';
+import { admin, adminApi, button, field, fr, heading, newPage, signIn, t, openMenu } from './fixtures';
 
 const serious = async (page: Page) =>
   (await new AxeBuilder({ page }).analyze()).violations
@@ -80,6 +80,7 @@ test('accessibilité : connexion, utilisateurs, rôles et tiroir @mobile', async
     [t.nav.users, t.nav.users],
     [t.nav.roles, t.nav.roles],
   ] as const) {
+    await openMenu(page);
     await page.getByRole('link', { name: link }).click();
     await expect(heading(page, title)).toBeVisible();
     await expect(page.getByRole('table')).toBeVisible();

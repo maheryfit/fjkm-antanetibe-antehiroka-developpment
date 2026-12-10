@@ -1,7 +1,9 @@
 .card {
-  padding: var(--space-5);
-  border-radius: var(--radius-md);
+  padding: var(--space-5) 20px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: var(--shadow-1);
+  box-shadow: var(--shadow-card);
+  min-inline-size: 0;
 }

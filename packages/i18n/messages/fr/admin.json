@@ -16,7 +16,11 @@
   },
   "shell": {
     "language": "Langue",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "menu": "Ouvrir le menu",
+    "brandSub": "Back office",
+    "groupContent": "Contenu",
+    "groupSystem": "Système"
   },
   "login": {
     "title": "Connexion",
@@ -32,7 +36,11 @@
     "notice": {
       "revoked": "Votre session a été fermée. Reconnectez-vous.",
       "expired": "Votre session a expiré. Reconnectez-vous."
-    }
+    },
+    "artTitle": "Back office",
+    "artText": "Le contenu, les comptes et le site, à portée de main.",
+    "place": "Antehiroka, Antananarivo",
+    "footer": "© {year} FJKM Antanetibe Fitiavana · Antehiroka, Antananarivo"
   },
   "forgot": {
     "title": "Réinitialiser le mot de passe",

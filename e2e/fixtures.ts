@@ -79,7 +79,14 @@ export async function fillLogin(page: Page, who: { email: string; password: stri
 export async function signIn(page: Page, who: { email: string; password: string }, remember = false) {
   await page.goto('/#/login');
   await fillLogin(page, who, remember);
-  await expect(button(page, t.shell.signOut)).toBeVisible();
+  // On a narrow screen the account block sits in the side menu, closed behind the burger button.
+  await expect(button(page, t.shell.signOut).or(button(page, t.shell.menu))).toBeVisible();
+}
+
+/** Opens the side menu when the screen is too narrow to show it. */
+export async function openMenu(page: Page) {
+  const burger = button(page, t.shell.menu);
+  if (await burger.isVisible()) await burger.click();
 }
 
 export async function newPage(browser: Browser) {
