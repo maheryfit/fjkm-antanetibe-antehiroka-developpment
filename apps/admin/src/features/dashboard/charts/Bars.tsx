@@ -7,6 +7,7 @@ import styles from './charts.module.css';
 import { gridColor, motionOptions, seriesColor, textColor } from './theme';
 
 const BAR_RADIUS = 4;
+const ASPECT_RATIO = 3.5;
 
 /** Une série par année, couleur stable d'une année à l'autre (filtrer les autres ne la change pas). */
 export function Bars({ label, years, values }: { label: string; years: number[]; values: Record<string, number[]> }) {
@@ -22,6 +23,8 @@ export function Bars({ label, years, values }: { label: string; years: number[];
       : { labels: months, datasets: years.map((year) => ({ label: String(year), data: values[String(year)] ?? [], backgroundColor: seriesColor(year), borderRadius: BAR_RADIUS })) },
     options: {
       responsive: true,
+      // Wide card: a low chart, as in the prototype.
+      aspectRatio: ASPECT_RATIO,
       scales: { x: { grid: { display: false }, ticks: { color: textColor() } }, y: { beginAtZero: true, grid: { color: gridColor() }, ticks: { color: textColor(), precision: 0 } } },
       plugins: { legend: { display: !yearly, position: 'top', align: 'start', labels: { color: textColor(), usePointStyle: true, pointStyle: 'rectRounded' } } },
       ...motionOptions(),

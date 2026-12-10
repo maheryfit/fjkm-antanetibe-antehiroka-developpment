@@ -246,3 +246,35 @@
   border: var(--border-width) solid var(--color-border);
   text-align: start;
 }
+
+/* Wide chart card of the prototype: title on the left, filters on the same line, the chart underneath. */
+.wide section {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wide section h2 {
+  margin-inline-end: auto;
+}
+
+/* Chart.js measures its parent: the figure keeps its box and takes the whole line. */
+.wide figure {
+  flex: 1 1 100%;
+  order: 1;
+}
+
+@media (min-width: 1100px) {
+  /* Chart | Table sits at the end of the first line, after the other filters. */
+  .wide figure > div:first-child {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .wide section > div {
+    margin-inline-end: 200px;
+  }
+}

@@ -24,7 +24,7 @@ export function Donut({ label, items, valueLabel }: { label: string; items: Donu
     options: { responsive: true, plugins: { legend: { display: false } }, ...motionOptions() },
   };
   return (
-    <>
+    <div className={styles.pie}>
     <ChartFigure
       label={label}
       summary={items.map((item) => `${item.label} ${item.value}`).join(', ')}
@@ -44,6 +44,6 @@ export function Donut({ label, items, valueLabel }: { label: string; items: Donu
         ))}
       </ul>
     )}
-    </>
+    </div>
   );
 }

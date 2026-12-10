@@ -141,3 +141,9 @@
 .scroll {
   overflow-x: auto;
 }
+
+/* The pie of the prototype is small and centred. */
+.pie figure {
+  inline-size: min(100%, 280px);
+  margin-inline: auto;
+}
