@@ -9,6 +9,7 @@ export interface Failure {
   status: number;
   path: string;
   error: unknown;
+  requestId?: string;
 }
 
 const MESSAGE_MAX = 500;

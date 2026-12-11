@@ -13,6 +13,7 @@ import { Analytics } from '../../consent/Analytics';
 import { ConsentBanner } from '../../consent/ConsentBanner';
 import { ConsentProvider } from '../../consent/ConsentProvider';
 import { ManageConsent } from '../../consent/ManageConsent';
+import { WebVitals } from '../../consent/WebVitals';
 import { SiteFooter } from '../../components/SiteFooter';
 import { SiteHeader } from '../../components/SiteHeader';
 import { SkipLink } from '../../components/SkipLink';
@@ -68,7 +69,10 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
         <NextIntlClientProvider>
           <ConsentProvider enabled={measured} consentRequired={analytics.consentRequired} cookie={analytics.cookie}>
             {analytics.measurementId && (
-              <Analytics measurementId={analytics.measurementId} nonce={nonce} buttonEvent={analytics.buttonEvent} buttonParam={analytics.buttonParam} />
+              <>
+                <Analytics measurementId={analytics.measurementId} nonce={nonce} buttonEvent={analytics.buttonEvent} buttonParam={analytics.buttonParam} />
+                <WebVitals />
+              </>
             )}
             <RouteLoader />
             <SkipLink />

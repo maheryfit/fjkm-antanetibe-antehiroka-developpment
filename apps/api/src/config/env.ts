@@ -180,6 +180,13 @@ const schema = z.object({
   MONITOR_DEFAULT_SLOW_MS: integer(defaults.MONITOR_DEFAULT_SLOW_MS, 100, 10_000),
   MONITOR_DEFAULT_UPTIME_MIN: z.coerce.number().min(90).max(100).default(defaults.MONITOR_DEFAULT_UPTIME_MIN),
   MONITOR_DEFAULT_SSL_DAYS: integer(defaults.MONITOR_DEFAULT_SSL_DAYS, 1, 90),
+  SENTRY_DSN: url.optional(),
+  SENTRY_ENVIRONMENT: z.string().default(defaults.SENTRY_ENVIRONMENT),
+  SENTRY_RELEASE: z.string().default(defaults.SENTRY_RELEASE),
+  SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(defaults.SENTRY_TRACES_SAMPLE_RATE),
+  METRICS_ENABLED: flag('true'),
+  METRICS_PORT: integer(defaults.METRICS_PORT, 1, 65_535),
+  METRICS_BEARER_TOKEN: z.string().min(16).optional(),
   SEED_CONTENT: flag('false'),
   SEED_DEMO: flag('false'),
   DISPLAY_TIMEZONE: z
@@ -413,6 +420,8 @@ function shape(e: z.output<typeof schema>) {
     translation: { serveOutdated: e.TRANSLATION_SERVE_OUTDATED },
     retention: { softDeleteDays: e.SOFT_DELETE_PURGE_DAYS, connectionLogDays: e.LOG_RETENTION_DAYS_CONNECTION, errorLogDays: e.LOG_RETENTION_DAYS_ERRORS, monitorDays: e.MONITOR_RETENTION_DAYS, auditDays: e.AUDIT_RETENTION_DAYS, sessionDays: e.SESSION_PURGE_DAYS, tokenDays: e.TOKEN_PURGE_DAYS },
     jobs: { enabled: e.JOBS_ENABLED, tickSeconds: e.JOBS_TICK_SECONDS, dailyHourUtc: e.JOBS_DAILY_HOUR_UTC },
+    sentry: { dsn: e.SENTRY_DSN, environment: e.SENTRY_ENVIRONMENT, release: e.SENTRY_RELEASE, tracesSampleRate: e.SENTRY_TRACES_SAMPLE_RATE },
+    metrics: { enabled: e.METRICS_ENABLED, port: e.METRICS_PORT, token: e.METRICS_BEARER_TOKEN },
     exports: { maxRows: e.EXPORT_MAX_ROWS },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET, timeoutMs: e.REVALIDATE_TIMEOUT_MS },
     monitor: {

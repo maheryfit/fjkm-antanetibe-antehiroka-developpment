@@ -10,10 +10,13 @@ interface Options {
   development: boolean;
   /** Identifiant de mesure GA4 : sans lui, aucun hôte de Google n'est ouvert. */
   measurementId?: string | undefined;
+  /** DSN public de Sentry : seul son hôte est ouvert. */
+  sentryDsn?: string | undefined;
 }
 
 /** Politique de la landing (AUTHENTICATION & SECURITY §9.1). Les styles en ligne restent permis : Next en pose. */
-export function contentSecurityPolicy({ nonce, mediaHost, development, measurementId }: Options): string {
+export function contentSecurityPolicy({ nonce, mediaHost, development, measurementId, sentryDsn }: Options): string {
+  const sentry = sentryDsn ? ` ${new URL(sentryDsn).origin}` : '';
   const google = (kind: keyof typeof GOOGLE_TAG_ORIGINS) => (measurementId ? ` ${GOOGLE_TAG_ORIGINS[kind].join(' ')}` : '');
   return [
     "default-src 'self'",
@@ -21,7 +24,7 @@ export function contentSecurityPolicy({ nonce, mediaHost, development, measureme
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${mediaHost}${google('image')}`,
     "font-src 'self'",
-    `connect-src 'self'${google('connect')}`,
+    `connect-src 'self'${google('connect')}${sentry}`,
     `frame-src ${MAP_FRAME_ORIGINS.join(' ')}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",

@@ -27,6 +27,7 @@
       "body": "Misy olana amin’ny « {name} » : {reason}.\n\nJereo ny fanaraha-maso :\n{url}"
     }
   },
+  "errorReference": "(laharana : {id})",
   "monitorReason": {
     "timeout": "tsy namaly ara-potoana",
     "unreachable": "tsy tratra",

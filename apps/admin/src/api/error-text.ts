@@ -6,6 +6,9 @@ export function useErrorText(): (error: unknown, seconds?: number) => string {
   const t = useTranslations('common');
   return (error, seconds) => {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
-    return t(`errors.${code}`, { seconds: seconds ?? (error instanceof ApiError ? (error.retryAfterSeconds ?? 0) : 0) });
+    const text = t(`errors.${code}`, { seconds: seconds ?? (error instanceof ApiError ? (error.retryAfterSeconds ?? 0) : 0) });
+    // Une panne du serveur se retrouve dans ses journaux et dans Sentry par cette référence.
+    const reference = error instanceof ApiError && error.status >= 500 ? error.requestId : undefined;
+    return reference ? `${text} ${t('errorReference', { id: reference })}` : text;
   };
 }

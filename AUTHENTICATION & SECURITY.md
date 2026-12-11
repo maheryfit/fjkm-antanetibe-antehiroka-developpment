@@ -323,7 +323,7 @@ Les cibles du module de monitoring viennent de la configuration, pas d'une saisi
 | Connexions | `connection_logs` | connexion, échec, déconnexion, verrouillage, rejeu, changement de mot de passe : e-mail, IP, pays/ville, appareil, raison |
 | Audit | `audit_log` | toute écriture de contenu/utilisateur/droits : qui, quand, quoi, diff **sans secret** |
 | Applicatif | logs JSON (pino) | `requestId`, route, statut, durée ; **redaction** de `cookie`, `set-cookie`, `authorization`, `password*`, `token*` |
-| Erreurs | Sentry + `error_logs` | pile, contexte, `release` ; données personnelles désactivées (`sendDefaultPii: false`), filtre `beforeSend` |
+| Erreurs | Sentry + `error_logs` | pile, contexte, `release` ; collecte de données personnelles coupée (`dataCollection` : le SDK collecte tout par défaut), puis nettoyage `beforeSend` des jetons d’URL, adresses, cookies, en-têtes et corps (`contracts/observability`) |
 
 Vie privée :
 - Landing : **bandeau de consentement** avant GA4 (Consent Mode v2, `analytics_storage` refusé par défaut), anonymisation d'IP, aucun cookie tiers hors GA4/Maps.

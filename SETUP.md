@@ -191,8 +191,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `EXPORT_MAX_ROWS` | `50000` | |
 | `REVALIDATE_URL` * · `REVALIDATE_SECRET` * · `REVALIDATE_TIMEOUT_MS` | `http://localhost:3000/api/revalidate` · · `3000` | Webhook vers la landing (en-tête `X-Revalidate-Secret`) ; coupure au délai, l'échec est seulement journalisé |
 | `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
-| `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0.1` | |
-| `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus (port interne) |
+| `SENTRY_ENVIRONMENT` · `SENTRY_RELEASE` · `SENTRY_TRACES_SAMPLE_RATE` | `local` · `dev` · `0` | Les traces de l'API demandent le démarrage par `npm start` ou `npm run dev` (`--import ./instrument`) |
+| `METRICS_ENABLED` · `METRICS_PORT` · `METRICS_BEARER_TOKEN` | `true` · `9100` · | Prometheus sur `GET /metrics`, port interne à ne pas exposer ; jeton (16 caractères au moins) exigé s'il est renseigné |
 | `PUBLIC_MAX_AGE_SECONDS` · `PUBLIC_STALE_SECONDS` | `60` · `300` | `Cache-Control: public, max-age, stale-while-revalidate` des routes `/public/*` |
 | `API_DOCS_ENABLED` | `false` | Expose `GET /api/v1/openapi.json` (déduit des routes) ; refusé au démarrage en production. `npm run openapi` écrit le même document dans `apps/api/openapi.json` |
 | `SEED_IMAGES_DIR` | `../../fjkm-antanetibe/public` | Photos du prototype lues par le seed du contenu (relatif à `apps/api`) |

@@ -39,6 +39,9 @@ const schema = z.object({
   // Doivent correspondre à ANALYTICS_BUTTON_EVENT_NAME et ANALYTICS_BUTTON_PARAM de l'API.
   NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME: eventName(DEFAULT_BUTTON_EVENT),
   NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM: eventName(DEFAULT_BUTTON_PARAM),
+  // Vides ⇒ aucun suivi d'erreurs : le SDK n'est même pas chargé.
+  NEXT_PUBLIC_SENTRY_DSN: url.optional(),
+  SENTRY_DSN: url.optional(),
   WEB_PORT: z.coerce.number().int().min(1).default(DEFAULT_PORT),
 });
 
@@ -69,6 +72,7 @@ export function parseWebEnv(env: Record<string, string | undefined>) {
       buttonEvent: e.NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME,
       buttonParam: e.NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM,
     },
+    sentry: { publicDsn: e.NEXT_PUBLIC_SENTRY_DSN, dsn: e.SENTRY_DSN },
     port: e.WEB_PORT,
   };
 }

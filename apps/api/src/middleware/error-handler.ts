@@ -28,7 +28,7 @@ export const errorHandler =
       // Sans attendre : la réponse ne dépend pas du journal. Le motif de la route, pas l'adresse saisie.
       if (appError.code !== 'NOT_READY') {
         const pattern = (req.route as { path?: string } | undefined)?.path;
-        void record?.({ status: appError.status, path: pattern ?? req.path, error });
+        void record?.({ status: appError.status, path: pattern ?? req.path, error, requestId });
       }
     }
     if (res.headersSent) return next(error);

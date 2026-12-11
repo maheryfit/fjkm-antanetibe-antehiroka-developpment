@@ -6,6 +6,8 @@ import { buildJobs } from './jobs/index.js';
 import { createScheduler } from './jobs/scheduler.js';
 import { systemClock } from './lib/clock.js';
 import { newId } from './lib/ids.js';
+import { createMetrics } from './lib/metrics.js';
+import { captureFailure } from './lib/sentry.js';
 import { smtpMailer } from './lib/mailer.js';
 import { httpRevalidator } from './lib/revalidate.js';
 import { createPermissionCache } from './middleware/authorize.js';
@@ -24,13 +26,24 @@ const mailer = smtpMailer(config);
 const definitions = createModules({ ...shared, ids: newId, logger, mailer, revalidator: httpRevalidator(config, logger) });
 const monitor = createMonitor({ ...shared, logger, mailer });
 
+const metrics = config.metrics.enabled ? createMetrics({ dbConnectionsInUse: database.inUse }) : undefined;
+const record = createErrorRecorder({ db: database.db, clock: systemClock, logger });
 const app = createApp({
   config,
   logger,
   checkDb: () => database.ping(config.http.readyTimeoutMs),
   routes: (router) => mount(router, definitions, shared),
-  recordError: createErrorRecorder({ db: database.db, clock: systemClock, logger }),
+  recordError: (failure) => {
+    captureFailure(failure.error, { request_id: failure.requestId ?? '', route: failure.path });
+    return record(failure);
+  },
+  ...(metrics && { observe: metrics.requests(config.http.basePath) }),
 });
+// Port interne, jamais exposé par le proxy ; un port déjà pris n'arrête pas l'API.
+metrics
+  ?.server(config.metrics.token)
+  .on('error', (error) => logger.error({ err: error }, 'métriques indisponibles'))
+  .listen(config.metrics.port, config.http.host);
 const server = app.listen(config.http.port, config.http.host, (error) => {
   if (error) {
     logger.fatal({ err: error }, 'écoute impossible');
@@ -41,7 +54,8 @@ const server = app.listen(config.http.port, config.http.host, (error) => {
 server.requestTimeout = config.http.requestTimeoutMs;
 
 if (config.jobs.enabled) {
-  const scheduler = createScheduler({ ...shared, logger, jobs: buildJobs({ ...shared, ids: newId, monitor }) });
+  const jobs = buildJobs({ ...shared, ids: newId, monitor });
+  const scheduler = createScheduler({ ...shared, logger, jobs, ...(metrics && { onRun: metrics.jobRun }) });
   setInterval(() => void scheduler.tick(), config.jobs.tickSeconds * 1000).unref();
 }
 

@@ -10,6 +10,9 @@ const schema = z.object({
   VITE_DEFAULT_LOCALE: z.enum(UI_LOCALES),
   VITE_APP_ENV: z.string().default('local'),
   VITE_RELEASE: z.string().default('dev'),
+  // Vide ⇒ aucun suivi d'erreurs : le SDK n'est même pas chargé.
+  VITE_SENTRY_DSN: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).default(''),
+  VITE_SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
   VITE_AUTH_CHANNEL_NAME: z.string().min(1).default('fjkm-auth'),
   VITE_AUTH_HEARTBEAT_SECONDS: z.coerce.number().int().positive().default(60),
   VITE_QUERY_STALE_SECONDS: z.coerce.number().int().min(0).default(30),
@@ -33,6 +36,7 @@ export function parseAdminEnv(env: Record<string, unknown>) {
     defaultLocale: e.VITE_DEFAULT_LOCALE,
     appEnv: e.VITE_APP_ENV,
     release: e.VITE_RELEASE,
+    sentry: { dsn: e.VITE_SENTRY_DSN, tracesSampleRate: e.VITE_SENTRY_TRACES_SAMPLE_RATE },
     authChannelName: e.VITE_AUTH_CHANNEL_NAME,
     heartbeatSeconds: e.VITE_AUTH_HEARTBEAT_SECONDS,
     queryStaleSeconds: e.VITE_QUERY_STALE_SECONDS,
