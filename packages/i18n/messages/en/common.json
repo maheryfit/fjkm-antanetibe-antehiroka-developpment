@@ -21,7 +21,19 @@
     "passwordChanged": {
       "subject": "Your password was changed",
       "body": "Hello {name},\n\nYour password was changed. If it was not you, contact the administrator right away."
+    },
+    "monitorAlert": {
+      "subject": "Monitoring: {name}",
+      "body": "There is a problem with “{name}”: {reason}.\n\nOpen monitoring:\n{url}"
     }
+  },
+  "monitorReason": {
+    "timeout": "the response timed out",
+    "unreachable": "the target is unreachable",
+    "dns": "domain name not found (DNS)",
+    "status": "HTTP response {value}",
+    "slow": "slow response ({value} ms)",
+    "ssl": "days left on the SSL certificate: {value}"
   },
   "errors": {
     "BAD_REQUEST": "Invalid request.",

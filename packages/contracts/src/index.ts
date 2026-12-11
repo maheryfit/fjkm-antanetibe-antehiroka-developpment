@@ -16,5 +16,6 @@ export * from './content/persons.js';
 export * from './content/timeline-entries.js';
 export * from './matrix.js';
 export * from './media.js';
+export * from './monitoring.js';
 export * from './roles-api.js';
 export * from './users.js';

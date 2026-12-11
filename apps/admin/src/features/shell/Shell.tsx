@@ -84,12 +84,13 @@ const ICONS: Record<Section['label'], ReactNode> = {
       <path d="M2.5 16c.5-2.7 2.2-4 4.5-4s4 1.3 4.5 4M12.5 12.5c2 0 3.7.9 4.3 3.5" />
     </>
   ),
+  monitor: <path d="M2.5 10h3l2-5 3 10 2-5h5" />,
 };
 
 const GROUPS = [
   { title: null, labels: ['home'] },
   { title: 'groupContent', labels: ['persons', 'pastors', 'fiainana', 'fiangonana', 'departments', 'jubilees'] },
-  { title: 'groupSystem', labels: ['places', 'logs', 'users', 'roles'] },
+  { title: 'groupSystem', labels: ['places', 'logs', 'users', 'roles', 'monitor'] },
 ] as const;
 
 const MENU = 'side';
