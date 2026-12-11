@@ -206,7 +206,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | ✅ Fait | P3 | API §9 |
 | API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | ✅ Fait | P3 | ARCH |
 | API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | ✅ Fait (P4) | P4 | ADR-008 |
-| API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
+| API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | ✅ Fait | P5 | API §7 |
 | API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | ✅ Fait | P5 | API §8 |
 | API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | ✅ Fait | P0/P5 | DEBUGGING §3 |
 | API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | ✅ Fait | P4/P5 | DATABASE §6 |

@@ -1,8 +1,8 @@
-import type { ConnectionLogDto, ErrorLogDto } from '@fjkm/contracts';
+import type { AuditDto, ConnectionLogDto, ErrorLogDto } from '@fjkm/contracts';
 import { and, desc, eq, gte, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
-import { connectionLogs, errorLogs, users } from '../../db/schema/index.js';
+import { auditLog, connectionLogs, errorLogs, users } from '../../db/schema/index.js';
 import type { Auth } from '../../http/routes.js';
 import { writeAudit } from '../../lib/audit.js';
 import type { Clock } from '../../lib/clock.js';
@@ -97,6 +97,39 @@ export function createLogService({ config, db, clock }: { config: Config; db: Da
     },
     async errors(query: LogQuery) {
       return { data: await errorRows(query, query.pageSize, offsetOf(query)), meta: meta(query, await count(errorLogs, errorWhere(query))) };
+    },
+    /** Lecture du journal d'audit (API.md §7), du plus récent au plus ancien. */
+    async audits(query: { range: string; page: number; pageSize: number; entity?: string | undefined; entityId?: string | undefined; userId?: string | undefined }) {
+      const from = since(query.range);
+      const where = and(
+        from && gte(auditLog.ts, from),
+        query.entity ? eq(auditLog.entity, query.entity) : undefined,
+        query.entityId ? eq(auditLog.entityId, query.entityId) : undefined,
+        query.userId ? eq(auditLog.userId, query.userId) : undefined,
+      );
+      const found = await db
+        .select({ entry: auditLog, userName: users.name })
+        .from(auditLog)
+        .leftJoin(users, eq(users.id, auditLog.userId))
+        .where(where)
+        .orderBy(desc(auditLog.ts), desc(auditLog.id))
+        .limit(query.pageSize)
+        .offset((query.page - 1) * query.pageSize);
+      const [counted] = await db.select({ total: sql<number>`count(*)` }).from(auditLog).where(where);
+      const total = Number(counted?.total ?? 0);
+      const data: AuditDto[] = found.map(({ entry, userName }) => ({
+        id: entry.id,
+        ts: entry.ts.toISOString(),
+        userId: entry.userId,
+        userName,
+        action: entry.action,
+        entity: entry.entity,
+        entityId: entry.entityId,
+        changes: (entry.changes as AuditDto['changes']) ?? null,
+        ip: entry.ip,
+        requestId: entry.requestId,
+      }));
+      return { data, meta: { page: query.page, pageSize: query.pageSize, total, totalPages: Math.ceil(total / query.pageSize) } };
     },
     async exportConnections(query: LogQuery) {
       const head = ['ts', 'email', 'userName', 'event', 'ip', 'country', 'city', 'userAgent', 'reason'] as const;

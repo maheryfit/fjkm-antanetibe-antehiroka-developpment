@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { connectionLogs, errorLogs } from '../../src/db/schema/index.js';
+import { auditLog, connectionLogs, errorLogs } from '../../src/db/schema/index.js';
 import { purgeLogs } from '../../src/modules/logs/purge.js';
 import { createErrorRecorder } from '../../src/modules/logs/recorder.js';
 import { START } from '../helpers/api.js';
@@ -81,6 +81,34 @@ describe('rétention', () => {
     const removed = await purgeLogs({ config: testConfig(), db: t.db, clock: () => START });
     expect(removed).toEqual({ connections: 1, errors: 1 });
     expect((await t.db.select().from(errorLogs)).map((row) => row.message)).toEqual(['Ancienne ouverte']);
+  });
+});
+
+describe('journal d’audit', () => {
+  it('liste les écritures avec leur auteur, filtre par période, fiche et personne, et exige logs:view', async () => {
+    await t.db.insert(auditLog).values([
+      { ts: daysAgo(40), action: 'create', entity: 'persons', entityId: '7' },
+      { ts: daysAgo(2), userId: admin.id, action: 'update', entity: 'persons', entityId: '7', changes: { name: ['a', 'b'] } },
+      { ts: daysAgo(1), action: 'purge', entity: 'places' },
+    ]);
+    const recent = await admin.call('get', '/audit?entity=persons').expect(200);
+    expect(recent.body.data).toEqual([
+      expect.objectContaining({ action: 'update', entity: 'persons', entityId: '7', userId: admin.id, userName: 'Rasoa', changes: { name: ['a', 'b'] } }),
+    ]);
+    expect((await admin.call('get', '/audit?entity=persons&entityId=7&range=0')).body.meta.total).toBe(2);
+    expect((await admin.call('get', `/audit?userId=${admin.id}&range=0`)).body.meta.total).toBe(1);
+    expect((await admin.call('get', '/audit?entityId=abc')).status).toBe(422);
+    const viewer = await actorWith(t, api, 'viewer');
+    expect((await viewer.call('get', '/audit')).status).toBe(403);
+  });
+
+  it('suit un index pour l’historique d’une fiche (DATABASE.md : pas de balayage complet)', async () => {
+    const rows = Array.from({ length: 500 }, (_, index) => ({ ts: daysAgo(index % 30), action: 'update', entity: 'persons', entityId: String(index) }));
+    await t.db.insert(auditLog).values(rows);
+    await t.query('ANALYZE TABLE audit_log');
+    const [plan] = (await t.db.execute(sql`EXPLAIN SELECT id FROM audit_log WHERE entity = 'persons' AND entity_id = 7 ORDER BY ts DESC LIMIT 20`)) as unknown as [unknown[]];
+    // Plan en arbre (MySQL 9) ou en colonnes (8.4) : les deux nomment l'index suivi.
+    expect(JSON.stringify(plan)).toContain('ix_audit_entity');
   });
 });
 

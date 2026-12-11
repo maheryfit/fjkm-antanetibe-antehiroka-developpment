@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idSchema } from './users.js';
 
 export const CONNECTION_EVENTS = ['login', 'failed', 'logout', 'locked', 'refresh_reuse', 'password_reset', 'password_changed'] as const;
 export const ERROR_LEVELS = ['warning', 'error', 'critical'] as const;
@@ -21,6 +22,28 @@ export const errorLogQuerySchema = z.strictObject({
   status: z.enum(ERROR_STATUSES).optional(),
 });
 export const errorResolveSchema = z.strictObject({ resolved: z.boolean() });
+export const auditQuerySchema = z.strictObject({
+  range: common.range,
+  page: common.page,
+  pageSize: common.pageSize,
+  entity: z.string().trim().min(1).max(40).optional(),
+  entityId: idSchema.optional(),
+  userId: idSchema.optional(),
+});
+
+export interface AuditDto {
+  id: string;
+  ts: string;
+  userId: string | null;
+  userName: string | null;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  /** Différences `{ champ: [avant, après] }`, valeurs sensibles masquées à l'écriture. */
+  changes: Record<string, unknown> | null;
+  ip: string | null;
+  requestId: string | null;
+}
 
 export interface ConnectionLogDto {
   id: string;
