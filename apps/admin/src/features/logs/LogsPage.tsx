@@ -1,6 +1,6 @@
 import { CONNECTION_EVENTS, ERROR_LEVELS, LOG_RANGES, canDo, type ConnectionLogDto, type ErrorLogDto } from '@fjkm/contracts';
 import { Button, Field, ResponsiveTable, Select, useToast, type Column } from '@fjkm/ui';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
@@ -48,7 +48,8 @@ export function LogsPage() {
   const list = useQuery({
     queryKey: ['logs', tab, shared, filters.page],
     queryFn: ({ signal }) => api.get<(ConnectionLogDto | ErrorLogDto)[]>(`/logs/${tab}?${shared}&page=${filters.page}`, { signal }),
-    placeholderData: keepPreviousData,
+    // Les lignes d'un onglet ne se lisent pas avec les colonnes de l'autre.
+    placeholderData: (previous, query) => (query?.queryKey[1] === tab ? previous : undefined),
   });
   const totalPages = (list.data?.meta as { totalPages: number } | undefined)?.totalPages ?? 1;
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });

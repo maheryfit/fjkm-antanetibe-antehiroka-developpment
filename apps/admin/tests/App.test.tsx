@@ -161,6 +161,22 @@ describe('coquille', () => {
     expect(within(menu).getByRole('link', { name: fr.admin.nav.home })).toBeDefined();
     expect(within(menu).queryByRole('link', { name: fr.admin.nav.users })).toBeNull();
   });
+  it('ne montre pas les fiches d’une section dans une autre, le temps de la charger', async () => {
+    session = { permissions: { dashboard: { view: true }, olona: { view: true }, mpitandrina: { view: true } }, uiLocale: null };
+    const meta = { page: 1, pageSize: 20, total: 1, totalPages: 1 };
+    server.use(
+      http.get(`${BASE}/persons`, () =>
+        HttpResponse.json({ data: [{ id: 'p1', name: 'RAKOTOMANGA I', groupId: 'g1', yearsLabel: null, status: 'draft', version: 1, publishedAt: null, deletedAt: null }], meta }),
+      ),
+      http.get(`${BASE}/groups`, () => HttpResponse.json({ data: [] })),
+      http.get(`${BASE}/pastors`, () => new Promise<never>(() => {})),
+    );
+    open('/persons');
+    await screen.findByRole('cell', { name: 'RAKOTOMANGA I' });
+    fireEvent.click(within(screen.getByRole('navigation', { name: fr.admin.nav.label })).getByRole('link', { name: new RegExp(fr.admin.nav.pastors) }));
+    await heading(fr.admin.nav.pastors);
+    expect(screen.queryByRole('cell', { name: 'RAKOTOMANGA I' })).toBeNull();
+  });
   it('a un lien d’évitement qui place le focus sans changer de page', async () => {
     session = { permissions: ADMIN, uiLocale: null };
     open('/users');

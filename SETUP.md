@@ -176,13 +176,12 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `IMAGE_MAX_WIDTH` · `IMAGE_QUALITY` · `IMAGE_VARIANT_WIDTHS` | `2000` · `82` · `480,960,1600` | Ré-encodage en WebP |
 | `IMAGE_MAX_PIXELS` | `40000000` | Au-delà, l’image est refusée avant décodage (bombes de décompression) |
 | `GA4_PROPERTY_ID` | `123456789` | Vide ⇒ tableau de bord en états vides |
-| `GA4_SERVICE_ACCOUNT_JSON_B64` | | Clé du compte de service (base64) |
-| `ANALYTICS_SYNC_CRON` | `15 2 * * *` | Synchronisation nocturne (UTC) |
+| `GA4_SERVICE_ACCOUNT_JSON_B64` | | Clé du compte de service (base64), avec `GA4_PROPERTY_ID` ; jamais journalisée ni renvoyée. Synchronisation à la main : `npm run analytics:sync -w apps/api` |
+| `ANALYTICS_SYNC_CRON` | `15 2 * * *` | Seulement avec `JOBS_ENABLED=false` : heure à donner au cron de l'hôte |
+| `JOBS_ENABLED` · `JOBS_TICK_SECONDS` · `JOBS_DAILY_HOUR_UTC` | `true` · `30` · `2` | L'API lance elle-même supervision, synchronisation GA4 et purge (historique dans `job_runs`) ; une journée manquée est rattrapée au démarrage |
 | `ANALYTICS_BUTTON_EVENT_NAME` · `ANALYTICS_BUTTON_PARAM` | `button_click` · `button_name` | Doit correspondre à la landing |
 | `ANALYTICS_TIMEOUT_MS` · `ANALYTICS_SYNC_WINDOW_DAYS` | `15000` · `7` | Délai d'un appel à GA4 ; nombre de jours relus à chaque synchronisation (GA4 corrige ses chiffres) |
 | `GA4_API_BASE_URL` · `GA4_TOKEN_URL` | adresses de Google | Ne se surchargent que pour les tests |
-
-`GA4_PROPERTY_ID` et `GA4_SERVICE_ACCOUNT_JSON_B64` vont ensemble. La clé n'est jamais journalisée ni renvoyée par l'API. Synchronisation nocturne : `npm run analytics:sync -w apps/api` lancée par le cron de la machine hôte (voir `ANALYTICS_SYNC_CRON`).
 | `MONITOR_ENABLED` | `true` | Vérifications lancées par l'API elle-même, toutes les `MONITOR_INTERVAL_SECONDS` (30 s au moins) |
 | `MONITOR_INTERVAL_SECONDS` · `MONITOR_TIMEOUT_MS` | `300` · `10000` | |
 | `MONITOR_TARGET_WEB_URL` · `MONITOR_TARGET_API_URL` · `MONITOR_TARGET_CDN_URL` · `MONITOR_TARGET_DNS_HOST` | | Cibles seedées dans `monitor_checks` |
@@ -286,7 +285,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run user:create-admin` | Crée le premier administrateur |
 | | `npm run language:publish -- --code <code>` | Rend une langue publique (refusée sans messages d'interface) ; trace l'action dans l'audit |
 | | `npm run analytics:sync -w apps/api` | Relit GA4 (fenêtre de `ANALYTICS_SYNC_WINDOW_DAYS` jours) et réécrit `analytics_metrics` ; à lancer chaque nuit par le cron de l'hôte ; code de sortie non nul si GA4 refuse |
-| | `npm run content:purge` | Supprime pour de bon les contenus supprimés depuis plus de `SOFT_DELETE_PURGE_DAYS` jours, avec leurs photos (la planification viendra en P5) |
+| | `npm run content:purge` | Applique toute la rétention ([DATABASE.md §6](./DATABASE.md#6-rétention-tâche-purge)) ; l'API la lance aussi chaque jour (`JOBS_DAILY_HOUR_UTC`) |
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |

@@ -57,7 +57,7 @@ Vérifiées le **3 décembre 2026** (`npm view <paquet> version`, pages de versi
 | Logs / métriques | `pino` 10.4.0 · `pino-http` 11.0.0 · `prom-client` 15.1.3 | |
 | Monitoring erreurs | `@sentry/node` · `@sentry/nextjs` · `@sentry/react` **11.23.0** | |
 | Données front (admin) | `@tanstack/react-query` 5.108.4 · `chart.js` 4.6.2 · `chartjs-chart-matrix` 3.1.0 | |
-| Planification | `croner` 11.0.1 | |
+| Planification | Planificateur interne (`apps/api/src/jobs`, historique `job_runs`, verrou MySQL) | Pas de dépendance ; `croner` envisagé si des expressions cron deviennent nécessaires |
 | Médias | `sharp` 0.35.6 (formulaires lus par Node, signature vérifiée par l’API) | |
 | E-mail | `nodemailer` 10.6.3 | |
 | Noms de fichiers, corrélation des requêtes | `ulid` 3.0.2 | Les clés des tables sont attribuées par MySQL |

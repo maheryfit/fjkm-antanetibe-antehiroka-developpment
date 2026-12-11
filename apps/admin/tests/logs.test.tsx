@@ -83,6 +83,13 @@ describe('journaux', () => {
     fireEvent.click(screen.getByRole('button', { name: l.resolve }));
     await waitFor(() => expect(resolved).toEqual([{ resolved: true }]));
   });
+  it('ne montre pas les connexions sous les colonnes des erreurs pendant le chargement', async () => {
+    server.use(http.get(`${BASE}/logs/errors`, () => new Promise<never>(() => {})));
+    open();
+    await screen.findByText('rakoto@fjkm.test');
+    fireEvent.click(screen.getByRole('tab', { name: l.errors }));
+    expect(screen.queryByRole('table')).toBeNull();
+  });
   it('ne propose pas de résoudre sans logs:edit', async () => {
     edit = false;
     open();

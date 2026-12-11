@@ -1,7 +1,8 @@
-import { and, inArray, isNotNull, lt } from 'drizzle-orm';
+import type { TranslatableEntity } from '@fjkm/contracts';
+import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
-import { media } from '../../db/schema/index.js';
+import { contentTranslations, media } from '../../db/schema/index.js';
 import { writeAudit } from '../../lib/audit.js';
 import type { Clock } from '../../lib/clock.js';
 import { removeMediaFiles } from '../../lib/storage.js';
@@ -16,6 +17,14 @@ export interface PurgeDependencies {
 }
 
 const DAY_MS = 86_400_000;
+/** Type de traduction de chaque ressource ; les mpitandrina n'ont pas de champ traduisible. */
+const TRANSLATION_TYPES: Record<string, TranslatableEntity> = {
+  departments: 'department',
+  jubilees: 'jubilee',
+  persons: 'person',
+  places: 'place',
+  timeline_entries: 'timeline_entry',
+};
 
 /**
  * Supprime pour de bon les contenus supprimés depuis plus de `olderThanDays` jours, avec leurs photos.
@@ -39,6 +48,12 @@ export async function purgeDeleted({ config, db, clock }: PurgeDependencies, old
         ? await tx.select({ id: media.id, storageKey: media.storageKey }).from(media).where(and(inArray(media.ownerId, gone), inArray(media.ownerType, [def.ownerType]))).for('update')
         : [];
       if (photos.length > 0) await tx.delete(media).where(inArray(media.id, photos.map((photo) => photo.id)));
+      // `content_translations` est polymorphe, sans clé étrangère : ses lignes partent avec la fiche et ses photos.
+      const translated = (type: TranslatableEntity, ids: string[]) =>
+        tx.delete(contentTranslations).where(and(eq(contentTranslations.entityType, type), inArray(contentTranslations.entityId, ids)));
+      const type = TRANSLATION_TYPES[def.name];
+      if (type) await translated(type, gone);
+      if (photos.length > 0) await translated('media', photos.map((photo) => photo.id));
       await tx.delete(table).where(inArray(table.id, gone));
       await writeAudit(tx, { userId: null, action: 'purge', entity: def.name, entityId: null, changes: { purged: gone.length } }, now);
       return { gone, photos };
