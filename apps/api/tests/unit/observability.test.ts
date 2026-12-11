@@ -47,6 +47,21 @@ describe('envoi réel du SDK à un serveur Sentry factice', () => {
   });
 });
 
+describe('port des métriques', () => {
+  const token = 'jeton-de-test-0123456789';
+
+  it('n’écoute que sur la machine par défaut', () => {
+    expect(testConfig().metrics.host).toBe('127.0.0.1');
+  });
+
+  it('refuse de s’ouvrir au réseau sans jeton', () => {
+    expect(() => testConfig({ METRICS_HOST: '0.0.0.0' })).toThrow(/METRICS_BEARER_TOKEN/);
+    expect(testConfig({ METRICS_HOST: '0.0.0.0', METRICS_BEARER_TOKEN: token }).metrics.host).toBe('0.0.0.0');
+    // Désactivé, rien n'écoute : pas de jeton à exiger.
+    expect(testConfig({ METRICS_HOST: '0.0.0.0', METRICS_ENABLED: 'false' }).metrics.enabled).toBe(false);
+  });
+});
+
 describe('métriques Prometheus', () => {
   const open: { close: () => void }[] = [];
   afterEach(() => open.splice(0).forEach((server) => server.close()));

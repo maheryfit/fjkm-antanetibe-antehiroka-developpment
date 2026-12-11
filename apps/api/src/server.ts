@@ -43,7 +43,7 @@ const app = createApp({
 metrics
   ?.server(config.metrics.token)
   .on('error', (error) => logger.error({ err: error }, 'métriques indisponibles'))
-  .listen(config.metrics.port, config.http.host);
+  .listen(config.metrics.port, config.metrics.host);
 const server = app.listen(config.http.port, config.http.host, (error) => {
   if (error) {
     logger.fatal({ err: error }, 'écoute impossible');
