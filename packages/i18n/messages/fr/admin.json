@@ -12,7 +12,70 @@
     "fiainana": "Vie de l’Église",
     "fiangonana": "Bâtiment",
     "departments": "Départements",
-    "jubilees": "Jubilés"
+    "jubilees": "Jubilés",
+    "places": "Lieux",
+    "logs": "Journaux",
+    "monitor": "Supervision du site"
+  },
+  "monitor": {
+    "runAll": "Tout revérifier",
+    "run": "Revérifier",
+    "checked": "Vérification effectuée",
+    "status": { "ok": "Disponible", "degraded": "Dégradé", "down": "En panne" },
+    "banner": { "ok": "Tout fonctionne correctement", "degraded": "Fonctionnement dégradé", "down": "Panne en cours", "none": "Aucune vérification enregistrée" },
+    "lastCheck": "Dernière vérification : {date}",
+    "uptime": "Disponibilité (30 jours)",
+    "downMinutes": "{minutes} min d’indisponibilité · objectif {target} %",
+    "average": "Temps de réponse moyen",
+    "p95": "p95 : {value} ms",
+    "ssl": "Certificat SSL",
+    "days": "jours",
+    "unitMs": "ms",
+    "sslOk": "Encore loin",
+    "sslRenew": "À renouveler",
+    "badDays": "Jours perturbés (30 jours)",
+    "downDays": "{count, plural, =0 {Aucune panne} one {# jour de panne} other {# jours de panne}}",
+    "slowDays": "{count, plural, one {# jour dégradé} other {# jours dégradés}}",
+    "responseTimes": "Temps de réponse",
+    "period": "Période",
+    "range": { "24h": "24 heures", "7d": "7 jours", "30d": "30 jours" },
+    "threshold": "Seuil « lent » ({value} ms)",
+    "daily": "État du site jour par jour",
+    "dailySub": "30 derniers jours",
+    "noData": "Aucune mesure",
+    "checks": "Vérifications",
+    "alerts": "Alertes",
+    "alertsSub": "Seuils d’envoi des e-mails.",
+    "enabled": "Activer les alertes",
+    "slowMs": "Lent au-delà de (ms)",
+    "uptimeMin": "Disponibilité minimale (%)",
+    "sslThreshold": "SSL : alerter à (jours)",
+    "emails": "Destinataires",
+    "emailsHelp": "Séparez plusieurs adresses par des virgules.",
+    "emailsInvalid": "Au moins une adresse, et toutes valides.",
+    "bounds": "Un nombre entre {min} et {max}.",
+    "reset": "Annuler les changements",
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés",
+    "incidents": "Derniers incidents",
+    "noIncident": "Aucun incident.",
+    "open": "En cours",
+    "minutes": "{minutes} min",
+    "column": {
+      "name": "Cible",
+      "state": "État",
+      "response": "Réponse",
+      "month": "30 jours",
+      "lastCheck": "Dernière vérification",
+      "action": "Action",
+      "date": "Date",
+      "downtime": "Indisponibilité (min)",
+      "average": "Réponse moyenne (ms)",
+      "start": "Début",
+      "severity": "Gravité",
+      "cause": "Cause",
+      "duration": "Durée"
+    }
   },
   "shell": {
     "language": "Langue",
@@ -225,7 +288,15 @@
       "verses": "Versets",
       "n": "Numéro",
       "whenLabel": "Date",
-      "leadText": "Introduction"
+      "leadText": "Introduction",
+      "type": "Type",
+      "address": "Adresse",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "hours": "Horaires",
+      "notes": "Notes",
+      "isMain": "Lieu principal",
+      "coordinatesConfirmed": "Position confirmée"
     },
     "photos": {
       "title": "Photos",
@@ -243,6 +314,14 @@
       "saved": "Textes enregistrés.",
       "removed": "Photo supprimée.",
       "position": "Photo {n}"
+    },
+    "choice": {
+      "type": {
+        "church": "Église",
+        "parking": "Stationnement",
+        "meeting": "Salle de réunion",
+        "other": "Autre"
+      }
     }
   },
   "dashboard": {
@@ -297,6 +376,74 @@
       "department": "Départements",
       "jubilee": "Jubilés",
       "place": "Lieux"
+    },
+    "byMonth": "Par mois",
+    "yearly": "Par an",
+    "year": "Année"
+  },
+  "places": {
+    "share": "Liens et intégration",
+    "unconfirmed": "Ces coordonnées ne sont pas confirmées : ne les présentez pas comme exactes.",
+    "unconfirmedShort": "Non confirmée",
+    "mapsLink": "Lien Google Maps",
+    "directions": "Lien d’itinéraire",
+    "embed": "Code iframe",
+    "json": "JSON",
+    "copy": "Copier",
+    "copied": "Copié.",
+    "copyFailed": "Copie impossible : sélectionnez le texte.",
+    "pin": "Repère du lieu",
+    "mapHelp": "Cliquez ou faites glisser le repère, ou utilisez les flèches (Maj : plus loin).",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "recentre": "Recentrer sur le repère"
+  },
+  "logs": {
+    "connections": "Connexions",
+    "errors": "Erreurs",
+    "search": "Rechercher",
+    "period": "Période",
+    "all": "Tout",
+    "export": "Exporter en CSV",
+    "empty": "Aucune ligne pour ces filtres.",
+    "stack": "Pile d’appels",
+    "resolve": "Marquer résolue",
+    "reopen": "Rouvrir",
+    "resolved": "Erreur marquée résolue.",
+    "reopened": "Erreur rouverte.",
+    "isResolved": "✓ Résolue",
+    "isOpen": "! Ouverte",
+    "range": {
+      "1": "24 dernières heures",
+      "7": "7 jours",
+      "30": "30 jours",
+      "0": "Tout"
+    },
+    "event": {
+      "login": "Connexion",
+      "failed": "Échec",
+      "logout": "Déconnexion",
+      "locked": "Verrouillage",
+      "refresh_reuse": "Jeton rejoué",
+      "password_reset": "Réinitialisation",
+      "password_changed": "Mot de passe changé"
+    },
+    "level": {
+      "warning": "Avertissement",
+      "error": "Erreur",
+      "critical": "Critique"
+    },
+    "column": {
+      "date": "Date",
+      "account": "Compte",
+      "event": "Évènement",
+      "device": "Appareil",
+      "lastSeen": "Dernière fois",
+      "level": "Niveau",
+      "path": "Origine",
+      "message": "Message",
+      "occurrences": "Nombre",
+      "state": "État"
     }
   }
 }

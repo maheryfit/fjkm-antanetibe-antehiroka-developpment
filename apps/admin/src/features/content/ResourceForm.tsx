@@ -1,4 +1,4 @@
-import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, useToast } from '@fjkm/ui';
+import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../../api/client';
@@ -162,7 +162,7 @@ export function ResourceForm({
       case 'textarea':
         return <Field key={field.key} label={label(field)} multiline value={String(value)} {...(field.max && { maxLength: field.max })} onChange={set(field.key)} {...errorOf(field.key)} />;
       case 'number':
-        return <Field key={field.key} label={label(field)} inputMode="numeric" value={String(value)} onChange={set(field.key)} {...errorOf(field.key)} />;
+        return <Field key={field.key} label={label(field)} inputMode={field.decimal ? 'text' : 'numeric'} value={String(value)} onChange={set(field.key)} {...errorOf(field.key)} />;
       case 'select':
         return (
           <Select
@@ -170,7 +170,11 @@ export function ResourceForm({
             label={label(field)}
             value={String(value)}
             onChange={set(field.key)}
-            options={[{ value: '', label: t('noneChosen') }, ...(field.options ? (options[field.options.key] ?? []) : [])]}
+            options={[
+              { value: '', label: t('noneChosen') },
+              ...(field.choices?.map((choice) => ({ value: choice, label: t(`choice.${field.key}.${choice}`) })) ?? []),
+              ...(field.options ? (options[field.options.key] ?? []) : []),
+            ]}
             {...errorOf(field.key)}
           />
         );
@@ -213,10 +217,13 @@ export function ResourceForm({
           </div>
         )}
         <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
+          {config.preview?.(values, (key, value) => set(key)(value))}
           {config.fields.map(control)}
-          <Button type="submit" loading={busy}>
-            {form('save')}
-          </Button>
+          <SheetActions>
+            <Button type="submit" loading={busy}>
+              {form('save')}
+            </Button>
+          </SheetActions>
         </form>
         {base && config.extras?.(base, canEdit, () => void reload())}
       </Sheet>

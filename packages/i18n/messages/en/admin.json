@@ -12,7 +12,70 @@
     "fiainana": "Church life",
     "fiangonana": "Building",
     "departments": "Departments",
-    "jubilees": "Jubilees"
+    "jubilees": "Jubilees",
+    "places": "Places",
+    "logs": "Logs",
+    "monitor": "Site monitoring"
+  },
+  "monitor": {
+    "runAll": "Check everything",
+    "run": "Check again",
+    "checked": "Check done",
+    "status": { "ok": "Up", "degraded": "Degraded", "down": "Down" },
+    "banner": { "ok": "Everything is working", "degraded": "Service is degraded", "down": "The site is down", "none": "No check recorded yet" },
+    "lastCheck": "Last check: {date}",
+    "uptime": "Availability (30 days)",
+    "downMinutes": "{minutes} min of downtime · target {target}%",
+    "average": "Average response time",
+    "p95": "p95: {value} ms",
+    "ssl": "SSL certificate",
+    "days": "days",
+    "unitMs": "ms",
+    "sslOk": "Far from expiry",
+    "sslRenew": "Renew it",
+    "badDays": "Disturbed days (30 days)",
+    "downDays": "{count, plural, =0 {No outage} one {# day with an outage} other {# days with an outage}}",
+    "slowDays": "{count, plural, one {# degraded day} other {# degraded days}}",
+    "responseTimes": "Response times",
+    "period": "Period",
+    "range": { "24h": "24 hours", "7d": "7 days", "30d": "30 days" },
+    "threshold": "“Slow” threshold ({value} ms)",
+    "daily": "Site status day by day",
+    "dailySub": "Last 30 days",
+    "noData": "No measurement",
+    "checks": "Checks",
+    "alerts": "Alerts",
+    "alertsSub": "Thresholds that send e-mails.",
+    "enabled": "Turn alerts on",
+    "slowMs": "Slow above (ms)",
+    "uptimeMin": "Minimum availability (%)",
+    "sslThreshold": "SSL: alert at (days)",
+    "emails": "Recipients",
+    "emailsHelp": "Separate several addresses with commas.",
+    "emailsInvalid": "At least one address, all of them valid.",
+    "bounds": "A number between {min} and {max}.",
+    "reset": "Discard changes",
+    "save": "Save",
+    "saved": "Settings saved",
+    "incidents": "Latest incidents",
+    "noIncident": "No incident.",
+    "open": "Ongoing",
+    "minutes": "{minutes} min",
+    "column": {
+      "name": "Target",
+      "state": "Status",
+      "response": "Response",
+      "month": "30 days",
+      "lastCheck": "Last check",
+      "action": "Action",
+      "date": "Date",
+      "downtime": "Downtime (min)",
+      "average": "Average response (ms)",
+      "start": "Started",
+      "severity": "Severity",
+      "cause": "Cause",
+      "duration": "Duration"
+    }
   },
   "shell": {
     "language": "Language",
@@ -225,7 +288,15 @@
       "verses": "Verses",
       "n": "Number",
       "whenLabel": "When",
-      "leadText": "Lead"
+      "leadText": "Lead",
+      "type": "Type",
+      "address": "Address",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "hours": "Hours",
+      "notes": "Notes",
+      "isMain": "Main place",
+      "coordinatesConfirmed": "Position confirmed"
     },
     "photos": {
       "title": "Photos",
@@ -243,6 +314,14 @@
       "saved": "Texts saved.",
       "removed": "Photo deleted.",
       "position": "Photo {n}"
+    },
+    "choice": {
+      "type": {
+        "church": "Church",
+        "parking": "Parking",
+        "meeting": "Meeting room",
+        "other": "Other"
+      }
     }
   },
   "dashboard": {
@@ -297,6 +376,74 @@
       "department": "Departments",
       "jubilee": "Jubilees",
       "place": "Places"
+    },
+    "byMonth": "Monthly",
+    "yearly": "Yearly",
+    "year": "Year"
+  },
+  "places": {
+    "share": "Links and embed",
+    "unconfirmed": "These coordinates are not confirmed: do not present them as exact.",
+    "unconfirmedShort": "Not confirmed",
+    "mapsLink": "Google Maps link",
+    "directions": "Directions link",
+    "embed": "Iframe code",
+    "json": "JSON",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "copyFailed": "Could not copy: select the text.",
+    "pin": "Place marker",
+    "mapHelp": "Click or drag the marker, or use the arrow keys (Shift: further).",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "recentre": "Recentre on the marker"
+  },
+  "logs": {
+    "connections": "Sign-ins",
+    "errors": "Errors",
+    "search": "Search",
+    "period": "Period",
+    "all": "All",
+    "export": "Export as CSV",
+    "empty": "No line matches these filters.",
+    "stack": "Stack trace",
+    "resolve": "Mark resolved",
+    "reopen": "Reopen",
+    "resolved": "Error marked resolved.",
+    "reopened": "Error reopened.",
+    "isResolved": "✓ Resolved",
+    "isOpen": "! Open",
+    "range": {
+      "1": "Last 24 hours",
+      "7": "7 days",
+      "30": "30 days",
+      "0": "All"
+    },
+    "event": {
+      "login": "Sign-in",
+      "failed": "Failure",
+      "logout": "Sign-out",
+      "locked": "Locked",
+      "refresh_reuse": "Token replayed",
+      "password_reset": "Password reset",
+      "password_changed": "Password changed"
+    },
+    "level": {
+      "warning": "Warning",
+      "error": "Error",
+      "critical": "Critical"
+    },
+    "column": {
+      "date": "Date",
+      "account": "Account",
+      "event": "Event",
+      "device": "Device",
+      "lastSeen": "Last seen",
+      "level": "Level",
+      "path": "Origin",
+      "message": "Message",
+      "occurrences": "Count",
+      "state": "State"
     }
   }
 }

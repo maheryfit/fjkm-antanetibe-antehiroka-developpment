@@ -34,14 +34,18 @@ function Scorecard({ title, value, prev, series, children }: CardProps) {
         <h2 id={id} className={styles.cardTitle}>
           {title}
         </h2>
-        <p className={styles.value}>{format.number(value)}</p>
-        <p className={`${styles.variation} ${styles[change.kind]}`}>
-          <span aria-hidden="true">{MARKS[change.kind]} </span>
-          {text}
-        </p>
-        <p className={styles.muted}>{t('previous', { value: format.number(prev) })}</p>
-        <div className={styles.spark}>
-          <Sparkline label={`${title}, ${t('series').toLowerCase()}`} values={series} />
+        <div className={styles.figureRow}>
+          <p className={styles.value}>{format.number(value)}</p>
+          <div className={styles.spark}>
+            <Sparkline label={`${title}, ${t('series').toLowerCase()}`} values={series} />
+          </div>
+        </div>
+        <div className={styles.compare}>
+          <p className={`${styles.variation} ${styles[change.kind]}`}>
+            <span aria-hidden="true">{MARKS[change.kind]} </span>
+            {text}
+          </p>
+          <p className={styles.muted}>{t('previous', { value: format.number(prev) })}</p>
         </div>
         {children}
       </section>

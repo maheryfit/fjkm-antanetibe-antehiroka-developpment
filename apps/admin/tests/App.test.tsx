@@ -180,7 +180,7 @@ describe('coquille', () => {
     );
     open('/');
     await heading(fr.admin.nav.home);
-    fireEvent.change(screen.getByRole('combobox', { name: fr.admin.shell.language }), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: /English/ }));
     expect(await heading(en.admin.nav.home)).toBeDefined();
     expect(sent).toEqual([{ path: '/auth/me/preferences', body: { uiLocale: 'en' } }]);
     expect(document.documentElement.lang).toBe('en');

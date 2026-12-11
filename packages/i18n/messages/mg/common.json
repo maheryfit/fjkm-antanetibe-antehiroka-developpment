@@ -21,7 +21,19 @@
     "passwordChanged": {
       "subject": "Niova ny teny miafinao",
       "body": "Manao ahoana {name},\n\nNiova ny teny miafinao. Raha tsy ianao no nanao izany dia mifandraisa avy hatrany amin’ny administratera."
+    },
+    "monitorAlert": {
+      "subject": "Fanaraha-maso : {name}",
+      "body": "Misy olana amin’ny « {name} » : {reason}.\n\nJereo ny fanaraha-maso :\n{url}"
     }
+  },
+  "monitorReason": {
+    "timeout": "tsy namaly ara-potoana",
+    "unreachable": "tsy tratra",
+    "dns": "tsy hita ny anaran’ny sehatra (DNS)",
+    "status": "valiny HTTP {value}",
+    "slow": "miadana ({value} ms)",
+    "ssl": "andro sisa amin’ny SSL : {value}"
   },
   "errors": {
     "BAD_REQUEST": "Tsy azo ny fangatahana.",

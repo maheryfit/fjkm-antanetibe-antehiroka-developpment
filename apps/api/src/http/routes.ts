@@ -39,6 +39,8 @@ export interface Reply {
   language?: string;
   /** Corps JSON envoyé tel quel, sans l'enveloppe `{ data }` (document OpenAPI). */
   raw?: unknown;
+  /** Fichier produit à la demande (export), proposé en téléchargement. */
+  text?: { body: string; contentType: string; filename: string };
   /** Fichier à envoyer à la place d'un corps JSON ; `headers` ne s'appliquent que s'il existe. */
   file?: { root: string; name: string; headers: Record<string, string> };
 }

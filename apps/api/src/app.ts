@@ -5,6 +5,7 @@ import type { Config } from './config/env.js';
 import { AppError } from './lib/errors.js';
 import { cors } from './middleware/cors.js';
 import { errorHandler } from './middleware/error-handler.js';
+import type { Failure } from './modules/logs/recorder.js';
 import { jsonBody } from './middleware/json-body.js';
 import { requestId } from './middleware/request-id.js';
 import { requestLog } from './middleware/request-log.js';
@@ -17,9 +18,11 @@ interface AppDependencies {
   checkDb: () => Promise<void>;
   /** Routes montées sous la base de l'API, après la santé. */
   routes?: (router: Router) => void;
+  /** Journal des erreurs 5xx (BO-51). */
+  recordError?: (failure: Failure) => Promise<void>;
 }
 
-export function createApp({ config, logger, checkDb, routes }: AppDependencies): Express {
+export function createApp({ config, logger, checkDb, routes, recordError }: AppDependencies): Express {
   const app = express();
   app.set('trust proxy', config.http.trustProxy);
 
@@ -46,6 +49,6 @@ export function createApp({ config, logger, checkDb, routes }: AppDependencies):
   app.use(() => {
     throw new AppError('NOT_FOUND');
   });
-  app.use(errorHandler(config.http.publicUrl, logger));
+  app.use(errorHandler(config.http.publicUrl, logger, recordError));
   return app;
 }

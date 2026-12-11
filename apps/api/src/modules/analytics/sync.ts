@@ -3,7 +3,7 @@ import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { analyticsMetrics, settings } from '../../db/schema/index.js';
-import type { Clock } from '../../lib/clock.js';
+import { dayOf, type Clock } from '../../lib/clock.js';
 import { Ga4Error, createGa4Source, type DateRange, type Ga4Row } from './ga4.js';
 
 export interface SyncDependencies {
@@ -25,11 +25,6 @@ interface StoredState {
   error?: string;
 }
 type MetricName = (typeof analyticsMetrics.metric.enumValues)[number];
-
-/** Jour (`YYYY-MM-DD`) d'un instant dans le fuseau d'affichage. */
-function dayOf(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
-}
 
 /** Les `windowDays` derniers jours, aujourd'hui compris : GA4 corrige ses chiffres pendant quelques jours. */
 function defaultRange(now: Date, config: Config): DateRange {

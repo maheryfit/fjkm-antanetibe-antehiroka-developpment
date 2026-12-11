@@ -1,0 +1,71 @@
+.figure {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* Fond schématique du prototype : routes, plan d'eau et quadrillage, aux couleurs des jetons. */
+.map {
+  position: relative;
+  block-size: 280px;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background:
+    linear-gradient(112deg, transparent 41%, var(--color-surface) 41%, var(--color-surface) 44%, transparent 44%),
+    linear-gradient(8deg, transparent 58%, var(--color-surface) 58%, var(--color-surface) 60.5%, transparent 60.5%),
+    radial-gradient(ellipse 22% 26% at 82% 24%, var(--color-success-bg) 0 99%, transparent 100%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--color-brand) 7%, transparent) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-brand) 7%, transparent) 0 1px, transparent 1px 48px),
+    var(--color-surface-muted);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-block-start: -16px;
+  margin-inline-start: -16px;
+  border: var(--border-width-strong) solid var(--color-surface);
+  border-radius: var(--radius-circle);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  box-shadow: var(--shadow-2);
+  cursor: grab;
+}
+
+.pin:focus-visible,
+.controls button:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: var(--border-width-strong);
+}
+
+.controls {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.controls button {
+  inline-size: var(--control-height-md);
+  block-size: var(--control-height-md);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  color: var(--color-text);
+  font: 600 var(--text-lg) / 1 var(--font-body);
+  cursor: pointer;
+}
+
+.help {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

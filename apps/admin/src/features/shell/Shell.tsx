@@ -1,6 +1,7 @@
 import { canDo, type Me } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
 import { Toaster } from '@fjkm/ui';
+import { useQueries } from '@tanstack/react-query';
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useTranslations } from 'use-intl';
@@ -58,6 +59,18 @@ const ICONS: Record<Section['label'], ReactNode> = {
     </>
   ),
   jubilees: <path d="m10 2.5 2.2 4.7 5.1.7-3.7 3.6.9 5.1L10 14.2l-4.5 2.4.9-5.1-3.7-3.6 5.1-.7z" />,
+  places: (
+    <>
+      <path d="M10 17.5s5.5-4.8 5.5-9.2a5.5 5.5 0 0 0-11 0c0 4.4 5.5 9.2 5.5 9.2z" />
+      <circle cx="10" cy="8.3" r="2" />
+    </>
+  ),
+  logs: (
+    <>
+      <rect x="3.5" y="2.5" width="13" height="15" rx="2" />
+      <path d="M6.5 7h7M6.5 10h7M6.5 13h4" />
+    </>
+  ),
   users: (
     <>
       <circle cx="10" cy="7" r="3" />
@@ -66,19 +79,33 @@ const ICONS: Record<Section['label'], ReactNode> = {
   ),
   roles: (
     <>
-      <rect x="3.5" y="2.5" width="13" height="15" rx="2" />
-      <path d="M6.5 7h7M6.5 10h7M6.5 13h4" />
+      <circle cx="7" cy="7" r="2.5" />
+      <circle cx="14" cy="8" r="2" />
+      <path d="M2.5 16c.5-2.7 2.2-4 4.5-4s4 1.3 4.5 4M12.5 12.5c2 0 3.7.9 4.3 3.5" />
     </>
   ),
+  monitor: <path d="M2.5 10h3l2-5 3 10 2-5h5" />,
 };
 
 const GROUPS = [
   { title: null, labels: ['home'] },
   { title: 'groupContent', labels: ['persons', 'pastors', 'fiainana', 'fiangonana', 'departments', 'jubilees'] },
-  { title: 'groupSystem', labels: ['users', 'roles'] },
+  { title: 'groupSystem', labels: ['places', 'logs', 'users', 'roles', 'monitor'] },
 ] as const;
 
 const MENU = 'side';
+/** Sections whose menu entry shows how many records they hold. */
+const COUNTED: Partial<Record<Section['label'], string>> = {
+  persons: '/persons',
+  pastors: '/pastors',
+  fiainana: '/timelines/town-church/entries',
+  fiangonana: '/timelines/building/entries',
+  departments: '/departments',
+  jubilees: '/jubilees',
+  places: '/places',
+};
+/** `/flags/<code>.svg` : a language without a flag shows its code alone. */
+const Flag = ({ code }: { code: string }) => <img src={`flags/${code}.svg`} alt="" width="24" height="16" />;
 
 export function Shell() {
   const t = useTranslations('admin');
@@ -88,9 +115,18 @@ export function Shell() {
   const main = useRef<HTMLElement>(null);
   const [failure, setFailure] = useState<unknown>();
   const [open, setOpen] = useState(false);
+  const languages = useRef<HTMLDetailsElement>(null);
+  const chosen = me?.user.uiLocale ?? document.documentElement.lang;
   const name = me?.user.name ?? '';
   const initials = name.split(/\s+/).map((word) => word[0]).slice(0, 2).join('').toUpperCase();
   const allowed = SECTIONS.filter(({ permission }) => canDo(me?.permissions, permission.module, permission.action));
+
+  // Same key prefix as the lists: a creation or deletion refreshes the figure.
+  const counted = allowed.flatMap(({ label }) => (COUNTED[label] ? [{ label, path: COUNTED[label] }] : []));
+  const totals = useQueries({
+    queries: counted.map(({ path }) => ({ queryKey: ['content', path, 'count'], queryFn: () => api.get<unknown[]>(`${path}?pageSize=1`) })),
+  });
+  const countOf = (label: Section['label']) => (totals[counted.findIndex((item) => item.label === label)]?.data?.meta as { total?: number } | undefined)?.total;
 
   // Le routeur utilise le fragment : le lien d'évitement déplace le focus sans naviguer.
   const skip = (event: MouseEvent) => {
@@ -100,6 +136,7 @@ export function Shell() {
 
   async function choose(uiLocale: string) {
     setFailure(undefined);
+    languages.current?.removeAttribute('open');
     try {
       updateMe((await api.patch<Me>('/auth/me/preferences', { uiLocale })).data);
     } catch (error) {
@@ -142,6 +179,11 @@ export function Shell() {
                       <NavLink end className="nav__i" to={section.path} onClick={() => setOpen(false)}>
                         <Icon>{ICONS[section.label]}</Icon>
                         <span>{t(`nav.${section.label}`)}</span>
+                        {countOf(section.label) !== undefined && (
+                          <em className="n" aria-hidden="true">
+                            {countOf(section.label)}
+                          </em>
+                        )}
                       </NavLink>
                     </li>
                   ))}
@@ -161,13 +203,22 @@ export function Shell() {
             </div>
           </div>
           <div className="side__a">
-            <select className="side__lang" aria-label={t('shell.language')} value={me?.user.uiLocale ?? document.documentElement.lang} onChange={(event) => void choose(event.target.value)}>
-              {UI_LOCALES.map((locale) => (
-                <option key={locale} value={locale} lang={locale}>
-                  {nameOf(locale)}
-                </option>
-              ))}
-            </select>
+            <details ref={languages} className="langs">
+              <summary aria-label={`${t('shell.language')} : ${chosen.toUpperCase()}`}>
+                <Flag code={chosen} />
+                <span>{chosen.toUpperCase()}</span>
+              </summary>
+              <ul>
+                {UI_LOCALES.map((locale) => (
+                  <li key={locale}>
+                    <button type="button" lang={locale} aria-pressed={locale === chosen} title={nameOf(locale)} onClick={() => void choose(locale)}>
+                      <Flag code={locale} />
+                      <span>{locale.toUpperCase()}</span> <span className="sr">{nameOf(locale)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
             <button type="button" className="btn btn--out-light btn--sm" onClick={() => void signOut()}>
               {t('shell.signOut')}
             </button>

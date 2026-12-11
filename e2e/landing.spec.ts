@@ -71,7 +71,8 @@ test('E17 : la langue suit le navigateur puis le choix mémorisé, et changer de
   await expect(page).toHaveURL(/\/fr$/);
   await page.goto('/fr/olona');
   const switcher = page.getByRole('navigation', { name: 'Langue' });
-  await expect(switcher.getByRole('link')).toHaveText(['Malagasy', 'Français', 'English']);
+  await switcher.locator('summary').click();
+  await expect(switcher.getByRole('link')).toHaveText(['MG Malagasy', 'FR Français', 'EN English']);
   // Précharger les liens des autres langues ne doit pas changer le choix mémorisé.
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(1000);

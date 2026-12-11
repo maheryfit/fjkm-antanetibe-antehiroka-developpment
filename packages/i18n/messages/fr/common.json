@@ -21,7 +21,19 @@
     "passwordChanged": {
       "subject": "Votre mot de passe a changé",
       "body": "Bonjour {name},\n\nVotre mot de passe a changé. Si ce n’est pas vous, contactez tout de suite l’administrateur."
+    },
+    "monitorAlert": {
+      "subject": "Supervision : {name}",
+      "body": "Un problème touche « {name} » : {reason}.\n\nVoir la supervision :\n{url}"
     }
+  },
+  "monitorReason": {
+    "timeout": "délai de réponse dépassé",
+    "unreachable": "cible injoignable",
+    "dns": "nom de domaine introuvable (DNS)",
+    "status": "réponse HTTP {value}",
+    "slow": "réponse lente ({value} ms)",
+    "ssl": "jours restants du certificat SSL : {value}"
   },
   "errors": {
     "BAD_REQUEST": "Requête invalide.",

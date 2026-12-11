@@ -8,6 +8,8 @@ import { smtpMailer } from './lib/mailer.js';
 import { httpRevalidator } from './lib/revalidate.js';
 import { createPermissionCache } from './middleware/authorize.js';
 import { createModules } from './modules/index.js';
+import { createErrorRecorder } from './modules/logs/recorder.js';
+import { createMonitor } from './modules/monitoring/runner.js';
 import { assertSourceLanguage, SourceLanguageMismatch } from './db/source-language.js';
 import { createLogger } from './lib/logger.js';
 
@@ -16,13 +18,16 @@ const database = createDb(config.db);
 
 const permissions = createPermissionCache(database.db);
 const shared = { config, db: database.db, clock: systemClock, permissions };
-const definitions = createModules({ ...shared, ids: newId, logger, mailer: smtpMailer(config), revalidator: httpRevalidator(config, logger) });
+const mailer = smtpMailer(config);
+const definitions = createModules({ ...shared, ids: newId, logger, mailer, revalidator: httpRevalidator(config, logger) });
+const monitor = createMonitor({ ...shared, logger, mailer });
 
 const app = createApp({
   config,
   logger,
   checkDb: () => database.ping(config.http.readyTimeoutMs),
   routes: (router) => mount(router, definitions, shared),
+  recordError: createErrorRecorder({ db: database.db, clock: systemClock, logger }),
 });
 const server = app.listen(config.http.port, config.http.host, (error) => {
   if (error) {
@@ -32,6 +37,14 @@ const server = app.listen(config.http.port, config.http.host, (error) => {
   logger.info({ port: config.http.port }, 'API démarrée');
 });
 server.requestTimeout = config.http.requestTimeoutMs;
+
+// ponytail: une minuterie par instance ; avec plusieurs instances, les mesures seraient doublées (les incidents et les alertes, non).
+if (config.monitor.enabled) {
+  setInterval(
+    () => void monitor.runAll().catch((error: unknown) => logger.error({ err: error }, 'supervision en échec')),
+    config.monitor.intervalSeconds * 1000,
+  ).unref();
+}
 
 // Base injoignable : /health/ready le signale ; langue source incohérente : arrêt.
 assertSourceLanguage(database.db, config.i18n.defaultLocale).catch((error: unknown) => {

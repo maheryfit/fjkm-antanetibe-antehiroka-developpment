@@ -18,7 +18,7 @@ vi.mock('chart.js', () => {
     }
   }
   const element = vi.fn();
-  return { Chart, ArcElement: element, BarElement: element, LineElement: element, PointElement: element, CategoryScale: element, LinearScale: element, DoughnutController: element, BarController: element, LineController: element, Tooltip: element, Legend: element, Filler: element };
+  return { Chart, ArcElement: element, BarElement: element, LineElement: element, PointElement: element, CategoryScale: element, LinearScale: element, PieController: element, BarController: element, LineController: element, Tooltip: element, Legend: element, Filler: element };
 });
 
 import { Bars } from '../src/features/dashboard/charts/Bars';
@@ -51,7 +51,7 @@ const countries = [{ label: 'Madagascar', value: 50 }, { label: 'France', value:
 describe('anneau', () => {
   it('lit ses couleurs des jetons, « autres » sur son jeton dédié', () => {
     wrap(<Donut label="Pays" items={countries} />);
-    expect(made[0]?.config.type).toBe('doughnut');
+    expect(made[0]?.config.type).toBe('pie');
     expect(made[0]?.config.data.labels).toEqual(['Madagascar', 'France', t.other]);
     expect(made[0]?.config.data.datasets[0]?.data).toEqual([50, 20, 5]);
     expect(made[0]?.config.data.datasets[0]?.backgroundColor).toEqual(['rgb(1, 1, 1)', 'rgb(2, 2, 2)', 'rgb(9, 9, 9)']);
@@ -69,7 +69,7 @@ describe('anneau', () => {
     fireEvent.click(toggle);
     const table = screen.getByRole('table', { name: 'Pays' });
     expect(within(table).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([['Madagascar', '50'], ['France', '20'], [t.other, '5']]);
-    expect(screen.getByRole('button', { name: t.showChart }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: t.showTable }).getAttribute('aria-pressed')).toBe('true');
   });
   it('décrit le graphique aux lecteurs d’écran', () => {
     wrap(<Donut label="Pays" items={countries} />);

@@ -6,10 +6,15 @@ import { passwordRoutes } from './auth/password-routes.js';
 import { createPasswordService, type PasswordDependencies } from './auth/password-service.js';
 import { authRoutes } from './auth/routes.js';
 import { openApiRoutes } from '../openapi/route.js';
+import { logRoutes } from './logs/routes.js';
+import { createLogService } from './logs/service.js';
 import { createAuthService } from './auth/service.js';
 import { publicCoreRoutes } from './public/routes.js';
 import { contentRoutes } from './content/index.js';
 import { mediaFileRoutes, mediaUploadRoutes } from './media/routes.js';
+import { monitoringRoutes } from './monitoring/routes.js';
+import { createMonitor } from './monitoring/runner.js';
+import { createMonitoringService } from './monitoring/service.js';
 import { createMediaService } from './media/service.js';
 import { translationRoutes } from './translations/routes.js';
 import { roleRoutes } from './roles/routes.js';
@@ -30,6 +35,8 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...contentRoutes(deps),
     ...analyticsRoutes(createAnalyticsService(deps)),
     ...translationRoutes(deps.db),
+    ...logRoutes(createLogService(deps)),
+    ...monitoringRoutes(createMonitoringService(deps), createMonitor(deps)),
     ...publicCoreRoutes(deps.config, deps.db),
     ...mediaFileRoutes(deps.config),
     ...mediaUploadRoutes(createMediaService(deps)),

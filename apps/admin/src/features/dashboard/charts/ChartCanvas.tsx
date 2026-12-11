@@ -4,7 +4,7 @@ import {
   BarElement,
   CategoryScale,
   Chart,
-  DoughnutController,
+  PieController,
   Filler,
   Legend,
   LineController,
@@ -16,7 +16,7 @@ import {
 } from 'chart.js';
 import { useEffect, useRef } from 'react';
 
-Chart.register(ArcElement, BarElement, BarController, CategoryScale, DoughnutController, Filler, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip);
+Chart.register(ArcElement, BarElement, BarController, CategoryScale, PieController, Filler, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip);
 
 /** Un graphique Chart.js, détruit au démontage ; `label` est lu par les lecteurs d'écran. */
 export function ChartCanvas({ config, label }: { config: ChartConfiguration; label: string }) {

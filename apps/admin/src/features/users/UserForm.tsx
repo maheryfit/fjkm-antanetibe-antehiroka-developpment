@@ -1,6 +1,6 @@
 import type { RoleDto, UserDto } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
-import { Button, ConfirmDialog, Field, Select, Sheet, useToast } from '@fjkm/ui';
+import { Button, ConfirmDialog, Field, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../../api/client';
@@ -130,9 +130,11 @@ export function UserForm({ user, roles, onClose, onChanged }: { user?: UserDto |
               ]}
             />
           )}
-          <Button type="submit" loading={busy}>
-            {form('save')}
-          </Button>
+          <SheetActions>
+            <Button type="submit" loading={busy}>
+              {form('save')}
+            </Button>
+          </SheetActions>
         </form>
         {base && (
           <div className={styles.actions}>

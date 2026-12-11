@@ -1,4 +1,4 @@
-import type { MediaOwnerType, ModuleId } from '@fjkm/contracts';
+import type { ActionId, MediaOwnerType, ModuleId } from '@fjkm/contracts';
 import type { SQL } from 'drizzle-orm';
 import type { AnyMySqlColumn, MySqlTable } from 'drizzle-orm/mysql-core';
 import type { z } from 'zod';
@@ -55,8 +55,12 @@ export interface ResourceDef extends ResourceExtras {
   /** `relations` : valeurs des liens chargés pour cette ligne, sous la clé de `relations.key`. */
   toDto: (row: Row, relations: Input) => Input;
   tags: readonly string[];
-  /** Règles propres, dans la transaction d'écriture. */
-  beforeSave?: (tx: Tx, input: Input, current: Row | undefined) => Promise<void>;
+  /** Règles propres, dans la transaction d'écriture ; ce qu'elles rendent est ajouté au journal d'audit. */
+  beforeSave?: (tx: Tx, input: Input, current: Row | undefined) => Promise<Input | undefined>;
+  /** Idem, à la publication. */
+  beforePublish?: (tx: Tx, current: Row) => Promise<Input | undefined>;
+  /** Droit exigé quand le module n'a pas `create`/`delete` (toerana : ajouter ou retirer exige `edit`). */
+  actions?: { create?: ActionId; delete?: ActionId };
 }
 
 /** Extensions facultatives d'une définition. */
