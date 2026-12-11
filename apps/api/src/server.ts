@@ -2,6 +2,8 @@ import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { createDb } from './db/client.js';
 import { mount } from './http/mount.js';
+import { buildJobs } from './jobs/index.js';
+import { createScheduler } from './jobs/scheduler.js';
 import { systemClock } from './lib/clock.js';
 import { newId } from './lib/ids.js';
 import { smtpMailer } from './lib/mailer.js';
@@ -38,12 +40,9 @@ const server = app.listen(config.http.port, config.http.host, (error) => {
 });
 server.requestTimeout = config.http.requestTimeoutMs;
 
-// ponytail: une minuterie par instance ; avec plusieurs instances, les mesures seraient doublées (les incidents et les alertes, non).
-if (config.monitor.enabled) {
-  setInterval(
-    () => void monitor.runAll().catch((error: unknown) => logger.error({ err: error }, 'supervision en échec')),
-    config.monitor.intervalSeconds * 1000,
-  ).unref();
+if (config.jobs.enabled) {
+  const scheduler = createScheduler({ ...shared, logger, jobs: buildJobs({ ...shared, ids: newId, monitor }) });
+  setInterval(() => void scheduler.tick(), config.jobs.tickSeconds * 1000).unref();
 }
 
 // Base injoignable : /health/ready le signale ; langue source incohérente : arrêt.

@@ -125,7 +125,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-50 | Logs fidirana (connexions) | Connexion, échec, déconnexion, verrouillage, refresh rejoué ; filtres période/événement/recherche | M | ✅ Fait | P5 | RF-8 |
 | BO-51 | Logs hadisoana (erreurs) | Erreurs groupées par **empreinte** avec compteur d'occurrences ; état « résolu » | M | ✅ Fait | P5 | RF-8 |
 | BO-52 | Export CSV | Plafonné, échappé | M | ✅ Fait | P5 | RF-8 |
-| BO-53 | Rétention configurable | Purge par tâche planifiée (commande de purge prête ; planification : API-15) | M | 🔨 À faire | P5 | DATABASE §6 |
+| BO-53 | Rétention configurable | Purge par tâche planifiée quotidienne et commande `content:purge` | M | ✅ Fait | P5 | DATABASE §6 |
 | BO-54 | Journal d'audit des écritures | Qui a fait quoi, quand, sur quoi (valeurs sensibles masquées) | M | ✅ Fait | P2 | RF-3 (7) |
 | BO-55 | Visualisation de l'audit | Page/filtre dédiés | S | 🔨 À faire | P6 | — |
 
@@ -209,7 +209,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
 | API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | ✅ Fait | P5 | API §8 |
 | API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | 🔨 À faire | P0/P5 | DEBUGGING §3 |
-| API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | 🔨 À faire | P4/P5 | DATABASE §6 |
+| API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | ✅ Fait | P4/P5 | DATABASE §6 |
 | API-16 | Documentation OpenAPI | Générée depuis `packages/contracts` ; exposée hors production seulement | M | ✅ Fait | P2 | API §11 |
 | API-17 | En-têtes de sécurité et CSP | API, landing, back office | M | 🔨 À faire | P6 | AUTH §9 |
 | API-18 | Sauvegardes et restauration | Dump quotidien chiffré, rétention, test de restauration trimestriel | M | 🔨 À faire | P7 | SETUP, TESTING §6.4 |
