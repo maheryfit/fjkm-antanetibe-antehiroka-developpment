@@ -9,8 +9,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { eq } from 'drizzle-orm';
 import { GenericContainer, Wait } from 'testcontainers';
 import { createServer } from 'vite';
+import { monitorChecks, monitorResults } from '../apps/api/src/db/schema/index.js';
+import { createLogger } from '../apps/api/src/lib/logger.js';
+import { createErrorRecorder } from '../apps/api/src/modules/logs/recorder.js';
 import { seedReference } from '../apps/api/src/db/seed/reference.js';
 import { createAdmin, publishLanguage } from '../apps/api/src/cli/commands.js';
 import { seedExtras } from '../apps/api/src/db/seed/extras.js';
@@ -32,6 +36,7 @@ import {
   LOCK_SECONDS,
   MAIL_PATH,
   REVALIDATIONS_PATH,
+  SEEDED_ERROR,
   TRANSLATED_NOTE,
   adminPassword,
 } from './env.js';
@@ -94,6 +99,8 @@ const env: Record<string, string> = {
   RATE_LIMIT_ACTIONS_MAX: '1000',
   // Les tâches planifiées récriraient les données seedées en cours de test.
   JOBS_ENABLED: 'false',
+  // Une seule cible de supervision : l'API elle-même (E12).
+  MONITOR_TARGET_API_URL: `http://localhost:${API_PORT}${validEnv.API_BASE_PATH}/health/ready`,
   API_PORT: String(API_PORT),
   ADMIN_PUBLIC_URL: ADMIN_URL,
   ALLOWED_ORIGINS: ADMIN_URL,
@@ -129,6 +136,25 @@ await db.query(
   "INSERT INTO content_translations (entity_type, entity_id, locale, fields, review_status, approved_at, source_hash) SELECT 'person', id, 'fr', ?, 'approved', NOW(3), ? FROM persons WHERE slug = 'rakotomanga-i-1886-1964'",
   [JSON.stringify({ roleLabel: 'Grand-père · maçon', note: TRANSLATED_NOTE }), 'a'.repeat(64)],
 );
+
+// Historique de supervision : 999 mesures réussies et un échec, soit 99,9 % de disponibilité (E12).
+const [check] = await db.db.select({ id: monitorChecks.id }).from(monitorChecks).where(eq(monitorChecks.key, 'api'));
+if (!check) throw new Error('vérification « api » absente du seed');
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+await db.db.insert(monitorResults).values(
+  Array.from({ length: 1000 }, (_, index) => ({
+    checkId: check.id,
+    ts: hoursAgo(48 + index / 60),
+    status: index === 0 ? ('down' as const) : ('ok' as const),
+    responseMs: index === 0 ? null : 40,
+  })),
+);
+// Une erreur passée par le même enregistreur que celles de l'API (E14).
+await createErrorRecorder({ db: db.db, clock: systemClock, logger: createLogger(config) })({
+  status: 500,
+  path: `${env.API_BASE_PATH}/e2e`,
+  error: new Error(SEEDED_ERROR),
+});
 
 Object.assign(process.env, env);
 await import('../apps/api/src/server.js');
