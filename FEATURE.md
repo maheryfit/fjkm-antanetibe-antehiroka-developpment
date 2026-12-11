@@ -134,15 +134,15 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 ### Supervision (« Fanaraha-maso ny tranonkala »)
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| BO-60 | Vérifications HTTP périodiques | Cibles configurables (landing, API, back office) ; `croner` + `fetch` | M | ✅ Proto | P5 | RF-6 |
-| BO-61 | Disponibilité sur 30 jours | Bande de 30 jours (couleur + glyphe) | M | ✅ Proto | P5 | RF-6 |
-| BO-62 | Temps de réponse | Courbe 24 h / 7 j / 30 j ; p95 ; seuil de lenteur | M | ✅ Proto | P5 | RF-6 |
-| BO-63 | Certificat SSL | Jours restants ; alerte sous le seuil | M | ✅ Proto | P5 | RF-6 |
-| BO-64 | Incidents | Ouverture/fermeture automatiques ; durée | M | ✅ Proto | P5 | RF-6 |
-| BO-65 | Seuils d'alerte | Paramétrables, bornés | M | ✅ Proto | P5 | RF-6 |
-| BO-66 | Alertes e-mail | **Une seule** alerte par incident ; destinataires configurables | M | 🔨 À faire | P5 | RF-6 |
-| BO-67 | Bandeau d'état global | Tsara / Miadana / Tsy mandeha | M | ✅ Proto | P5 | RF-6 |
-| BO-68 | Exécution manuelle d'une vérification | Limitée en débit | S | 🔨 À faire | P5 | API §8 |
+| BO-60 | Vérifications HTTP périodiques | Cibles configurables (landing, API, back office) ; minuterie de l'API (`MONITOR_INTERVAL_SECONDS`) + `fetch` | M | ✅ Fait | P5 | RF-6 |
+| BO-61 | Disponibilité sur 30 jours | Bande de 30 jours (couleur + glyphe) | M | ✅ Fait | P5 | RF-6 |
+| BO-62 | Temps de réponse | Courbe 24 h / 7 j / 30 j ; p95 ; seuil de lenteur | M | ✅ Fait | P5 | RF-6 |
+| BO-63 | Certificat SSL | Jours restants ; alerte sous le seuil | M | ✅ Fait | P5 | RF-6 |
+| BO-64 | Incidents | Ouverture/fermeture automatiques ; durée | M | ✅ Fait | P5 | RF-6 |
+| BO-65 | Seuils d'alerte | Paramétrables, bornés | M | ✅ Fait | P5 | RF-6 |
+| BO-66 | Alertes e-mail | **Une seule** alerte par incident ; destinataires configurables | M | ✅ Fait | P5 | RF-6 |
+| BO-67 | Bandeau d'état global | Tsara / Miadana / Tsy mandeha | M | ✅ Fait | P5 | RF-6 |
+| BO-68 | Exécution manuelle d'une vérification | Limitée en débit | S | ✅ Fait | P5 | API §8 |
 | BO-69 | Page de statut publique | — | C | ⛔ Hors v1 | — | — |
 
 ### Lieux (« Toerana (Google Maps) »)
@@ -207,7 +207,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | ✅ Fait | P3 | ARCH |
 | API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | ✅ Fait (P4) | P4 | ADR-008 |
 | API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
-| API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | 🔨 À faire | P5 | API §8 |
+| API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | ✅ Fait | P5 | API §8 |
 | API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | 🔨 À faire | P0/P5 | DEBUGGING §3 |
 | API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | 🔨 À faire | P4/P5 | DATABASE §6 |
 | API-16 | Documentation OpenAPI | Générée depuis `packages/contracts` ; exposée hors production seulement | M | ✅ Fait | P2 | API §11 |

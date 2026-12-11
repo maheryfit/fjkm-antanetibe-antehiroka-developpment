@@ -360,7 +360,9 @@ Les chiffres viennent de `analytics_metrics` (MySQL) ; la synchronisation GA4 es
 | `POST /monitoring/checks/{key}/run` | edit | Exécute une vérification immédiatement (limité) |
 | `GET /monitoring/incidents` | view | Incidents (`range`, `status`) |
 | `GET /monitoring/settings` | view | `{ thresholds: { slowMs, uptimeMin, sslDays }, alerts: { emails[], enabled } }` |
-| `PUT /monitoring/settings` | edit | Mise à jour validée (`slowMs` 100–10 000, `uptimeMin` 90–100, `sslDays` 1–90, e-mails valides) |
+| `PUT /monitoring/settings` | edit | Mise à jour validée (`slowMs` 100–10 000, `uptimeMin` 90–100, `sslDays` 1–90, e-mails valides) ; `If-Match` obligatoire avec la version rendue par la lecture (`ETag` et `meta.version`) |
+
+**Précisions** : `status` vaut `null` tant qu'aucune vérification n'a eu lieu. La disponibilité compte les mesures non `down` sur 30 jours ; temps moyen et p95 ne portent que sur les cibles `http`. Une alerte part à l'ouverture d'un incident, une seule fois ; si aucun envoi ne réussit, elle est retentée à la vérification suivante. Les motifs sont rendus sous la forme `code` ou `code:valeur` (`timeout`, `unreachable`, `dns`, `status`, `slow`, `ssl`).
 
 ---
 
