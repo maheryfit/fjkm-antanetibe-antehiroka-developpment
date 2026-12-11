@@ -46,7 +46,7 @@ export function App() {
         }
       >
         {SECTIONS.map((section) => (
-          <Route key={section.path} path={section.path} element={<SectionPage section={section}>{SCREENS[section.label]}</SectionPage>} />
+          <Route key={section.path} path={section.path} element={<SectionPage key={section.path} section={section}>{SCREENS[section.label]}</SectionPage>} />
         ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
