@@ -95,7 +95,7 @@ export function createUserService({ config, db, clock, mailer, logger }: UserDep
     get,
 
     async list(query: UserListQuery) {
-      const { rows, total } = await listRecords(db, query);
+      const { rows, total } = await listRecords(db, query, config.app.displayTimezone);
       const meta = { page: query.page, pageSize: query.pageSize, total, totalPages: Math.ceil(total / query.pageSize) };
       return { data: rows.map(toDto), meta };
     },

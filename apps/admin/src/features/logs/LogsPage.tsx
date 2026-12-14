@@ -6,7 +6,10 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import { adminEnv } from '../../config/env';
+import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
+import { ColumnFilters, filled, type FilterSpec, type FilterValues } from '../ColumnFilters';
 import styles from '../manage.module.css';
+import { Pagination } from '../Pagination';
 
 type Tab = 'connections' | 'errors';
 /** Signe et texte : jamais la couleur seule. */
@@ -24,7 +27,7 @@ const LEVEL_BADGE: Record<ErrorLogDto['level'], string> = { warning: 'badge badg
 /** Journaux de connexion et d'erreurs (BO-50 à BO-52). */
 export function LogsPage() {
   const t = useTranslations('admin.logs');
-  const pages = useTranslations('admin.pagination');
+  const bounds = useTranslations('admin.filters');
   const common = useTranslations('common');
   const format = useFormatter();
   const errorText = useErrorText();
@@ -32,22 +35,38 @@ export function LogsPage() {
   const queries = useQueryClient();
   const { api, me } = useAuth();
   const [tab, setTab] = useState<Tab>('connections');
-  const [filters, setFilters] = useState({ range: '30', q: '', kind: '', page: 1 });
+  const [filters, setFilters] = useState({ range: '30', q: '', kind: '', page: 1, pageSize: DEFAULT_PAGE_SIZE, columns: {} as FilterValues });
   const change = (patch: Partial<typeof filters>) => setFilters((current) => ({ ...current, page: 1, ...patch }));
   const choose = (next: Tab) => {
     setTab(next);
-    change({ kind: '' });
+    change({ kind: '', columns: {} });
   };
+
+  const column = (param: string, label: string): FilterSpec => ({ param, label });
+  const specs: FilterSpec[] = [
+    { param: 'from', label: bounds('from'), type: 'date' },
+    { param: 'to', label: bounds('to'), type: 'date' },
+    ...(tab === 'connections'
+      ? [column('filter[account]', t('column.account')), column('filter[ip]', 'IP'), column('filter[device]', t('column.device'))]
+      : [column('filter[path]', t('column.path')), column('filter[message]', t('column.message'))]),
+    ...(tab === 'errors'
+      ? [{ param: 'status', label: t('column.state'), type: 'select' as const, options: [{ value: 'open', label: t('isOpen') }, { value: 'resolved', label: t('isResolved') }] }]
+      : []),
+  ];
+  /** Des dates choisies remplacent la période toute faite, et inversement. */
+  const filterColumn = (param: string, value: string) =>
+    change({ columns: { ...filters.columns, [param]: value }, ...((param === 'from' || param === 'to') && value && { range: '0' }) });
 
   // `kind` : l'évènement des connexions, le niveau des erreurs.
   const shared = new URLSearchParams({
     range: filters.range,
+    ...filled(specs, filters.columns),
     ...(filters.q && { q: filters.q }),
     ...(filters.kind && { [tab === 'connections' ? 'event' : 'level']: filters.kind }),
   }).toString();
   const list = useQuery({
-    queryKey: ['logs', tab, shared, filters.page],
-    queryFn: ({ signal }) => api.get<(ConnectionLogDto | ErrorLogDto)[]>(`/logs/${tab}?${shared}&page=${filters.page}`, { signal }),
+    queryKey: ['logs', tab, shared, filters.page, filters.pageSize],
+    queryFn: ({ signal }) => api.get<(ConnectionLogDto | ErrorLogDto)[]>(`/logs/${tab}?${shared}&page=${filters.page}&pageSize=${filters.pageSize}`, { signal }),
     // Les lignes d'un onglet ne se lisent pas avec les colonnes de l'autre.
     placeholderData: (previous, query) => (query?.queryKey[1] === tab ? previous : undefined),
   });
@@ -135,11 +154,12 @@ export function LogsPage() {
           onChange={(kind) => change({ kind })}
           options={[{ value: '', label: t('all') }, ...kinds.map((kind) => ({ value: kind, label: t(`${tab === 'connections' ? 'event' : 'level'}.${kind}`) }))]}
         />
-        <Select label={t('period')} value={filters.range} onChange={(range) => change({ range })} options={LOG_RANGES.map((range) => ({ value: range, label: t(`range.${range}`) }))} />
+        <Select label={t('period')} value={filters.range} onChange={(range) => change({ range, columns: { ...filters.columns, from: '', to: '' } })} options={LOG_RANGES.map((range) => ({ value: range, label: t(`range.${range}`) }))} />
         <a className="btn" download href={`${adminEnv().apiBasePath}/logs/${tab}/export?${shared}`}>
           {t('export')}
         </a>
       </div>
+      <ColumnFilters specs={specs} values={filters.columns} onChange={filterColumn} onReset={() => change({ columns: {} })} />
       {list.error && (
         <div className={styles.alert} role="alert">
           <span>{errorText(list.error)}</span>
@@ -157,15 +177,14 @@ export function LogsPage() {
         ) : (
           <ResponsiveTable caption={t('errors')} columns={errorColumns} rows={list.data.data as ErrorLogDto[]} rowKey={(row) => row.id} />
         ))}
-      <nav className={styles.pagination} aria-label={pages('label')}>
-        <Button variant="secondary" size="sm" disabled={filters.page <= 1} onClick={() => setFilters({ ...filters, page: filters.page - 1 })}>
-          {pages('previous')}
-        </Button>
-        <span aria-current="page">{pages('page', { page: filters.page, total: Math.max(totalPages, 1) })}</span>
-        <Button variant="secondary" size="sm" disabled={filters.page >= totalPages} onClick={() => setFilters({ ...filters, page: filters.page + 1 })}>
-          {pages('next')}
-        </Button>
-      </nav>
+      <Pagination
+        page={filters.page}
+        totalPages={totalPages}
+        total={(list.data?.meta as { total: number } | undefined)?.total ?? 0}
+        pageSize={filters.pageSize}
+        onPage={(page) => setFilters({ ...filters, page })}
+        onPageSize={(pageSize) => change({ pageSize })}
+      />
     </>
   );
 }

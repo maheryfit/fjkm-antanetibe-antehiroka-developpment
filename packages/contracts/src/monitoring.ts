@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dayRange } from './filters.js';
 import { ERROR_STATUSES, LOG_RANGES } from './logs.js';
 
 export const MONITOR_STATUSES = ['ok', 'degraded', 'down'] as const;
@@ -15,6 +16,10 @@ export const monitorIncidentQuerySchema = z.strictObject({
   status: z.enum(ERROR_STATUSES).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  /** Début de l'incident entre deux jours. */
+  ...dayRange,
+  'filter[severity]': z.enum(['degraded', 'down']).optional(),
+  'filter[check]': z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
 });
 export const monitorKeyParamsSchema = z.strictObject({ key: z.string().regex(/^[a-z0-9-]{1,40}$/) });
 

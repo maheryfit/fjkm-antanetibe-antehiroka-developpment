@@ -1,6 +1,7 @@
-import { CONTENT_TAGS, contentListQuerySchema, placeCreateSchema, placePatchSchema } from '@fjkm/contracts';
+import { CONTENT_TAGS, placeCreateSchema, placeListQuerySchema, placePatchSchema, type PlaceType } from '@fjkm/contracts';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { places } from '../../../db/schema/index.js';
+import { contains } from '../../../lib/list-query.js';
 import type { Input, ResourceDef, Tx } from '../definition.js';
 
 /** Précision de la colonne : la valeur comparée et écrite a la forme que la base rend. */
@@ -31,7 +32,12 @@ export const placesDef: ResourceDef = {
   table: places,
   createSchema: placeCreateSchema,
   patchSchema: placePatchSchema,
-  querySchema: contentListQuerySchema,
+  querySchema: placeListQuerySchema,
+  filters: (query) => [
+    contains(places.name, query['filter[name]']),
+    contains(places.address, query['filter[address]']),
+    typeof query['filter[type]'] === 'string' ? eq(places.type, query['filter[type]'] as PlaceType) : undefined,
+  ],
   sortable: { name: places.name, type: places.type },
   defaultSort: 'name',
   search: [places.name, places.address],

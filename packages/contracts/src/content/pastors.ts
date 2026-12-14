@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { atLeastOne, optionalText, requiredText, yearSchema, type ContentMeta, type PhotoDto } from './common.js';
+import { textFilter, yearRange } from '../filters.js';
+import { atLeastOne, contentListQuerySchema, optionalText, requiredText, yearSchema, type ContentMeta, type PhotoDto } from './common.js';
+
+export const pastorListQuerySchema = contentListQuerySchema.extend({ 'filter[name]': textFilter, ...yearRange });
 
 const fields = {
   name: requiredText(80),

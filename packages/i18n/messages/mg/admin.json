@@ -141,8 +141,10 @@
     "previous": "Teo aloha",
     "next": "Manaraka",
     "page": "Pejy {page} amin’ny {total}",
-    "size": "Isan’ny andalana"
+    "size": "Isan’ny andalana",
+    "total": "{count} valiny"
   },
+  "filters": { "title": "Sivana", "fromColumn": "{column} : manomboka", "toColumn": "{column} : hatramin’ny", "all": "Rehetra", "from": "Manomboka", "to": "Hatramin’ny", "yearFrom": "Taona manomboka", "yearTo": "Taona farany", "reset": "Esory ny sivana", "open": "Mbola mitohy", "closed": "Vita" },
   "users": {
     "add": "Hanampy mpampiasa",
     "search": "Hikaroka",

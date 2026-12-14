@@ -118,7 +118,7 @@ describe('utilisateurs', () => {
     open('/users');
     await row('Hery');
     click(t.users.add);
-    fill(t.users.name, 'Naina');
+    fireEvent.change(dialog().getByLabelText(t.users.name), { target: { value: 'Naina' } });
     fireEvent.change(dialog().getByLabelText(t.users.email), { target: { value: 'naina@example.test' } });
     fireEvent.change(dialog().getByLabelText(t.users.role), { target: { value: 'editor' } });
     click(t.form.save, dialog());
@@ -129,7 +129,7 @@ describe('utilisateurs', () => {
     on('patch', '/users/u1', () => refuse(412, 'CONFLICT_VERSION'));
     open('/users');
     click(t.users.edit, await row('Hery'));
-    fill(t.users.name, 'Heriniaina');
+    fireEvent.change(dialog().getByLabelText(t.users.name), { target: { value: 'Heriniaina' } });
     click(t.form.save, dialog());
     expect((await dialog().findByRole('alert')).textContent).toContain(fr.common.errors.CONFLICT_VERSION);
     expect(dialog().getByRole('button', { name: t.form.reload })).toBeDefined();
@@ -160,7 +160,7 @@ describe('utilisateurs', () => {
     open('/users');
     await row('Hery');
     click(t.users.add);
-    fill(t.users.name, 'Naina');
+    fireEvent.change(dialog().getByLabelText(t.users.name), { target: { value: 'Naina' } });
     click(t.form.close);
     expect(screen.getByText(t.form.discardText)).toBeDefined();
     click(t.form.discard);

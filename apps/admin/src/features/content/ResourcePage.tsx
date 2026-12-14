@@ -5,11 +5,13 @@ import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
+import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
+import { ColumnFilters, filled, type FilterSpec, type FilterValues } from '../ColumnFilters';
 import styles from '../manage.module.css';
+import { Pagination } from '../Pagination';
 import type { Dto, Option, ResourceConfig } from './config';
 import { ResourceForm } from './ResourceForm';
 
-const PAGE_SIZE = 20;
 const STATUS_ICONS = { draft: '✎', published: '✓' } as const;
 const STATUS_BADGE = { draft: 'badge badge--draft', published: 'badge badge--ok' } as const;
 
@@ -35,7 +37,7 @@ function RowAction({ icon, label, onClick }: { icon: keyof typeof ICONS; label: 
 export function ResourcePage({ config }: { config: ResourceConfig }) {
   const t = useTranslations('admin.content');
   const form = useTranslations('admin.form');
-  const pages = useTranslations('admin.pagination');
+  const bounds = useTranslations('admin.filters');
   const common = useTranslations('common');
   const errorText = useErrorText();
   const toast = useToast();
@@ -43,7 +45,7 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
   const { api, me } = useAuth();
   const may = (action: ActionId) =>
     canDo(me?.permissions, config.module, action === 'create' || action === 'delete' ? (config.actions?.[action] ?? action) : action);
-  const [filters, setFilters] = useState({ q: '', status: '', sort: config.defaultSort, page: 1, trash: false });
+  const [filters, setFilters] = useState({ q: '', status: '', sort: config.defaultSort, page: 1, pageSize: DEFAULT_PAGE_SIZE, trash: false, columns: {} as FilterValues });
   const [editing, setEditing] = useState<Dto | 'new'>();
   const [removing, setRemoving] = useState<Dto>();
   const [failure, setFailure] = useState<unknown>();
@@ -53,9 +55,16 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
   const loaded = useQueries({ queries: sources.map((source) => ({ queryKey: ['options', source.key], queryFn: () => source.load(api), staleTime: Infinity })) });
   const options: Record<string, Option[]> = Object.fromEntries(sources.map((source, index) => [source.key, loaded[index]?.data ?? []]));
 
+  const specs: FilterSpec[] = (config.filters ?? []).map(({ param, label, type, options: source, choices }) => {
+    const text = label === 'yearFrom' || label === 'yearTo' ? bounds(label) : t(`field.${label}`);
+    if (source) return { param, label: text, type: 'select', options: options[source] ?? [] };
+    if (choices) return { param, label: text, type: 'select', options: choices.map((value) => ({ value, label: t(`choice.${label}.${value}`) })) };
+    return { param, label: text, ...(type && { type }) };
+  });
   const search = new URLSearchParams({
+    ...filled(specs, filters.columns),
     page: String(filters.page),
-    pageSize: String(PAGE_SIZE),
+    pageSize: String(filters.pageSize),
     sort: filters.sort,
     ...(filters.q && { q: filters.q }),
     ...(filters.status && { status: filters.status }),
@@ -161,6 +170,14 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
         )}
         {may('create') && !filters.trash && <Button onClick={() => setEditing('new')}>{t('add')}</Button>}
       </div>
+      {specs.length > 0 && (
+        <ColumnFilters
+          specs={specs}
+          values={filters.columns}
+          onChange={(param, value) => change({ columns: { ...filters.columns, [param]: value } })}
+          onReset={() => change({ columns: {} })}
+        />
+      )}
       {problem !== null && problem !== undefined && (
         <div className={styles.alert} role="alert">
           <span>{errorText(problem)}</span>
@@ -176,15 +193,14 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
         ) : (
           <ResponsiveTable caption={t('search')} columns={columns} rows={list.data.data} rowKey={(dto) => dto.id} sort={filters.sort} onSort={(sort) => change({ sort })} />
         ))}
-      <nav className={styles.pagination} aria-label={pages('label')}>
-        <Button variant="secondary" size="sm" disabled={filters.page <= 1} onClick={() => setFilters({ ...filters, page: filters.page - 1 })}>
-          {pages('previous')}
-        </Button>
-        <span aria-current="page">{pages('page', { page: filters.page, total: Math.max(totalPages, 1) })}</span>
-        <Button variant="secondary" size="sm" disabled={filters.page >= totalPages} onClick={() => setFilters({ ...filters, page: filters.page + 1 })}>
-          {pages('next')}
-        </Button>
-      </nav>
+      <Pagination
+        page={filters.page}
+        totalPages={totalPages}
+        total={(list.data?.meta as { total: number } | undefined)?.total ?? 0}
+        pageSize={filters.pageSize}
+        onPage={(page) => setFilters({ ...filters, page })}
+        onPageSize={(pageSize) => change({ pageSize })}
+      />
       {editing && <ResourceForm config={config} dto={editing === 'new' ? undefined : editing} options={options} canEdit={may('edit')} onClose={() => setEditing(undefined)} onChanged={refresh} />}
       {removing && (
         <ConfirmDialog

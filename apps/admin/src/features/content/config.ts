@@ -37,6 +37,17 @@ export interface ColumnSpec {
   cell?: (dto: Dto) => ReactNode;
 }
 
+/** Filtre d'une colonne de la liste. `label` : colonne (`admin.content.field.<label>`) ou borne d'années. */
+export interface ColumnFilter {
+  param: string;
+  label: string;
+  type?: 'text' | 'number' | 'year';
+  /** Liste chargée : `key` d'une source des champs. */
+  options?: string;
+  /** Valeurs fixes ; le libellé est `admin.content.choice.<label>.<value>`. */
+  choices?: readonly string[];
+}
+
 /** Tout ce qui distingue un écran de contenu des autres. */
 export interface ResourceConfig {
   path: string;
@@ -46,6 +57,7 @@ export interface ResourceConfig {
   nameOf: (dto: Dto) => string;
   defaultSort: string;
   columns: ColumnSpec[];
+  filters?: ColumnFilter[];
   fields: FieldSpec[];
   /** Contenu au-dessus des champs, qui lit et modifie la saisie (carte d'un lieu). */
   preview?: (values: FormValues, set: (key: string, value: unknown) => void) => ReactNode;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { atLeastOne, optionalText, requiredText, type ContentMeta } from './common.js';
+import { textFilter } from '../filters.js';
+import { atLeastOne, contentListQuerySchema, optionalText, requiredText, type ContentMeta } from './common.js';
 
 export const PLACE_TYPES = ['church', 'parking', 'meeting', 'other'] as const;
 export type PlaceType = (typeof PLACE_TYPES)[number];
@@ -23,6 +24,11 @@ export const placeCreateSchema = z.strictObject({
   coordinatesConfirmed: fields.coordinatesConfirmed.default(false),
 });
 export const placePatchSchema = atLeastOne(z.strictObject(fields).partial());
+export const placeListQuerySchema = contentListQuerySchema.extend({
+  'filter[name]': textFilter,
+  'filter[address]': textFilter,
+  'filter[type]': z.enum(PLACE_TYPES).optional(),
+});
 
 export interface PlaceDto extends ContentMeta {
   name: string;

@@ -1,5 +1,7 @@
-import { CONTENT_TAGS, contentListQuerySchema, jubileeCreateSchema, jubileePatchSchema } from '@fjkm/contracts';
+import { CONTENT_TAGS, jubileeCreateSchema, jubileeListQuerySchema, jubileePatchSchema } from '@fjkm/contracts';
+import { eq } from 'drizzle-orm';
 import { jubilees } from '../../../db/schema/index.js';
+import { contains } from '../../../lib/list-query.js';
 import type { ResourceDef } from '../definition.js';
 
 export const jubileesDef: ResourceDef = {
@@ -10,7 +12,12 @@ export const jubileesDef: ResourceDef = {
   table: jubilees,
   createSchema: jubileeCreateSchema,
   patchSchema: jubileePatchSchema,
-  querySchema: contentListQuerySchema,
+  querySchema: jubileeListQuerySchema,
+  filters: (query) => [
+    contains(jubilees.title, query['filter[title]']),
+    contains(jubilees.whenLabel, query['filter[when]']),
+    typeof query['filter[n]'] === 'number' ? eq(jubilees.n, query['filter[n]']) : undefined,
+  ],
   sortable: { n: jubilees.n },
   defaultSort: 'n',
   search: [jubilees.title, jubilees.leadText],

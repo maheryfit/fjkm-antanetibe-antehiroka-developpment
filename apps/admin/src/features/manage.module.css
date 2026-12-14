@@ -1,3 +1,30 @@
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  align-items: end;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+/* Une option longue (titre de groupe) ne doit pas élargir la page. */
+.filters > *,
+.filters select,
+.filters input {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.filters legend {
+  padding-inline: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 .toolbar,
 .actions,
 .pagination {

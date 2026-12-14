@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { textFilter, yearRange } from '../filters.js';
 import { idSchema } from '../users.js';
 import { atLeastOne, contentListQuerySchema, factsSchema, requiredText, type ContentMeta, type PhotoDto } from './common.js';
 
@@ -20,7 +21,7 @@ export const entryCreateSchema = z.strictObject({
   facts: fields.facts.default([]),
 });
 export const entryPatchSchema = atLeastOne(z.strictObject(fields).partial());
-export const entryListQuerySchema = contentListQuerySchema.extend({ 'filter[category]': idSchema.optional() });
+export const entryListQuerySchema = contentListQuerySchema.extend({ 'filter[category]': idSchema.optional(), 'filter[label]': textFilter, 'filter[text]': textFilter, ...yearRange });
 
 export interface TimelineEntryDto extends ContentMeta {
   timeline: TimelineKey;

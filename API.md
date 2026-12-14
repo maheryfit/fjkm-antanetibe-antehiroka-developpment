@@ -22,6 +22,7 @@ Documents liés : [ARCHITECTURE.md](./ARCHITECTURE.md) · [DATABASE.md](./DATABA
 | Pagination | `?page=1&pageSize=20` (max `100`) → `meta` : `{ page, pageSize, total, totalPages }` |
 | Tri | `?sort=-updatedAt,name` (préfixe `-` = décroissant ; champs autorisés listés par ressource) |
 | Recherche / filtres | `?q=texte` (insensible à la casse et aux accents), `?status=draft\|published`, `?filter[group]=<id>` |
+| Filtres par colonne (routes privées) | Texte « contient » : `filter[name]`, `filter[role]`, `filter[label]`, `filter[text]`, `filter[code]`, `filter[title]`, `filter[when]`, `filter[address]`, `filter[email]`, `filter[account]`, `filter[ip]`, `filter[device]`, `filter[path]`, `filter[message]` selon la liste · Valeur exacte : `filter[n]`, `filter[type]`, `filter[category]`, `filter[severity]`, `filter[check]` · Années : `filter[yearFrom]`, `filter[yearTo]` · Dates : `from`, `to` (`AAAA-MM-JJ`, bornes incluses, fuseau `DISPLAY_TIMEZONE`) pour la dernière connexion, les journaux et les incidents (avec `range=0` pour sortir de la période par défaut) |
 | Concurrence | chaque ressource éditable renvoie `ETag: "<version>"` ; `PATCH/PUT/DELETE` exigent `If-Match` (sinon `428`, version périmée → `412`) |
 | Suppression | logique (`deleted_at`) ; `POST /…/{id}/restore` pendant `SOFT_DELETE_PURGE_DAYS` |
 | Cache | public : `Cache-Control: public, max-age=60, stale-while-revalidate=300` + `ETag` ; privé : `no-store` |

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { textFilter } from '../filters.js';
 import { idSchema } from '../users.js';
 import { atLeastOne, contentListQuerySchema, optionalText, requiredText, type ContentMeta, type PhotoDto } from './common.js';
 
@@ -12,7 +13,7 @@ const fields = {
 
 export const personCreateSchema = z.strictObject(fields);
 export const personPatchSchema = atLeastOne(z.strictObject(fields).partial());
-export const personListQuerySchema = contentListQuerySchema.extend({ 'filter[group]': idSchema.optional() });
+export const personListQuerySchema = contentListQuerySchema.extend({ 'filter[group]': idSchema.optional(), 'filter[name]': textFilter, 'filter[role]': textFilter });
 
 export interface PersonDto extends ContentMeta {
   slug: string;

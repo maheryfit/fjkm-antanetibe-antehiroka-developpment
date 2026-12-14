@@ -11,7 +11,7 @@ import {
   type MonitorStatus,
   type MonitorSummaryDto,
 } from '@fjkm/contracts';
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { monitorChecks, monitorIncidents, monitorResults, settings } from '../../db/schema/index.js';
@@ -19,6 +19,7 @@ import type { Auth } from '../../http/routes.js';
 import { diff, writeAudit } from '../../lib/audit.js';
 import { dayOf, type Clock } from '../../lib/clock.js';
 import { AppError } from '../../lib/errors.js';
+import { withinDays } from '../../lib/list-query.js';
 import type { Meta } from '../roles/service.js';
 import { SETTING_KEYS, readSettings } from './settings.js';
 
@@ -184,10 +185,24 @@ export function createMonitoringService({ config, db, clock }: { config: Config;
       return { slowMs: value.thresholds.slowMs, points };
     },
 
-    async incidents(query: { range: string; status?: 'open' | 'resolved' | undefined; page: number; pageSize: number }) {
+    async incidents(query: {
+      range: string;
+      status?: 'open' | 'resolved' | undefined;
+      page: number;
+      pageSize: number;
+      from?: string | undefined;
+      to?: string | undefined;
+      'filter[severity]'?: 'degraded' | 'down' | undefined;
+      'filter[check]'?: string | undefined;
+    }) {
+      const severity = query['filter[severity]'];
+      const check = query['filter[check]'];
       const where = and(
         query.range === '0' ? undefined : gte(monitorIncidents.startedAt, ago(Number(query.range))),
+        withinDays(monitorIncidents.startedAt, query, config.app.displayTimezone),
         query.status && (query.status === 'open' ? isNull(monitorIncidents.endedAt) : isNotNull(monitorIncidents.endedAt)),
+        severity ? eq(monitorIncidents.severity, severity) : undefined,
+        check ? inArray(monitorIncidents.checkId, db.select({ id: monitorChecks.id }).from(monitorChecks).where(eq(monitorChecks.key, check))) : undefined,
       );
       const rows = await db
         .select({ incident: monitorIncidents, key: monitorChecks.key, name: monitorChecks.name })

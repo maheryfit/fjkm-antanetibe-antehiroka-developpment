@@ -2,7 +2,7 @@ import type { UiLocale, UserDto } from '@fjkm/contracts';
 import { and, asc, count, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { roles, users, userTokens } from '../../db/schema/index.js';
-import { sortBy } from '../../lib/list-query.js';
+import { contains, sortBy, withinDays } from '../../lib/list-query.js';
 import { ADMIN_ROLE } from '../roles/authority.js';
 
 type Reader = Pick<Database, 'select'>;
@@ -55,14 +55,23 @@ export interface UserListQuery {
   pageSize: number;
   q?: string | undefined;
   'filter[role]'?: string | undefined;
+  'filter[name]'?: string | undefined;
+  'filter[email]'?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
   status?: 'active' | 'disabled' | undefined;
   sort?: string | undefined;
 }
 
 const SORTABLE = { name: users.name, email: users.email, status: users.status, lastLoginAt: users.lastLoginAt, createdAt: users.createdAt };
 
-export async function listRecords(db: Reader, query: UserListQuery) {
-  const filters: (SQL | undefined)[] = [isNull(users.deletedAt)];
+export async function listRecords(db: Reader, query: UserListQuery, timeZone: string) {
+  const filters: (SQL | undefined)[] = [
+    isNull(users.deletedAt),
+    contains(users.name, query['filter[name]']),
+    contains(users.email, query['filter[email]']),
+    withinDays(users.lastLoginAt, query, timeZone),
+  ];
   // LOCATE suit la collation (casse et accents ignorés) et ne connaît pas de caractère joker.
   if (query.q) filters.push(or(sql`locate(${query.q}, ${users.name}) > 0`, sql`locate(${query.q}, ${users.email}) > 0`));
   if (query['filter[role]']) filters.push(eq(users.roleId, query['filter[role]']));

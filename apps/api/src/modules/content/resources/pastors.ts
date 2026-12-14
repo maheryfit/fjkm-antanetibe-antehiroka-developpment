@@ -1,6 +1,7 @@
-import { CONTENT_TAGS, contentListQuerySchema, pastorCreateSchema, pastorPatchSchema } from '@fjkm/contracts';
+import { CONTENT_TAGS, pastorCreateSchema, pastorListQuerySchema, pastorPatchSchema } from '@fjkm/contracts';
 import { pastors } from '../../../db/schema/index.js';
 import { AppError } from '../../../lib/errors.js';
+import { contains, withinYears } from '../../../lib/list-query.js';
 import type { ResourceDef } from '../definition.js';
 
 export const pastorsDef: ResourceDef = {
@@ -11,7 +12,8 @@ export const pastorsDef: ResourceDef = {
   table: pastors,
   createSchema: pastorCreateSchema,
   patchSchema: pastorPatchSchema,
-  querySchema: contentListQuerySchema,
+  querySchema: pastorListQuerySchema,
+  filters: (query) => [contains(pastors.name, query['filter[name]']), withinYears(pastors.startYear, query)],
   sortable: { startYear: pastors.startYear, name: pastors.name },
   defaultSort: 'startYear',
   search: [pastors.name, pastors.yearsLabel],

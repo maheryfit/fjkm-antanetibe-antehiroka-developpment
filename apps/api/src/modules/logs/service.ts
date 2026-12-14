@@ -1,5 +1,5 @@
 import type { AuditDto, ConnectionLogDto, ErrorLogDto } from '@fjkm/contracts';
-import { and, desc, eq, gte, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { auditLog, connectionLogs, errorLogs, users } from '../../db/schema/index.js';
@@ -8,6 +8,7 @@ import { writeAudit } from '../../lib/audit.js';
 import type { Clock } from '../../lib/clock.js';
 import { csvDocument } from '../../lib/csv.js';
 import { AppError } from '../../lib/errors.js';
+import { contains, withinDays } from '../../lib/list-query.js';
 import type { Meta } from '../roles/service.js';
 
 export interface LogQuery {
@@ -19,31 +20,51 @@ export interface LogQuery {
   level?: string | undefined;
   source?: string | undefined;
   status?: 'open' | 'resolved' | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  'filter[account]'?: string | undefined;
+  'filter[ip]'?: string | undefined;
+  'filter[device]'?: string | undefined;
+  'filter[path]'?: string | undefined;
+  'filter[message]'?: string | undefined;
 }
 
 const DAY_MS = 86_400_000;
-const contains = (q: string, columns: Parameters<typeof eq>[0][]) => or(...columns.map((column) => sql`locate(${q}, ${column}) > 0`));
+/** Recherche globale : le texte dans l'une des colonnes. */
+const anyOf = (q: string, columns: Parameters<typeof eq>[0][]) => or(...columns.map((column) => sql`locate(${q}, ${column}) > 0`));
 const meta = (query: LogQuery, total: number) => ({ page: query.page, pageSize: query.pageSize, total, totalPages: Math.ceil(total / query.pageSize) });
 
 export function createLogService({ config, db, clock }: { config: Config; db: Database; clock: Clock }) {
   const since = (range: string) => (range === '0' ? undefined : new Date(clock().getTime() - Number(range) * DAY_MS));
 
+  const zone = config.app.displayTimezone;
+  /** La colonne « compte » montre le nom et l'adresse : le filtre porte sur les deux. */
+  const account = (value: string | undefined) =>
+    value ? or(contains(connectionLogs.email, value), inArray(connectionLogs.userId, db.select({ id: users.id }).from(users).where(contains(users.name, value)))) : undefined;
+
   function connectionWhere(query: LogQuery): SQL | undefined {
     const from = since(query.range);
     return and(
       from && gte(connectionLogs.ts, from),
+      withinDays(connectionLogs.ts, query, zone),
       query.event ? eq(connectionLogs.event, query.event as ConnectionLogDto['event']) : undefined,
-      query.q ? contains(query.q, [connectionLogs.email, connectionLogs.ip, connectionLogs.city]) : undefined,
+      query.q ? anyOf(query.q, [connectionLogs.email, connectionLogs.ip, connectionLogs.city]) : undefined,
+      account(query['filter[account]']),
+      contains(connectionLogs.ip, query['filter[ip]']),
+      contains(connectionLogs.userAgent, query['filter[device]']),
     );
   }
   function errorWhere(query: LogQuery): SQL | undefined {
     const from = since(query.range);
     return and(
       from && gte(errorLogs.lastSeenAt, from),
+      withinDays(errorLogs.lastSeenAt, query, zone),
       query.level ? eq(errorLogs.level, query.level as ErrorLogDto['level']) : undefined,
       query.source ? eq(errorLogs.source, query.source as ErrorLogDto['source']) : undefined,
       query.status && (query.status === 'open' ? isNull(errorLogs.resolvedAt) : isNotNull(errorLogs.resolvedAt)),
-      query.q ? contains(query.q, [errorLogs.message, errorLogs.path]) : undefined,
+      query.q ? anyOf(query.q, [errorLogs.message, errorLogs.path]) : undefined,
+      contains(errorLogs.path, query['filter[path]']),
+      contains(errorLogs.message, query['filter[message]']),
     );
   }
 

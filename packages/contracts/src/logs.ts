@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dayRange, textFilter } from './filters.js';
 import { idSchema } from './users.js';
 
 export const CONNECTION_EVENTS = ['login', 'failed', 'logout', 'locked', 'refresh_reuse', 'password_reset', 'password_changed'] as const;
@@ -14,9 +15,19 @@ const common = {
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 };
-export const connectionLogQuerySchema = z.strictObject({ ...common, event: z.enum(CONNECTION_EVENTS).optional() });
+export const connectionLogQuerySchema = z.strictObject({
+  ...common,
+  ...dayRange,
+  event: z.enum(CONNECTION_EVENTS).optional(),
+  'filter[account]': textFilter,
+  'filter[ip]': textFilter,
+  'filter[device]': textFilter,
+});
 export const errorLogQuerySchema = z.strictObject({
   ...common,
+  ...dayRange,
+  'filter[path]': textFilter,
+  'filter[message]': textFilter,
   level: z.enum(ERROR_LEVELS).optional(),
   source: z.enum(ERROR_SOURCES).optional(),
   status: z.enum(ERROR_STATUSES).optional(),

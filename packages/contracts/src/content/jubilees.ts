@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { atLeastOne, factsSchema, optionalText, requiredText, type ContentMeta, type PhotoDto } from './common.js';
+import { textFilter } from '../filters.js';
+import { atLeastOne, contentListQuerySchema, factsSchema, optionalText, requiredText, type ContentMeta, type PhotoDto } from './common.js';
 
 const fields = {
   n: z.number().int().min(1).max(999),
@@ -11,6 +12,11 @@ const fields = {
 
 export const jubileeCreateSchema = z.strictObject({ ...fields, facts: fields.facts.default([]) });
 export const jubileePatchSchema = atLeastOne(z.strictObject(fields).partial());
+export const jubileeListQuerySchema = contentListQuerySchema.extend({
+  'filter[title]': textFilter,
+  'filter[when]': textFilter,
+  'filter[n]': z.coerce.number().int().min(1).max(999).optional(),
+});
 
 export interface JubileeDto extends ContentMeta {
   n: number;

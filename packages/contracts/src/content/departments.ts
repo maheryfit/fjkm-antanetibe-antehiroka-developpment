@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { textFilter, yearRange } from '../filters.js';
 import { atLeastOne, contentListQuerySchema, optionalText, requiredText, type ContentMeta, type PhotoDto } from './common.js';
 
 export const verseSchema = z.strictObject({ text: requiredText(600), ref: z.string().trim().min(1).max(40).optional() });
@@ -24,7 +25,7 @@ const fields = {
 
 export const departmentCreateSchema = z.strictObject({ ...fields, verses: fields.verses.default([]), blocks: fields.blocks.default([]) });
 export const departmentPatchSchema = atLeastOne(z.strictObject(fields).partial());
-export const departmentListQuerySchema = contentListQuerySchema;
+export const departmentListQuerySchema = contentListQuerySchema.extend({ 'filter[code]': textFilter, 'filter[title]': textFilter, ...yearRange });
 
 export interface DepartmentDto extends ContentMeta {
   slug: string;
