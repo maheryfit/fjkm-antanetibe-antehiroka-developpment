@@ -1,4 +1,4 @@
-import express, { Router, type Express, type RequestHandler } from 'express';
+import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import type { Config } from './config/env.js';
@@ -20,15 +20,12 @@ interface AppDependencies {
   routes?: (router: Router) => void;
   /** Journal des erreurs 5xx (BO-51). */
   recordError?: (failure: Failure) => Promise<void>;
-  /** Mesure de chaque requête (métriques). */
-  observe?: RequestHandler;
 }
 
-export function createApp({ config, logger, checkDb, routes, recordError, observe }: AppDependencies): Express {
+export function createApp({ config, logger, checkDb, routes, recordError }: AppDependencies): Express {
   const app = express();
   app.set('trust proxy', config.http.trustProxy);
 
-  if (observe) app.use(observe);
   app.use(requestId, requestLog(logger));
   app.use(
     helmet({

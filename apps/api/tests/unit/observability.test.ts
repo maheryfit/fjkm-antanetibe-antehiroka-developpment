@@ -5,7 +5,6 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMetrics } from '../../src/lib/metrics.js';
 import { captureFailure, sentryOptions } from '../../src/lib/sentry.js';
-import { testApp } from '../helpers/app.js';
 import { testConfig } from '../helpers/config.js';
 
 describe('Sentry', () => {
@@ -72,19 +71,10 @@ describe('métriques Prometheus', () => {
     return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
 
-  it('compte les requêtes par motif de route, jamais par adresse saisie, et les tâches planifiées', async () => {
-    const metrics = createMetrics({ dbConnectionsInUse: () => 3 });
-    const { app } = testApp({ observe: metrics.requests('/api/v1'), routes: (router) => void router.get('/things/:id', (_req, res) => void res.json({})) });
-    await request(app).get('/api/v1/things/42').expect(200);
-    await request(app).get('/api/v1/inconnu-77').expect(404);
-    metrics.jobRun('purge', 'ok', 1.5);
-    const { text } = await request(await listening(undefined, metrics)).get('/metrics').expect(200);
-    expect(text).toContain('route="/api/v1/things/:id"');
-    expect(text).toContain('route="unmatched"');
-    expect(text).not.toMatch(/things\/42|inconnu-77/);
-    expect(text).toContain('fjkm_job_runs_total{job="purge",status="ok"} 1');
-    expect(text).toContain('fjkm_db_connections_in_use 3');
+  it('ne sert que les métriques par défaut du paquet, sans mesure maison', async () => {
+    const { text } = await request(await listening()).get('/metrics').expect(200);
     expect(text).toContain('nodejs_eventloop_lag_seconds');
+    expect(text).not.toContain('fjkm_');
   });
 
   it('exige le jeton quand il est configuré, et ne sert rien d’autre', async () => {

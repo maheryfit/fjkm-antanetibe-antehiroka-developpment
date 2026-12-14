@@ -258,7 +258,7 @@ apps/admin/
 |---|---|---|
 | Erreurs & traces (api/web/admin) | **Sentry SDK** (`@sentry/node`, `@sentry/nextjs`, `@sentry/react`) via `SENTRY_DSN` | Exceptions, performance, release, sourcemaps. Compatible GlitchTip auto-hébergé. |
 | Logs | **pino** + `pino-http` | JSON, `requestId`, redaction des secrets/cookies |
-| Métriques API | **prom-client** sur port interne `METRICS_PORT` | Latence, erreurs, pool MySQL, boucle d'événements, jobs |
+| Métriques API | **prom-client** sur port interne `METRICS_PORT` | Métriques par défaut du paquet (boucle d'événements, mémoire, processus) ; aucune mesure maison |
 | Web Vitals | Landing : `useReportWebVitals` (module embarqué par Next) → GA4 après accord ; back office : Sentry Browser Tracing | LCP, INP, CLS réels |
 | Disponibilité du site | Module `monitoring` (croner + `fetch` + `tls`) → tables `monitor_*` | Alimente la page « Fanaraha-maso ny tranonkala » et les alertes |
 
