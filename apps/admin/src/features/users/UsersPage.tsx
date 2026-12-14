@@ -5,18 +5,20 @@ import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
+import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
+import { ColumnFilters, filled, type FilterSpec, type FilterValues } from '../ColumnFilters';
 import styles from '../manage.module.css';
+import { Pagination } from '../Pagination';
 import { useRoles } from '../roles/useRoles';
 import { UserForm } from './UserForm';
 
-const PAGE_SIZES = [10, 25, 50, 100];
 const STATUS_ICONS = { active: '✓', disabled: '⏸', pending: '✉' } as const;
 const statusOf = (user: UserDto) => (user.status === 'disabled' ? 'disabled' : user.invitationPending ? 'pending' : 'active');
 
 export function UsersPage() {
   const t = useTranslations('admin.users');
   const form = useTranslations('admin.form');
-  const pages = useTranslations('admin.pagination');
+  const bounds = useTranslations('admin.filters');
   const common = useTranslations('common');
   const format = useFormatter();
   const errorText = useErrorText();
@@ -24,14 +26,21 @@ export function UsersPage() {
   const queries = useQueryClient();
   const { api, me } = useAuth();
   const may = (action: ActionId) => canDo(me?.permissions, 'mpampiasa', action);
-  const [filters, setFilters] = useState({ q: '', role: '', status: '', sort: 'name', page: 1, pageSize: 25 });
+  const [filters, setFilters] = useState({ q: '', role: '', status: '', sort: 'name', page: 1, pageSize: DEFAULT_PAGE_SIZE, columns: {} as FilterValues });
   const [editing, setEditing] = useState<UserDto | 'new'>();
   const [removing, setRemoving] = useState<UserDto>();
   const [failure, setFailure] = useState<unknown>();
   const roles = useRoles();
   const change = (patch: Partial<typeof filters>) => setFilters((current) => ({ ...current, page: 1, ...patch }));
 
+  const specs: FilterSpec[] = [
+    { param: 'filter[name]', label: t('name') },
+    { param: 'filter[email]', label: t('email') },
+    { param: 'from', label: bounds('fromColumn', { column: t('lastLogin') }), type: 'date' },
+    { param: 'to', label: bounds('toColumn', { column: t('lastLogin') }), type: 'date' },
+  ];
   const search = new URLSearchParams({
+    ...filled(specs, filters.columns),
     page: String(filters.page),
     pageSize: String(filters.pageSize),
     sort: filters.sort,
@@ -136,6 +145,12 @@ export function UsersPage() {
         />
         {may('create') && <Button onClick={() => setEditing('new')}>{t('add')}</Button>}
       </div>
+      <ColumnFilters
+        specs={specs}
+        values={filters.columns}
+        onChange={(param, value) => change({ columns: { ...filters.columns, [param]: value } })}
+        onReset={() => change({ columns: {} })}
+      />
       {problem !== null && problem !== undefined && (
         <div className={styles.alert} role="alert">
           <span>{errorText(problem)}</span>
@@ -151,21 +166,14 @@ export function UsersPage() {
         ) : (
           <ResponsiveTable caption={t('search')} columns={columns} rows={users.data.data} rowKey={(user) => user.id} sort={filters.sort} onSort={(sort) => change({ sort })} />
         ))}
-      <nav className={styles.pagination} aria-label={pages('label')}>
-        <Button variant="secondary" size="sm" disabled={filters.page <= 1} onClick={() => setFilters({ ...filters, page: filters.page - 1 })}>
-          {pages('previous')}
-        </Button>
-        <span aria-current="page">{pages('page', { page: filters.page, total: Math.max(totalPages, 1) })}</span>
-        <Button variant="secondary" size="sm" disabled={filters.page >= totalPages} onClick={() => setFilters({ ...filters, page: filters.page + 1 })}>
-          {pages('next')}
-        </Button>
-        <Select
-          label={pages('size')}
-          value={String(filters.pageSize)}
-          onChange={(size) => change({ pageSize: Number(size) })}
-          options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
-        />
-      </nav>
+      <Pagination
+        page={filters.page}
+        totalPages={totalPages}
+        total={(users.data?.meta as { total: number } | undefined)?.total ?? 0}
+        pageSize={filters.pageSize}
+        onPage={(page) => setFilters({ ...filters, page })}
+        onPageSize={(pageSize) => change({ pageSize })}
+      />
       {editing && (
         <UserForm user={editing === 'new' ? undefined : editing} roles={roles.data ?? []} onClose={() => setEditing(undefined)} onChanged={refresh} />
       )}

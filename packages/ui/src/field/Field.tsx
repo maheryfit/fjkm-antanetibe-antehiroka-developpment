@@ -9,7 +9,7 @@ export interface FieldProps {
   error?: string;
   maxLength?: number;
   multiline?: boolean;
-  type?: 'text' | 'email' | 'password';
+  type?: 'text' | 'email' | 'password' | 'date';
   autoComplete?: string;
   inputMode?: 'text' | 'numeric';
   inputRef?: Ref<HTMLInputElement>;

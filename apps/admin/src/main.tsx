@@ -10,10 +10,12 @@ import { createApi } from './api/client';
 import { AuthProvider } from './auth/AuthProvider';
 import { createSessionChannel } from './auth/session-channel';
 import { adminEnv } from './config/env';
+import { startErrorTracking } from './error-tracking';
 import { LocalizedIntl } from './i18n/LocalizedIntl';
 import { pickLocale } from './i18n/locale';
 
 const env = adminEnv();
+startErrorTracking(env);
 const api = createApi({ basePath: env.apiBasePath, lockName: `${env.authChannelName}-refresh` });
 const channel = createSessionChannel(env.authChannelName);
 // Pas de nouvel essai automatique : le client HTTP gère déjà le rafraîchissement.

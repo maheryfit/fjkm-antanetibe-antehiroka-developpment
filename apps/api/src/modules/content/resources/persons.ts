@@ -2,6 +2,7 @@ import { CONTENT_TAGS, personCreateSchema, personListQuerySchema, personPatchSch
 import { eq } from 'drizzle-orm';
 import { personGroups, persons } from '../../../db/schema/index.js';
 import { AppError } from '../../../lib/errors.js';
+import { contains } from '../../../lib/list-query.js';
 import { slugify } from '../../../lib/slug.js';
 import type { ResourceDef, Row } from '../definition.js';
 
@@ -19,7 +20,11 @@ export const personsDef: ResourceDef = {
   sortable: { name: persons.name, updatedAt: persons.updatedAt },
   defaultSort: 'name',
   search: [persons.name, persons.roleLabel, persons.note],
-  filters: (query) => (typeof query['filter[group]'] === 'string' ? [eq(persons.groupId, query['filter[group]'])] : []),
+  filters: (query) => [
+    typeof query['filter[group]'] === 'string' ? eq(persons.groupId, query['filter[group]']) : undefined,
+    contains(persons.name, query['filter[name]']),
+    contains(persons.roleLabel, query['filter[role]']),
+  ],
   fields: ['name', 'roleLabel', 'groupId', 'yearsLabel', 'note'],
   slug: { column: 'slug', from: (input) => slugify(`${String(input.name)} ${String(input.yearsLabel ?? '')}`, MAX_SLUG) },
   conflictField: 'name',

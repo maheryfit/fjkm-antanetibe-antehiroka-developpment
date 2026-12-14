@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { emailSchema } from './auth.js';
+import { dayRange, textFilter } from './filters.js';
 import type { UiLocale } from './translations.js';
 
 /** Identifiant d'une ligne : un entier, transporté comme une chaîne opaque. */
@@ -17,6 +18,10 @@ export const userListQuerySchema = z.strictObject({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   q: z.string().trim().max(100).optional(),
   'filter[role]': idSchema.optional(),
+  'filter[name]': textFilter,
+  'filter[email]': textFilter,
+  /** Dernière connexion entre deux jours. */
+  ...dayRange,
   status: status.optional(),
   sort: z.string().max(60).optional(),
 });

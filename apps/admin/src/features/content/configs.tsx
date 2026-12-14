@@ -21,6 +21,11 @@ const photos = (ownerType: Parameters<typeof PhotoManager>[0]['ownerType']): Non
   (dto, canEdit, reload) => <PhotoManager ownerType={ownerType} ownerId={dto.id} photos={(dto.photos as never) ?? []} canEdit={canEdit} onChanged={reload} />;
 
 const excerpt = (dto: Dto) => String(dto.text ?? '').slice(0, 90);
+/** Colonne d'années : entre deux années. */
+const YEARS: NonNullable<ResourceConfig['filters']> = [
+  { param: 'filter[yearFrom]', label: 'yearFrom', type: 'year' },
+  { param: 'filter[yearTo]', label: 'yearTo', type: 'year' },
+];
 
 export const PERSONS: ResourceConfig = {
   path: '/persons',
@@ -28,6 +33,7 @@ export const PERSONS: ResourceConfig = {
   nameOf: (dto) => String(dto.name),
   defaultSort: 'name',
   columns: [{ key: 'name', sortKey: 'name' }, { key: 'roleLabel' }, { key: 'yearsLabel' }],
+  filters: [{ param: 'filter[name]', label: 'name' }, { param: 'filter[role]', label: 'roleLabel' }, { param: 'filter[group]', label: 'groupId', options: 'groups' }],
   fields: [
     { key: 'name', kind: 'text', max: 80, required: true },
     { key: 'roleLabel', kind: 'textarea', max: 255 },
@@ -44,6 +50,7 @@ export const PASTORS: ResourceConfig = {
   nameOf: (dto) => String(dto.name),
   defaultSort: 'startYear',
   columns: [{ key: 'name', sortKey: 'name' }, { key: 'yearsLabel', sortKey: 'startYear' }],
+  filters: [{ param: 'filter[name]', label: 'name' }, ...YEARS],
   fields: [
     { key: 'name', kind: 'text', max: 80, required: true },
     { key: 'yearsLabel', kind: 'text', max: 40 },
@@ -60,6 +67,12 @@ const entries = (timeline: 'town-church' | 'building', module: 'fiainana' | 'fia
   nameOf: (dto) => String(dto.label),
   defaultSort: 'sortYear',
   columns: [{ key: 'label', sortKey: 'sortYear' }, { key: 'text', cell: excerpt }],
+  filters: [
+    { param: 'filter[label]', label: 'label' },
+    { param: 'filter[text]', label: 'text' },
+    { param: 'filter[category]', label: 'categoryId', options: `categories-${timeline}` },
+    ...YEARS,
+  ],
   fields: [
     { key: 'label', kind: 'text', max: 30, required: true },
     { key: 'categoryId', kind: 'select', required: categoryRequired, options: categories(timeline) },
@@ -78,6 +91,7 @@ export const DEPARTMENTS: ResourceConfig = {
   nameOf: (dto) => String(dto.title),
   defaultSort: 'code',
   columns: [{ key: 'code', sortKey: 'code' }, { key: 'title' }, { key: 'foundedYear', sortKey: 'foundedYear' }],
+  filters: [{ param: 'filter[code]', label: 'code' }, { param: 'filter[title]', label: 'title' }, ...YEARS],
   fields: [
     { key: 'code', kind: 'text', max: 40, required: true },
     { key: 'name', kind: 'text', max: 80 },
@@ -96,6 +110,7 @@ export const JUBILEES: ResourceConfig = {
   nameOf: (dto) => String(dto.title),
   defaultSort: 'n',
   columns: [{ key: 'n', sortKey: 'n' }, { key: 'title' }, { key: 'whenLabel' }],
+  filters: [{ param: 'filter[n]', label: 'n', type: 'number' }, { param: 'filter[title]', label: 'title' }, { param: 'filter[when]', label: 'whenLabel' }],
   fields: [
     { key: 'n', kind: 'number', required: true },
     { key: 'title', kind: 'text', max: 80, required: true },
@@ -129,6 +144,7 @@ export const PLACES: ResourceConfig = {
     { key: 'type', sortKey: 'type', cell: (dto) => <PlaceType value={String(dto.type)} /> },
     { key: 'address' },
   ],
+  filters: [{ param: 'filter[name]', label: 'name' }, { param: 'filter[address]', label: 'address' }, { param: 'filter[type]', label: 'type', choices: PLACE_TYPES }],
   fields: [
     { key: 'name', kind: 'text', max: 120, required: true },
     { key: 'type', kind: 'select', choices: PLACE_TYPES },

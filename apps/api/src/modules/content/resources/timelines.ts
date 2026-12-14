@@ -12,6 +12,7 @@ import type { Database } from '../../../db/client.js';
 import { persons, timelineCategories, timelineEntries, timelineEntryPersons, timelines } from '../../../db/schema/index.js';
 import { route, type RouteDef } from '../../../http/routes.js';
 import { AppError } from '../../../lib/errors.js';
+import { contains, withinYears } from '../../../lib/list-query.js';
 import type { ResourceDef } from '../definition.js';
 
 const MODULES: Record<TimelineKey, ModuleId> = { 'town-church': 'fiainana', building: 'fiangonana' };
@@ -41,7 +42,12 @@ export function entriesDef(key: TimelineKey): ResourceDef {
     sortable: { sortYear: timelineEntries.sortYear, updatedAt: timelineEntries.updatedAt },
     defaultSort: 'sortYear',
     search: [timelineEntries.label, timelineEntries.body],
-    filters: (query) => (typeof query['filter[category]'] === 'string' ? [eq(timelineEntries.categoryId, query['filter[category]'])] : []),
+    filters: (query) => [
+      typeof query['filter[category]'] === 'string' ? eq(timelineEntries.categoryId, query['filter[category]']) : undefined,
+      contains(timelineEntries.label, query['filter[label]']),
+      contains(timelineEntries.body, query['filter[text]']),
+      withinYears(timelineEntries.sortYear, query),
+    ],
     fields: ['label', 'categoryId', 'body', 'facts'],
     derived: (values) => ({ sortYear: yearOf(values.label) }),
     conflictField: 'label',

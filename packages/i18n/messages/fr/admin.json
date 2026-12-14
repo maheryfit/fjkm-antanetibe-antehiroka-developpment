@@ -141,8 +141,10 @@
     "previous": "Précédent",
     "next": "Suivant",
     "page": "Page {page} sur {total}",
-    "size": "Lignes par page"
+    "size": "Lignes par page",
+    "total": "{count, plural, one {# résultat} other {# résultats}}"
   },
+  "filters": { "title": "Filtres", "fromColumn": "{column} : du", "toColumn": "{column} : au", "all": "Tout", "from": "Du", "to": "Au", "yearFrom": "Année de", "yearTo": "Année à", "reset": "Effacer les filtres", "open": "En cours", "closed": "Terminé" },
   "users": {
     "add": "Ajouter un utilisateur",
     "search": "Rechercher",

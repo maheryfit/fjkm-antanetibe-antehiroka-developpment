@@ -27,6 +27,7 @@
       "body": "There is a problem with “{name}”: {reason}.\n\nOpen monitoring:\n{url}"
     }
   },
+  "errorReference": "(reference: {id})",
   "monitorReason": {
     "timeout": "the response timed out",
     "unreachable": "the target is unreachable",

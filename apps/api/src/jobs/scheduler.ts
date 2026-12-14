@@ -4,6 +4,7 @@ import type { Config } from '../config/env.js';
 import { insertedId, type Database } from '../db/client.js';
 import { jobRuns } from '../db/schema/index.js';
 import type { Clock } from '../lib/clock.js';
+import { captureFailure } from '../lib/sentry.js';
 import { describeError } from '../modules/logs/recorder.js';
 
 export interface Job {
@@ -20,7 +21,17 @@ const DAY_MS = 86_400_000;
  * Lance les tâches dues et les note dans `job_runs`. L'historique dit ce qui est dû : un redémarrage ne rejoue rien et
  * rattrape ce qui a été manqué ; un verrou MySQL par tâche empêche deux instances de la lancer en même temps.
  */
-export function createScheduler({ config, db, clock, logger, jobs }: { config: Config; db: Database; clock: Clock; logger: Logger; jobs: Job[] }) {
+interface SchedulerDependencies {
+  config: Config;
+  db: Database;
+  clock: Clock;
+  logger: Logger;
+  jobs: Job[];
+  /** Mesure de chaque exécution (métriques). */
+  onRun?: (job: string, status: 'ok' | 'failed', seconds: number) => void;
+}
+
+export function createScheduler({ config, db, clock, logger, jobs, onRun }: SchedulerDependencies) {
   /** Dernière heure prévue passée. */
   function dailyMark(now: Date): Date {
     const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), config.jobs.dailyHourUtc);
@@ -37,12 +48,17 @@ export function createScheduler({ config, db, clock, logger, jobs }: { config: C
   async function execute(job: Job): Promise<void> {
     const id = insertedId(await db.insert(jobRuns).values({ job: job.name, startedAt: clock(), status: 'running' }));
     const finish = (values: Partial<typeof jobRuns.$inferInsert>) => db.update(jobRuns).set({ finishedAt: clock(), ...values }).where(eq(jobRuns.id, id));
+    const started = performance.now();
+    const measured = (status: 'ok' | 'failed') => onRun?.(job.name, status, (performance.now() - started) / 1000);
     try {
       const details = await job.run();
       await finish({ status: 'ok', details: details ?? null });
+      measured('ok');
     } catch (error) {
       logger.error({ err: error, job: job.name }, 'tâche planifiée en échec');
+      captureFailure(error, { job: job.name });
       await finish({ status: 'failed', error: describeError(error).message.slice(0, ERROR_MAX) });
+      measured('failed');
     }
   }
 

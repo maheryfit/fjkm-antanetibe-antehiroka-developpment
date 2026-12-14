@@ -45,7 +45,8 @@ export interface ResourceDef extends ResourceExtras {
   sortable: Record<string, AnyMySqlColumn>;
   defaultSort: string;
   search: AnyMySqlColumn[];
-  filters?: (query: Input) => SQL[];
+  /** Conditions propres à la ressource d'après la requête ; `undefined` : filtre non demandé. */
+  filters?: (query: Input) => (SQL | undefined)[];
   /** Colonnes modifiables par l'API, dans l'ordre du journal. */
   fields: readonly string[];
   /** Identifiant d'URL fixé à la création, jamais modifié ensuite : les liens publics restent valables. */

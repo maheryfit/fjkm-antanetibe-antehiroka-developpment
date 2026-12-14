@@ -99,6 +99,7 @@ const env: Record<string, string> = {
   RATE_LIMIT_ACTIONS_MAX: '1000',
   // Les tâches planifiées récriraient les données seedées en cours de test.
   JOBS_ENABLED: 'false',
+  METRICS_ENABLED: 'false',
   // Une seule cible de supervision : l'API elle-même (E12).
   MONITOR_TARGET_API_URL: `http://localhost:${API_PORT}${validEnv.API_BASE_PATH}/health/ready`,
   API_PORT: String(API_PORT),

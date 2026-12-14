@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { dayRange, textFilter } from './filters.js';
+import { idSchema } from './users.js';
 
 export const CONNECTION_EVENTS = ['login', 'failed', 'logout', 'locked', 'refresh_reuse', 'password_reset', 'password_changed'] as const;
 export const ERROR_LEVELS = ['warning', 'error', 'critical'] as const;
@@ -13,14 +15,46 @@ const common = {
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 };
-export const connectionLogQuerySchema = z.strictObject({ ...common, event: z.enum(CONNECTION_EVENTS).optional() });
+export const connectionLogQuerySchema = z.strictObject({
+  ...common,
+  ...dayRange,
+  event: z.enum(CONNECTION_EVENTS).optional(),
+  'filter[account]': textFilter,
+  'filter[ip]': textFilter,
+  'filter[device]': textFilter,
+});
 export const errorLogQuerySchema = z.strictObject({
   ...common,
+  ...dayRange,
+  'filter[path]': textFilter,
+  'filter[message]': textFilter,
   level: z.enum(ERROR_LEVELS).optional(),
   source: z.enum(ERROR_SOURCES).optional(),
   status: z.enum(ERROR_STATUSES).optional(),
 });
 export const errorResolveSchema = z.strictObject({ resolved: z.boolean() });
+export const auditQuerySchema = z.strictObject({
+  range: common.range,
+  page: common.page,
+  pageSize: common.pageSize,
+  entity: z.string().trim().min(1).max(40).optional(),
+  entityId: idSchema.optional(),
+  userId: idSchema.optional(),
+});
+
+export interface AuditDto {
+  id: string;
+  ts: string;
+  userId: string | null;
+  userName: string | null;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  /** Différences `{ champ: [avant, après] }`, valeurs sensibles masquées à l'écriture. */
+  changes: Record<string, unknown> | null;
+  ip: string | null;
+  requestId: string | null;
+}
 
 export interface ConnectionLogDto {
   id: string;

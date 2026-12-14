@@ -1,5 +1,6 @@
 import { CONTENT_TAGS, departmentCreateSchema, departmentListQuerySchema, departmentPatchSchema } from '@fjkm/contracts';
 import { departments } from '../../../db/schema/index.js';
+import { contains, withinYears } from '../../../lib/list-query.js';
 import { slugify } from '../../../lib/slug.js';
 import type { ResourceDef } from '../definition.js';
 
@@ -14,6 +15,11 @@ export const departmentsDef: ResourceDef = {
   createSchema: departmentCreateSchema,
   patchSchema: departmentPatchSchema,
   querySchema: departmentListQuerySchema,
+  filters: (query) => [
+    contains(departments.code, query['filter[code]']),
+    contains(departments.title, query['filter[title]']),
+    withinYears(departments.foundedYear, query),
+  ],
   sortable: { foundedYear: departments.foundedYear, code: departments.code },
   defaultSort: 'code',
   search: [departments.code, departments.name, departments.title, departments.info],

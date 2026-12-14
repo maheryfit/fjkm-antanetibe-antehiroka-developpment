@@ -22,6 +22,9 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import { CHART } from '../../config/charts';
+import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
+import { ColumnFilters, filled, type FilterSpec, type FilterValues } from '../ColumnFilters';
+import { Pagination } from '../Pagination';
 import { ChartFigure } from '../dashboard/charts/ChartFigure';
 import { Sparkline } from '../dashboard/charts/Sparkline';
 import { gridColor, motionOptions, seriesColor, statusColor, surfaceColor, textColor } from '../dashboard/charts/theme';
@@ -61,6 +64,7 @@ const THRESHOLDS = [
 /** Santé du site (BO-60 à BO-68). */
 export function MonitoringPage() {
   const t = useTranslations('admin.monitor');
+  const bounds = useTranslations('admin.filters');
   const reasons = useTranslations('common.monitorReason');
   const common = useTranslations('common');
   const format = useFormatter();
@@ -79,7 +83,25 @@ export function MonitoringPage() {
   const days = useQuery(read<MonitorDayDto[]>('days')).data?.data;
   const times = useQuery({ ...read<MonitorResponseTimesDto>(`response-times?range=${range}`), placeholderData: keepPreviousData }).data?.data;
   const checks = useQuery(read<MonitorCheckDto[]>('checks'));
-  const incidents = useQuery(read<MonitorIncidentDto[]>('incidents')).data?.data;
+  const [incidentList, setIncidentList] = useState({ page: 1, pageSize: DEFAULT_PAGE_SIZE, columns: {} as FilterValues });
+  const incidentSpecs: FilterSpec[] = [
+    { param: 'from', label: bounds('from'), type: 'date' },
+    { param: 'to', label: bounds('to'), type: 'date' },
+    { param: 'filter[severity]', label: t('column.severity'), type: 'select', options: (['degraded', 'down'] as const).map((value) => ({ value, label: t(`status.${value}`) })) },
+    { param: 'filter[check]', label: t('column.name'), type: 'select', options: (checks.data?.data ?? []).map((check) => ({ value: check.key, label: check.name })) },
+    { param: 'status', label: t('column.state'), type: 'select', options: [{ value: 'open', label: bounds('open') }, { value: 'resolved', label: bounds('closed') }] },
+  ];
+  const incidentFilled = filled(incidentSpecs, incidentList.columns);
+  // Sans dates choisies, l'API montre les 30 derniers jours ; avec des dates, tout l'historique est ouvert.
+  const incidentQuery = new URLSearchParams({
+    ...incidentFilled,
+    ...((incidentFilled.from || incidentFilled.to) && { range: '0' }),
+    page: String(incidentList.page),
+    pageSize: String(incidentList.pageSize),
+  }).toString();
+  const found = useQuery({ ...read<MonitorIncidentDto[]>(`incidents?${incidentQuery}`), placeholderData: keepPreviousData }).data;
+  const incidents = found?.data;
+  const incidentMeta = found?.meta as { total: number; totalPages: number } | undefined;
   const settings = useQuery(read<MonitorSettings>('settings')).data;
 
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
@@ -432,12 +454,26 @@ export function MonitoringPage() {
 
       <section className="card mgap">
         <h2 className="h2">{t('incidents')}</h2>
+        <ColumnFilters
+          specs={incidentSpecs}
+          values={incidentList.columns}
+          onChange={(param, value) => setIncidentList((current) => ({ ...current, page: 1, columns: { ...current.columns, [param]: value } }))}
+          onReset={() => setIncidentList((current) => ({ ...current, page: 1, columns: {} }))}
+        />
         {incidents &&
           (incidents.length === 0 ? (
             <p className={styles.hint}>{t('noIncident')}</p>
           ) : (
             <ResponsiveTable caption={t('incidents')} columns={incidentColumns} rows={incidents} rowKey={(row) => row.id} />
           ))}
+        <Pagination
+          page={incidentList.page}
+          totalPages={incidentMeta?.totalPages ?? 1}
+          total={incidentMeta?.total ?? 0}
+          pageSize={incidentList.pageSize}
+          onPage={(page) => setIncidentList((current) => ({ ...current, page }))}
+          onPageSize={(pageSize) => setIncidentList((current) => ({ ...current, page: 1, pageSize }))}
+        />
       </section>
     </>
   );

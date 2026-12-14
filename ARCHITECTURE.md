@@ -259,7 +259,7 @@ apps/admin/
 | Erreurs & traces (api/web/admin) | **Sentry SDK** (`@sentry/node`, `@sentry/nextjs`, `@sentry/react`) via `SENTRY_DSN` | Exceptions, performance, release, sourcemaps. Compatible GlitchTip auto-hébergé. |
 | Logs | **pino** + `pino-http` | JSON, `requestId`, redaction des secrets/cookies |
 | Métriques API | **prom-client** sur port interne `METRICS_PORT` | Latence, erreurs, pool MySQL, boucle d'événements, jobs |
-| Web Vitals | Sentry Browser Tracing + `web-vitals` → GA4 | LCP, INP, CLS réels |
+| Web Vitals | Landing : `useReportWebVitals` (module embarqué par Next) → GA4 après accord ; back office : Sentry Browser Tracing | LCP, INP, CLS réels |
 | Disponibilité du site | Module `monitoring` (croner + `fetch` + `tls`) → tables `monitor_*` | Alimente la page « Fanaraha-maso ny tranonkala » et les alertes |
 
 **Décision** : combiner ces outils. **Conséquences** : le DSN, les taux d'échantillonnage et les seuils sont en configuration ; sans DSN, le SDK est inactif (développement). Les vérifications synthétiques ne remplacent pas une surveillance **externe** : prévoir un moniteur indépendant (UptimeRobot, Better Stack…) qui surveille l'API elle-même. **Actions** : [ ] initialiser Sentry en premier import ; [ ] dashboard Grafana de base ; [ ] alertes e-mail.

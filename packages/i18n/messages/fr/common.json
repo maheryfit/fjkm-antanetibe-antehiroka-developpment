@@ -27,6 +27,7 @@
       "body": "Un problème touche « {name} » : {reason}.\n\nVoir la supervision :\n{url}"
     }
   },
+  "errorReference": "(référence : {id})",
   "monitorReason": {
     "timeout": "délai de réponse dépassé",
     "unreachable": "cible injoignable",

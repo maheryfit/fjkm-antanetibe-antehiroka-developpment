@@ -47,7 +47,7 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 | LP-15 | Accessibilité et mouvement réduit | WCAG 2.2 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | 🔨 À faire | P6 | DESIGN §6 |
 | LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
 | LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | ✅ Fait | P3 | — |
-| LP-18 | Mesure des performances réelles (RUM) | `web-vitals` + Sentry (front) | S | 🔨 À faire | P5 | ADR monitoring |
+| LP-18 | Mesure des performances réelles (RUM) | Web Vitals de Next envoyés à GA4 après accord ; Sentry (front) | S | ✅ Fait | P5 | ADR monitoring |
 | LP-19 | Langues supplémentaires (au-delà de mg / fr / en) | Contenu et interface dans d'autres langues ; **l'architecture est prête** (ajout d'une langue = une ligne + un fichier d'interface), les contenus ne sont pas livrés | C | ⛔ Hors v1 | — | RF-12, PRD §11 (q. 15) |
 | LP-20 | Recherche dans le site | Recherche plein texte publique (mono- puis multilingue) | C | ⛔ Hors v1 | — | ARCH ADR-011 |
 | LP-21 | Routage par langue | `/mg`, `/fr`, `/en` (segment `[locale]`, liste issue de `GET /public/languages`) ; `/` redirige : cookie de préférence → `Accept-Language` → `mg` | M | ✅ Fait | P3 | RF-9 (1) |
@@ -184,7 +184,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-81 | Accessibilité | WCAG 2.2 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | 🔨 À faire | P6 | DESIGN §6 |
 | BO-82 | Système de design et jetons | `packages/design-tokens` + `packages/ui` | M | 🔨 À faire | P0 | DESIGN |
 | BO-83 | Textes dans des fichiers de langue | `packages/i18n` (`mg`, `fr`, `en`, ICU), aucune chaîne en dur, `i18n:check` (parité des clés) en CI | M | 🔨 À faire | P0 | DESIGN §5, ADR-011 |
-| BO-84 | Suivi des erreurs front | `@sentry/react` + `web-vitals` ; `requestId` affiché dans les erreurs | M | 🔨 À faire | P5 | ARCH ADR-007 |
+| BO-84 | Suivi des erreurs front | `@sentry/react` (performances par son intégration de navigation) ; `requestId` affiché dans les pannes du serveur | M | ✅ Fait | P5 | ARCH ADR-007 |
 | BO-85 | Thème sombre | — | C | ⛔ Hors v1 | — | DESIGN §2.10 |
 
 ---
@@ -206,9 +206,9 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | ✅ Fait | P3 | API §9 |
 | API-10 | Webhook de revalidation | Appelé à la publication ; échec journalisé sans bloquer | M | ✅ Fait | P3 | ARCH |
 | API-11 | Synchronisation GA4 | `analytics_metrics` ; idempotente ; limitée en débit | M | ✅ Fait (P4) | P4 | ADR-008 |
-| API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | 🔨 À faire | P5 | API §7 |
+| API-12 | Journaux et audit | `connection_logs`, `error_logs` (empreinte), `audit_log`, export CSV | M | ✅ Fait | P5 | API §7 |
 | API-13 | Supervision | Module de vérifications synthétiques, incidents, alertes e-mail | M | ✅ Fait | P5 | API §8 |
-| API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | 🔨 À faire | P0/P5 | DEBUGGING §3 |
+| API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | ✅ Fait | P0/P5 | DEBUGGING §3 |
 | API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | ✅ Fait | P4/P5 | DATABASE §6 |
 | API-16 | Documentation OpenAPI | Générée depuis `packages/contracts` ; exposée hors production seulement | M | ✅ Fait | P2 | API §11 |
 | API-17 | En-têtes de sécurité et CSP | API, landing, back office | M | 🔨 À faire | P6 | AUTH §9 |
