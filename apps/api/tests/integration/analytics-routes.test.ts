@@ -93,6 +93,8 @@ describe('GET /analytics/overview', () => {
         top: [{ id: 'directions', label: 'directions', clicks: 20 }, { id: 'jobily', label: 'jobily', clicks: 10 }],
       },
       incidents: { value: 2, prev: 1, series: [0, 0, 0, 0, 1, 2] },
+      // Aucune durée synchronisée dans ce jeu de données : « pas de donnée », pas zéro seconde.
+      engagement: { value: null, prev: null, series: [null, null, null, null, null, null] },
     });
   });
   it('lit les mois dans le fuseau d’affichage : minuit passé à Madagascar compte pour le mois suivant', async () => {

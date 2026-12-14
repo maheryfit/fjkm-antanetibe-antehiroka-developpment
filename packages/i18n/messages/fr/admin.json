@@ -381,7 +381,15 @@
     },
     "byMonth": "Par mois",
     "yearly": "Par an",
-    "year": "Année"
+    "year": "Année",
+    "engagement": "Temps moyen d’un visiteur",
+    "engagementNote": "Seuls les visiteurs ayant accepté la mesure sont comptés.",
+    "noMeasure": "Pas de donnée",
+    "durationMinutes": "{minutes} min {seconds} s",
+    "durationSeconds": "{seconds} s",
+    "pageTime": "Temps moyen par page",
+    "page": "Page",
+    "averageTime": "Temps moyen"
   },
   "places": {
     "share": "Liens et intégration",

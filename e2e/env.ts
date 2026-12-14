@@ -17,7 +17,15 @@ export const ADMIN_EMAIL = 'admin@e2e.test';
 export const SEEDED_ERROR = 'Panne provoquee pour les tests';
 /** Mesure d'audience : identifiant de la landing et chiffres que le faux GA4 renvoie (aucun appel réel à Google). */
 export const GA4_MEASUREMENT_ID = 'G-E2ETEST01';
-export const GA4_FAKE = { visitors: 11, clicks: 4, country: 'MG' } as const;
+export const GA4_FAKE = {
+  visitors: 11,
+  clicks: 4,
+  country: 'MG',
+  /** 715 s d'engagement pour 11 visiteurs : 65 s chacun, soit 1 min 5 s. */
+  engagementSeconds: 715,
+  averageMinutes: 1,
+  averageSeconds: 5,
+} as const;
 /** Verrou raccourci pour attendre sa levée. */
 export const LOCK_SECONDS = 3;
 export const HEARTBEAT_SECONDS = 5;

@@ -91,6 +91,10 @@ export const defaults = {
   DISPLAY_TIMEZONE: 'Indian/Antananarivo',
   ANALYTICS_TIMEOUT_MS: 15_000,
   ANALYTICS_CACHE_SECONDS: 3600,
+  /** Préfixe des clés Redis : plusieurs applications peuvent partager un serveur. */
+  REDIS_KEY_PREFIX: 'fjkm',
+  /** Court : Redis en panne ne doit pas ralentir le tableau de bord (repli sur MySQL). */
+  REDIS_CONNECT_TIMEOUT_MS: 2000,
   ANALYTICS_CACHE_MAX_ENTRIES: 200,
   ANALYTICS_SYNC_WINDOW_DAYS: 7,
   ANALYTICS_SYNC_CRON: '15 2 * * *',

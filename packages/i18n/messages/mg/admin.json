@@ -381,7 +381,15 @@
     },
     "byMonth": "Isam-bolana",
     "yearly": "Isan-taona",
-    "year": "Taona"
+    "year": "Taona",
+    "engagement": "Fotoana antonony isaky ny mpitsidika",
+    "engagementNote": "Ireo mpitsidika nanaiky ny fandrefesana ihany no isaina.",
+    "noMeasure": "Tsy misy angona",
+    "durationMinutes": "{minutes} min {seconds} s",
+    "durationSeconds": "{seconds} s",
+    "pageTime": "Fotoana antonony isaky ny pejy",
+    "page": "Pejy",
+    "averageTime": "Fotoana antonony"
   },
   "places": {
     "share": "Rohy sy kaody",

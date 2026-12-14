@@ -1,4 +1,4 @@
-import { COUNTRY_CODE, DAYS_PER_WEEK, MONTHS_PER_YEAR, MS_PER_SECOND, OTHER_COUNTRY_CODE, PERCENT, ANALYTICS_LIMITS, monthOf, monthRange, previousMonths, shiftMonth, type AnalyticsOverview, type ButtonClicks, type CountryShare, type HeatmapRow, type Month, type MonthlySeries, type SyncStatus } from '@fjkm/contracts';
+import { COUNTRY_CODE, DAYS_PER_WEEK, MONTHS_PER_YEAR, MS_PER_SECOND, OTHER_COUNTRY_CODE, PERCENT, ANALYTICS_LIMITS, monthOf, monthRange, previousMonths, shiftMonth, type AnalyticsOverview, type ButtonClicks, type CountryShare, type HeatmapRow, type Month, type MonthlySeries, type PageEngagementRow, type SyncStatus } from '@fjkm/contracts';
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
@@ -7,6 +7,7 @@ import { writeAudit } from '../../lib/audit.js';
 import type { Clock } from '../../lib/clock.js';
 import type { Logger } from 'pino';
 import type { Auth } from '../../http/routes.js';
+import { memoryCache, type AnalyticsCache } from './cache.js';
 import { readSyncStatus, syncAnalytics } from './sync.js';
 
 export interface AnalyticsDependencies {
@@ -14,6 +15,8 @@ export interface AnalyticsDependencies {
   db: Database;
   clock: Clock;
   logger: Logger;
+  /** Cache partagé (Redis) ; absent : cache en mémoire du processus. */
+  cache?: AnalyticsCache;
 }
 type MetricName = (typeof analyticsMetrics.metric.enumValues)[number];
 
@@ -30,36 +33,23 @@ function monthStartUtc(month: Month, timeZone: string): Date {
 }
 const nextMonth = (month: Month): Month => shiftMonth(month, 1);
 
-export function createAnalyticsService({ config, db, clock, logger }: AnalyticsDependencies) {
+export function createAnalyticsService(deps: AnalyticsDependencies) {
+  const { config, db, clock, logger } = deps;
   const zone = config.app.displayTimezone;
   const monthOrNow = (month?: Month): Month => month ?? monthOf(clock(), zone);
 
-  // Cache en mémoire d'une durée `cacheSeconds` (1 h) : les chiffres ne changent qu'à la synchronisation, qui le vide.
-  // On garde la promesse : des lectures simultanées ne calculent qu'une fois, et un échec n'est pas retenu.
-  const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+  // Les chiffres ne changent qu'à la synchronisation, qui vide le cache (Redis si configuré, sinon la mémoire du processus).
+  const cache = deps.cache ?? memoryCache({ clock, ttlSeconds: config.analytics.cacheSeconds, maxEntries: config.analytics.cacheMaxEntries });
   const ttlMs = config.analytics.cacheSeconds * MS_PER_SECOND;
-  const memo = <T>(key: string, compute: () => Promise<T>): Promise<T> => {
-    const now = clock().getTime();
-    const hit = cache.get(key);
-    if (hit && now - hit.at < ttlMs) return hit.value as Promise<T>;
-    const value = compute();
-    // Les mois et les années viennent de la requête : sans plafond, une boucle de demandes distinctes remplirait la mémoire.
-    for (const [stored, entry] of cache) if (now - entry.at >= ttlMs) cache.delete(stored);
-    while (cache.size >= config.analytics.cacheMaxEntries) cache.delete(cache.keys().next().value as string);
-    cache.set(key, { at: now, value });
-    value.catch(() => {
-      if (cache.get(key)?.value === value) cache.delete(key);
-    });
-    return value;
-  };
+  const memo = <T>(key: string, compute: () => Promise<T>): Promise<T> => cache.remember(key, compute);
   const sum = (column: typeof analyticsMetrics.value) => sql<string>`SUM(${column})`;
   const inMonth = (metric: MetricName, month: Month) => {
     const { from, to } = monthRange(month);
     return and(eq(analyticsMetrics.metric, metric), gte(analyticsMetrics.metricDate, from), sql`${analyticsMetrics.metricDate} <= ${to}`);
   };
 
-  /** Somme de la mesure pour chacun des mois demandés (zéro quand GA4 n'a rien). */
-  async function monthlyTotals(metric: MetricName, months: Month[]): Promise<number[]> {
+  /** Somme de la mesure pour chacun des mois demandés (`null` quand GA4 n'a rien enregistré ce mois-là). */
+  async function monthlySums(metric: MetricName, months: Month[]): Promise<(number | null)[]> {
     const first = months[0];
     const last = months.at(-1);
     if (!first || !last) return [];
@@ -70,7 +60,22 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
       .where(and(eq(analyticsMetrics.metric, metric), gte(analyticsMetrics.metricDate, monthRange(first).from), sql`${analyticsMetrics.metricDate} <= ${monthRange(last).to}`))
       .groupBy(ym);
     const byMonth = new Map(found.map((row) => [row.ym, Number(row.total)]));
-    return months.map((month) => byMonth.get(month) ?? 0);
+    return months.map((month) => byMonth.get(month) ?? null);
+  }
+
+  /** Comme `monthlySums`, avec zéro quand GA4 n'a rien. */
+  async function monthlyTotals(metric: MetricName, months: Month[]): Promise<number[]> {
+    return (await monthlySums(metric, months)).map((total) => total ?? 0);
+  }
+
+  /** Secondes d'engagement par visiteur et par mois : `null` sans durée mesurée ou sans visiteur, jamais zéro ni NaN. */
+  async function engagementAverages(months: Month[]): Promise<(number | null)[]> {
+    const [seconds, visitors] = await Promise.all([monthlySums('engagement_seconds', months), monthlySums('visitors', months)]);
+    return months.map((_, index) => {
+      const total = seconds[index];
+      const people = visitors[index];
+      return total != null && people ? Math.round(total / people) : null;
+    });
   }
 
   async function incidentTotals(months: Month[]): Promise<number[]> {
@@ -110,7 +115,7 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
   const reads = {
     async overview(current: Month): Promise<AnalyticsOverview> {
       const months = previousMonths(current, ANALYTICS_LIMITS.seriesMonths);
-      const [visitors, clicks, incidents, top] = await Promise.all([monthlyTotals('visitors', months), monthlyTotals('button_clicks', months), incidentTotals(months), buttons(current)]);
+      const [visitors, clicks, incidents, top, averages] = await Promise.all([monthlyTotals('visitors', months), monthlyTotals('button_clicks', months), incidentTotals(months), buttons(current), engagementAverages(months)]);
       const last = ANALYTICS_LIMITS.seriesMonths - 1;
       const card = (series: number[]) => ({ value: series[last] ?? 0, prev: series[last - 1] ?? 0, series });
       const visits = visitors[last] ?? 0;
@@ -120,7 +125,25 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
         visitors: card(visitors),
         actions: { ...card(clicks), perVisitor: visits > 0 ? Math.round(((clicks[last] ?? 0) / visits) * PERCENT) / PERCENT : 0, top: top.slice(0, config.analytics.topButtons) },
         incidents: card(incidents),
+        engagement: { value: averages[last] ?? null, prev: averages[last - 1] ?? null, series: averages },
       };
+    },
+
+    /** Temps moyen par page : secondes d'engagement ÷ utilisateurs de la page, sur le mois ; une page sans utilisateur est écartée. */
+    async pagesEngagement(month: Month): Promise<PageEngagementRow[]> {
+      const current = monthOrNow(month);
+      const perPage = (metric: MetricName) =>
+        db.select({ key: analyticsMetrics.dimensionKey, total: sum(analyticsMetrics.value) }).from(analyticsMetrics).where(inMonth(metric, current)).groupBy(analyticsMetrics.dimensionKey);
+      const [seconds, users] = await Promise.all([perPage('page_engagement_seconds'), perPage('page_users')]);
+      // La base compare les clés sans casse : les deux listes s'appairent de même.
+      const usersByPage = new Map(users.map((row) => [row.key.toLowerCase(), Number(row.total)]));
+      return seconds
+        .flatMap((row) => {
+          const people = usersByPage.get(row.key.toLowerCase());
+          return people ? [{ pageId: row.key, name: row.key, seconds: Math.round(Number(row.total) / people) }] : [];
+        })
+        .sort((a, b) => b.seconds - a.seconds || a.pageId.localeCompare(b.pageId))
+        .slice(0, config.analytics.heatmapPages);
     },
 
     async countries(month: Month): Promise<CountryShare[]> {
@@ -168,7 +191,7 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
 
   };
 
-  return {
+  const api = {
     overview: (month?: Month) => {
       const current = monthOrNow(month);
       return memo(`overview:${current}`, () => reads.overview(current));
@@ -185,6 +208,10 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
       const current = monthOrNow(month);
       return memo(`buttons:${current}`, () => buttons(current));
     },
+    pagesEngagement: (month?: Month) => {
+      const current = monthOrNow(month);
+      return memo(`engagement-pages:${current}`, () => reads.pagesEngagement(current));
+    },
     monthly: (years: number[]) => memo(`monthly:${years.join(',')}`, () => reads.monthly(years)),
     status: (): Promise<SyncStatus> => readSyncStatus({ config, db }),
 
@@ -196,16 +223,27 @@ export function createAnalyticsService({ config, db, clock, logger }: AnalyticsD
       const last = await readSyncStatus({ config, db });
       if (last.status === 'ok' && last.syncedAt && clock().getTime() - Date.parse(last.syncedAt) < ttlMs) return { status: 'fresh', syncedAt: last.syncedAt };
       await writeAudit(db, { userId: auth.userId, action: 'sync', entity: 'analytics', entityId: null, ip: meta.ip, requestId: meta.requestId }, clock());
-      running = syncAnalytics({ config, db, clock, onError: (error) => logger.error({ err: error }, 'synchronisation GA4 en échec') })
-        .then((result) => {
-          if (result.status === 'ok') cache.clear();
-        })
+      running = syncAnalytics({ config, db, clock, onSynced: api.afterSync, onError: (error) => logger.error({ err: error }, 'synchronisation GA4 en échec') })
         .catch((error: unknown) => logger.error({ err: error }, 'synchronisation GA4 en échec'))
         .finally(() => {
           running = undefined;
         });
       return { status: 'started' };
     },
+
+    /** À appeler quand de nouveaux chiffres sont écrits : oublie les anciens, puis recalcule ce que l'écran affiche d'abord (mois courant et précédent). */
+    async afterSync(): Promise<void> {
+      await cache.invalidate();
+      const current = monthOrNow();
+      try {
+        for (const month of [current, shiftMonth(current, -1)]) {
+          await Promise.all([api.overview(month), api.countries(month), api.pagesHeatmap(month), api.buttons(month), api.pagesEngagement(month)]);
+        }
+      } catch (error) {
+        logger.warn({ err: error }, 'réchauffage du cache du tableau de bord en échec');
+      }
+    },
   };
+  return api;
 }
 export type AnalyticsService = ReturnType<typeof createAnalyticsService>;

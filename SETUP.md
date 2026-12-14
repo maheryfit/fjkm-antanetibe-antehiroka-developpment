@@ -97,6 +97,10 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD}"]
       interval: 5s
       retries: 20
+  redis:                                     # cache du tableau de bord (facultatif : sans lui, cache en mémoire)
+    image: redis:${REDIS_IMAGE_TAG:-7.4-alpine}
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # aucun volume : tout se reconstruit depuis MySQL
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
   mailpit:                                   # boîte mail de test (SMTP + interface web)
     image: axllent/mailpit
     ports: ["${MAILPIT_SMTP_PORT}:1025", "${MAILPIT_UI_PORT}:8025"]
@@ -140,6 +144,9 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `ANALYTICS_INSERT_CHUNK` | `500` | Lignes écrites par requête SQL à la synchronisation |
 | `ANALYTICS_CACHE_MAX_ENTRIES` | `200` | Plafond d'entrées du cache du tableau de bord (les mois et années demandés varient) ; la plus ancienne est évincée |
 | `ANALYTICS_CACHE_SECONDS` | `3600` | Durée de mise en cache des chiffres du tableau de bord (1 h) ; une synchronisation manuelle n'interroge pas GA4 tant que la dernière date de moins que cela |
+| `REDIS_URL` | *(vide en local)* | Cache Redis des chiffres du tableau de bord (`redis://hôte:6379`, `rediss://` pour TLS ; le mot de passe va dans l'adresse, jamais journalisée). Vide ⇒ cache en mémoire du processus. Redis en panne ⇒ les chiffres sont lus dans MySQL, sans erreur. À ne pas exposer hors du réseau interne |
+| `REDIS_KEY_PREFIX` | `fjkm` | Préfixe des clés (plusieurs applications peuvent partager un serveur) |
+| `REDIS_CONNECT_TIMEOUT_MS` | `2000` | Délai de connexion à Redis ; court, pour qu'une panne ne ralentisse pas le tableau de bord |
 | `BODY_LIMIT_BYTES` | `1048576` | Taille max d'un corps JSON |
 | `REQUEST_TIMEOUT_MS` | `30000` | Délai max d'une requête |
 | `READY_TIMEOUT_MS` | `2000` | Délai max de la vérification de base par `/health/ready` |
@@ -256,7 +263,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 > `VITE_*` et `NEXT_PUBLIC_*` sont **publics** (visibles dans le navigateur) : jamais de secret.
 
 ### 4.4 `infra/.env`
-`MYSQL_IMAGE_TAG`, `DB_ROOT_PASSWORD`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`.
+`MYSQL_IMAGE_TAG`, `DB_ROOT_PASSWORD`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `REDIS_IMAGE_TAG`, `REDIS_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`.
 
 ### 4.5 Matrice par environnement
 

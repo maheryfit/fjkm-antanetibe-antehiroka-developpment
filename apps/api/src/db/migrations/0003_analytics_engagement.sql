@@ -1,0 +1,1 @@
+ALTER TABLE `analytics_metrics` MODIFY COLUMN `metric` enum('visitors','visitors_country','page_views','button_clicks','engagement_seconds','page_engagement_seconds','page_users') NOT NULL;

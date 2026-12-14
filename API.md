@@ -321,9 +321,10 @@ Content-Type: application/json
 
 | Chemin | Paramètres | Réponse |
 |---|---|---|
-| `GET /analytics/overview` | `month=YYYY-MM` | `visitors {value, prev, series[6]}`, `actions {value, prev, perVisitor, series[6], top[]}`, `incidents {value, prev, series[6]}` |
+| `GET /analytics/overview` | `month=YYYY-MM` | `visitors {value, prev, series[6]}`, `actions {value, prev, perVisitor, series[6], top[]}`, `incidents {value, prev, series[6]}`, `engagement {value, prev, series[6]}` (secondes moyennes par visiteur, `null` sans mesure) |
 | `GET /analytics/countries` | `month` | `[{ code, name, visits }]` (+ `Hafa`) |
 | `GET /analytics/pages-heatmap` | `month` | `[{ pageId, name, days[7] }]` (lundi→dimanche ou dimanche→samedi selon `config`) |
+| `GET /analytics/pages-engagement` | `month` | `[{ pageId, name, seconds }]` : secondes d'engagement ÷ utilisateurs de la page sur le mois, la plus longue d'abord, `ANALYTICS_HEATMAP_PAGES` pages ; une page sans utilisateur est écartée |
 | `GET /analytics/monthly` | `years=2024,2025,2026` | `{ years[], values: { "2026": [12 mois] } }` |
 | `GET /analytics/buttons` | `month` | `[{ id, label, clicks }]` |
 | `GET /analytics/status` | — | `{ configured, status: never|ok|failed|not_configured, syncedAt, attemptedAt?, error? }` (jamais mis en cache) |
@@ -334,7 +335,7 @@ Les chiffres viennent de `analytics_metrics` (MySQL) ; la synchronisation GA4 es
 
 **Précisions** : les mois se lisent dans le fuseau `DISPLAY_TIMEZONE` ; « visiteurs » d'un mois = somme des utilisateurs actifs journaliers (approximation des visiteurs uniques mensuels) ; `incidents` compte `monitor_incidents` (zéro avant P5) ; `countries` garde `ANALYTICS_TOP_COUNTRIES` pays, le reste et `(not set)` vont sous `code: "other"` (`name` : « Hafa », l'interface le traduit) ; `pages-heatmap` : lundi → dimanche, `ANALYTICS_HEATMAP_PAGES` pages ; les pages sont comptées sans préfixe de langue ni paramètres. Requête invalide : `422`.
 
-**Cache** : chaque lecture est gardée `ANALYTICS_CACHE_SECONDS` (1 h) en mémoire, par endpoint et mois/années, avec au plus `ANALYTICS_CACHE_MAX_ENTRIES` entrées ; une synchronisation réussie le vide. Le back office réutilise ses chiffres autant de temps (`VITE_ANALYTICS_STALE_SECONDS`). L'affichage du tableau de bord n'appelle jamais GA4.
+**Cache** : chaque lecture est gardée `ANALYTICS_CACHE_SECONDS` (1 h), par endpoint et mois/années : dans **Redis** quand `REDIS_URL` est renseignée (clés `<préfixe>:analytics:<version>:<lecture>`, agrégats seulement), sinon en mémoire du processus avec au plus `ANALYTICS_CACHE_MAX_ENTRIES` entrées. Une synchronisation réussie incrémente la version (les anciennes entrées deviennent introuvables puis expirent) et réchauffe le mois courant et le précédent. Redis en panne : la lecture se fait dans MySQL, sans erreur côté tableau de bord. Le back office réutilise ses chiffres autant de temps (`VITE_ANALYTICS_STALE_SECONDS`). L'affichage du tableau de bord n'appelle jamais GA4.
 
 ---
 

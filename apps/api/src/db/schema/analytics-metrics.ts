@@ -9,7 +9,8 @@ export const analyticsMetrics = mysqlTable(
   'analytics_metrics',
   {
     metricDate: date('metric_date', { mode: 'string' }).notNull(),
-    metric: mysqlEnum('metric', ['visitors', 'visitors_country', 'page_views', 'button_clicks']).notNull(),
+    // Les valeurs s'ajoutent en fin de liste (jamais d'insertion au milieu) : MySQL ne réécrit pas la table.
+    metric: mysqlEnum('metric', ['visitors', 'visitors_country', 'page_views', 'button_clicks', 'engagement_seconds', 'page_engagement_seconds', 'page_users']).notNull(),
     dimensionKey: varchar('dimension_key', { length: DIMENSION_KEY_MAX_LENGTH }).notNull().default(''),
     value: bigint('value', { mode: 'number', unsigned: true }).notNull(),
     syncedAt: datetime3('synced_at').notNull(),

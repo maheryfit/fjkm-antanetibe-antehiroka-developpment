@@ -1,7 +1,7 @@
 import type { RouteDef } from '../http/routes.js';
 import type { Revalidator } from '../lib/revalidate.js';
 import { analyticsRoutes } from './analytics/routes.js';
-import { createAnalyticsService } from './analytics/service.js';
+import { createAnalyticsService, type AnalyticsService } from './analytics/service.js';
 import { passwordRoutes } from './auth/password-routes.js';
 import { createPasswordService, type PasswordDependencies } from './auth/password-service.js';
 import { authRoutes } from './auth/routes.js';
@@ -22,7 +22,8 @@ import { createRoleService } from './roles/service.js';
 import { userRoutes } from './users/routes.js';
 import { createUserService } from './users/service.js';
 
-export type ModuleDependencies = PasswordDependencies & { revalidator: Revalidator };
+/** `analytics` : service déjà construit (cache partagé avec la tâche de nuit) ; absent, il est créé ici avec un cache en mémoire. */
+export type ModuleDependencies = PasswordDependencies & { revalidator: Revalidator; analytics?: AnalyticsService };
 
 /** Toutes les routes métier de l'API. */
 export function createModules(deps: ModuleDependencies): RouteDef[] {
@@ -33,7 +34,7 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...userRoutes(createUserService(deps)),
     ...roleRoutes(createRoleService(deps)),
     ...contentRoutes(deps),
-    ...analyticsRoutes(createAnalyticsService(deps)),
+    ...analyticsRoutes(deps.analytics ?? createAnalyticsService(deps)),
     ...translationRoutes(deps.db),
     ...logRoutes(createLogService(deps)),
     ...monitoringRoutes(createMonitoringService(deps), createMonitor(deps)),

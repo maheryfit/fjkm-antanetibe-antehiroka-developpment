@@ -10,13 +10,14 @@ import { Bars } from './charts/Bars';
 import { DataTable } from './charts/ChartFigure';
 import { Donut } from './charts/Donut';
 import { Heatmap } from './charts/Heatmap';
+import { PageTime } from './charts/PageTime';
 import { CoverageCard } from './CoverageCard';
 import styles from './dashboard.module.css';
 import { FreshnessBadge } from './FreshnessBadge';
 import { MonthPicker } from './MonthPicker';
 import { Scorecards } from './Scorecards';
 import { SyncButton } from './SyncButton';
-import { ANALYTICS_KEY, useButtons, useCountries, useCoverage, useHeatmap, useMonthly, useOverview, useSyncStatus } from './useAnalytics';
+import { ANALYTICS_KEY, useButtons, useCountries, useCoverage, useHeatmap, useMonthly, useOverview, usePageEngagement, useSyncStatus } from './useAnalytics';
 
 const currentMonth = (): Month => monthOf(new Date(), DISPLAY_TIMEZONE);
 const yearOf = (month: Month): number => Number(month.split('-')[0]);
@@ -55,6 +56,7 @@ export function DashboardPage() {
   const countries = useCountries(month);
   const heatmap = useHeatmap(month);
   const buttons = useButtons(month);
+  const pageTime = usePageEngagement(month);
   const monthly = useMonthly(years);
   const coverage = useCoverage(canDo(me?.permissions, 'fiteny', 'view'));
 
@@ -67,7 +69,7 @@ export function DashboardPage() {
     void queries.invalidateQueries({ queryKey: ANALYTICS_KEY });
   }, [attempt, syncing, status.data]);
 
-  const failure = [overview, countries, heatmap, buttons, monthly, coverage].find((query) => query.error)?.error;
+  const failure = [overview, countries, heatmap, buttons, pageTime, monthly, coverage].find((query) => query.error)?.error;
   const retry = () => void queries.invalidateQueries({ queryKey: ANALYTICS_KEY });
   const toggleYear = (year: number, on: boolean) => setYears((current) => (on ? [...current, year] : current.filter((value) => value !== year)).sort((a, b) => a - b));
 
@@ -94,6 +96,9 @@ export function DashboardPage() {
         </Panel>
         <Panel id="heatmap-title" title={t('heatmap')}>
           <Heatmap label={t('heatmap')} rows={heatmap.data ?? []} />
+        </Panel>
+        <Panel id="page-time-title" title={t('pageTime')}>
+          <PageTime label={t('pageTime')} rows={pageTime.data ?? []} />
         </Panel>
         <Panel id="monthly-title" title={t('monthly')} wide>
           <details className={styles.years}>

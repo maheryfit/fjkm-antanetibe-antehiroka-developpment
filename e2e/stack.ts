@@ -88,6 +88,24 @@ ga.serve(
   ],
 );
 ga.serve(['date', 'customEvent:button_name'], [[[today, 'directions'], GA4_FAKE.clicks]]);
+// Durées d'engagement : au total, puis par page avec ses utilisateurs actifs ('/mg' devient '/', '/fr/olona' devient '/olona').
+ga.serve(['date'], [[[today], GA4_FAKE.engagementSeconds]], 'userEngagementDuration');
+ga.serve(
+  ['date', 'pagePath'],
+  [
+    [[today, '/mg'], 150],
+    [[today, '/fr/olona'], 40],
+  ],
+  'userEngagementDuration',
+);
+ga.serve(
+  ['date', 'pagePath'],
+  [
+    [[today, '/mg'], 3],
+    [[today, '/fr/olona'], 2],
+  ],
+  'activeUsers',
+);
 
 const env: Record<string, string> = {
   ...validEnv,

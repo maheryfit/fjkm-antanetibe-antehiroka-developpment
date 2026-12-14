@@ -118,6 +118,8 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-45 | Synchronisation GA4 | Tâche nocturne + bouton « Synchroniser » (limité en débit) ; écart ≤ 2 % ; **indicateur de fraîcheur** | M | ✅ Fait (P4) · GA4 réel à vérifier | P4 | ADR-008 |
 | BO-46 | États vide / erreur / donnée obsolète | Messages d'action ; pas de 500 si GA4 non configuré | M | ✅ Fait (P4) · GA4 réel à vérifier | P4 | TESTING §5.6 |
 | BO-47 | Graphiques en Chart.js sur jetons | Couleurs lues des jetons `--chart-*` ; pas de SVG construit à la main | M | ✅ Fait (P4) | P4 | DESIGN §2.9 |
+| BO-48 | Temps moyen d'un visiteur | Carte : temps d'engagement GA4 par visiteur (minutes et secondes), variation par rapport au mois précédent ; « pas de donnée » (jamais zéro) sans mesure ; ne compte que les visiteurs ayant accepté la mesure | M | ✅ Fait | P4 | RF-5 |
+| BO-49 | Temps moyen par page | Barres horizontales Chart.js + alternative tableau ; pages sans utilisateur écartées ; la carte de chaleur ne change pas | M | ✅ Fait | P4 | RF-5 |
 
 ### Journaux (« Logs »)
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
@@ -223,6 +225,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | 🔨 À faire | P3 | ADR-011, AUTH §9.7 |
 | API-27 | Pilote de traduction | 30 passages × ≥ 2 fournisseurs, grille de notation, décision documentée | M | 🔨 À faire | P2 | PRD §8.3 |
 | API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | 🔨 À faire | P1 | RF-9 (9) |
+| API-30 | Cache Redis des chiffres analytics | Cache-aside devant MySQL (`REDIS_URL`), version incrémentée à la synchronisation, réchauffage, repli sur MySQL si Redis tombe ; sans `REDIS_URL`, cache en mémoire | M | 🔨 En cours (client `redis` à installer) | P4 | ADR-008 |
 | API-29 | Revalidation avec langue | Tags `persons:fr`… dans le webhook ; la landing invalide la bonne langue | M | 🔨 À faire | P3 | API §9 |
 
 ---

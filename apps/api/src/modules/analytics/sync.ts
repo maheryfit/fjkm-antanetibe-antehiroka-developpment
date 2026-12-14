@@ -12,6 +12,8 @@ export interface SyncDependencies {
   clock: Clock;
   /** Reçoit les erreurs qui ne viennent pas de GA4 (base, bug) : elles ne sortent jamais en clair vers l'interface. */
   onError?: ((error: unknown) => void) | undefined;
+  /** Appelé après une synchronisation réussie (nouveaux chiffres écrits) : vide le cache. Son échec ne fait pas échouer la synchronisation. */
+  onSynced?: (() => Promise<void>) | undefined;
 }
 export type SyncResult =
   | { status: 'ok'; rows: number }
@@ -87,6 +89,9 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
           visitors_country: await source.visitorsByCountry(window),
           page_views: await source.pageViews(window),
           button_clicks: await source.buttonClicks(window),
+          engagement_seconds: await source.engagement(window),
+          page_engagement_seconds: await source.pageEngagement(window),
+          page_users: await source.pageUsers(window),
         };
       } catch (error) {
         if (!(error instanceof Ga4Error)) throw error;
@@ -119,7 +124,9 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
   // Une erreur qui n'est pas celle de GA4 (base, contrainte) annule la transaction sans rien écrire : on note l'échec
   // hors d'elle, sinon l'interface attendrait sans fin un changement d'état qui ne viendrait pas.
   try {
-    return await outcome;
+    const result = await outcome;
+    if (result.status === 'ok') await deps.onSynced?.().catch((error: unknown) => deps.onError?.(error));
+    return result;
   } catch (error) {
     deps.onError?.(error);
     const key = config.analytics.stateKey;

@@ -25,6 +25,10 @@ const serveAll = (factor = 1) => {
   ga.serve(['date', 'countryId'], [[['20261208', 'MG'], 8 * factor], [['20261208', 'FR'], 2 * factor], [['20261209', 'MG'], 4 * factor]]);
   ga.serve(['date', 'pagePath'], [[['20261208', '/mg/olona'], 5 * factor], [['20261208', '/fr/olona'], 1 * factor], [['20261209', '/mg'], 3 * factor]]);
   ga.serve(['date', 'customEvent:button_name'], [[['20261208', 'directions'], 6 * factor]]);
+  // Durées d'engagement (secondes) : par jour, puis par page avec les utilisateurs actifs de la page.
+  ga.serve(['date'], [[['20261208'], 600 * factor], [['20261209'], 200 * factor]], 'userEngagementDuration');
+  ga.serve(['date', 'pagePath'], [[['20261208', '/mg/olona'], 300 * factor], [['20261208', '/fr/olona'], 60 * factor], [['20261209', '/mg'], 90.4 * factor]], 'userEngagementDuration');
+  ga.serve(['date', 'pagePath'], [[['20261208', '/mg/olona'], 4 * factor], [['20261208', '/fr/olona'], 1 * factor], [['20261209', '/mg'], 2 * factor]], 'activeUsers');
 };
 
 beforeAll(async () => {
@@ -44,8 +48,8 @@ afterAll(async () => {
 });
 
 describe('première synchronisation', () => {
-  it('écrit les quatre mesures avec leurs clés', async () => {
-    expect(await run()).toMatchObject({ status: 'ok', rows: 8 });
+  it('écrit les sept mesures avec leurs clés, durées arrondies à la seconde', async () => {
+    expect(await run()).toMatchObject({ status: 'ok', rows: 14 });
     const all = await metrics();
     expect(all.map((row) => [row.metric, row.date, row.k, Number(row.value)])).toEqual([
       ['visitors', '2026-12-08', '', 10],
@@ -56,6 +60,13 @@ describe('première synchronisation', () => {
       ['page_views', '2026-12-08', '/olona', 6],
       ['page_views', '2026-12-09', '/', 3],
       ['button_clicks', '2026-12-08', 'directions', 6],
+      ['engagement_seconds', '2026-12-08', '', 600],
+      ['engagement_seconds', '2026-12-09', '', 200],
+      // Deux langues d'une même page s'additionnent : 300 + 60 secondes, 4 + 1 utilisateurs.
+      ['page_engagement_seconds', '2026-12-08', '/olona', 360],
+      ['page_engagement_seconds', '2026-12-09', '/', 90],
+      ['page_users', '2026-12-08', '/olona', 5],
+      ['page_users', '2026-12-09', '/', 2],
     ]);
   });
   it('demande les sept derniers jours du fuseau d’affichage, aujourd’hui compris', async () => {

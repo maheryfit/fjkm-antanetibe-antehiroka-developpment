@@ -200,6 +200,10 @@ const schema = z.object({
   GA4_TOKEN_URL: url.default(defaults.GA4_TOKEN_URL),
   ANALYTICS_TIMEOUT_MS: positive(defaults.ANALYTICS_TIMEOUT_MS),
   ANALYTICS_CACHE_SECONDS: positive(defaults.ANALYTICS_CACHE_SECONDS),
+  // Vide ⇒ cache en mémoire du processus. L'adresse peut porter un mot de passe : jamais journalisée.
+  REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
+  REDIS_KEY_PREFIX: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'lettres, chiffres, tiret et souligné seulement').default(defaults.REDIS_KEY_PREFIX),
+  REDIS_CONNECT_TIMEOUT_MS: positive(defaults.REDIS_CONNECT_TIMEOUT_MS),
   ANALYTICS_CACHE_MAX_ENTRIES: integer(defaults.ANALYTICS_CACHE_MAX_ENTRIES, 1, 10_000),
   ANALYTICS_TOP_COUNTRIES: integer(defaults.ANALYTICS_TOP_COUNTRIES, 1, 50),
   ANALYTICS_TOP_BUTTONS: integer(defaults.ANALYTICS_TOP_BUTTONS, 1, 50),
@@ -429,6 +433,7 @@ function shape(e: z.output<typeof schema>) {
     retention: { softDeleteDays: e.SOFT_DELETE_PURGE_DAYS, connectionLogDays: e.LOG_RETENTION_DAYS_CONNECTION, errorLogDays: e.LOG_RETENTION_DAYS_ERRORS, monitorDays: e.MONITOR_RETENTION_DAYS, auditDays: e.AUDIT_RETENTION_DAYS, sessionDays: e.SESSION_PURGE_DAYS, tokenDays: e.TOKEN_PURGE_DAYS },
     jobs: { enabled: e.JOBS_ENABLED, tickSeconds: e.JOBS_TICK_SECONDS, dailyHourUtc: e.JOBS_DAILY_HOUR_UTC },
     sentry: { dsn: e.SENTRY_DSN, environment: e.SENTRY_ENVIRONMENT, release: e.SENTRY_RELEASE, tracesSampleRate: e.SENTRY_TRACES_SAMPLE_RATE },
+    redis: { url: e.REDIS_URL, keyPrefix: e.REDIS_KEY_PREFIX, connectTimeoutMs: e.REDIS_CONNECT_TIMEOUT_MS },
     metrics: { enabled: e.METRICS_ENABLED, host: e.METRICS_HOST, port: e.METRICS_PORT, token: e.METRICS_BEARER_TOKEN },
     exports: { maxRows: e.EXPORT_MAX_ROWS },
     revalidate: { url: e.REVALIDATE_URL, secret: e.REVALIDATE_SECRET, timeoutMs: e.REVALIDATE_TIMEOUT_MS },

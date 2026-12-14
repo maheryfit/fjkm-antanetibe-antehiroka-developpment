@@ -46,6 +46,12 @@ export interface AnalyticsSource {
   visitorsByCountry(range: DateRange): Promise<Ga4Row[]>;
   pageViews(range: DateRange): Promise<Ga4Row[]>;
   buttonClicks(range: DateRange): Promise<Ga4Row[]>;
+  /** Secondes d'engagement de tous les visiteurs, par jour (clé vide). */
+  engagement(range: DateRange): Promise<Ga4Row[]>;
+  /** Secondes d'engagement par page et par jour. */
+  pageEngagement(range: DateRange): Promise<Ga4Row[]>;
+  /** Utilisateurs actifs par page et par jour : le diviseur du temps moyen d'une page. */
+  pageUsers(range: DateRange): Promise<Ga4Row[]>;
 }
 
 
@@ -156,18 +162,27 @@ export function createGa4Source(
     return rows;
   };
 
+  /** Une métrique par page : `/mg/olona` et `/fr/olona` s'additionnent sous `/olona`. */
+  const byPage = async (range: DateRange, metric: string, round = false): Promise<Ga4Row[]> => {
+    const totals = new Map<string, Ga4Row>();
+    for (const row of await report(range, ['date', 'pagePath'], metric)) {
+      const key = pageKey(row.key);
+      const id = `${row.date}|${key}`;
+      totals.set(id, { date: row.date, key, value: (totals.get(id)?.value ?? 0) + row.value });
+    }
+    // GA4 donne les durées en secondes décimales ; la base garde des entiers (arrondi après l'addition des langues).
+    return [...totals.values()].map((row) => (round ? { ...row, value: Math.round(row.value) } : row)).sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
+  };
+
   return {
     visitors: (range) => report(range, ['date'], 'activeUsers'),
     visitorsByCountry: (range) => report(range, ['date', 'countryId'], 'activeUsers'),
-    async pageViews(range) {
-      const totals = new Map<string, Ga4Row>();
-      for (const row of await report(range, ['date', 'pagePath'], 'screenPageViews')) {
-        const key = pageKey(row.key);
-        const id = `${row.date}|${key}`;
-        totals.set(id, { date: row.date, key, value: (totals.get(id)?.value ?? 0) + row.value });
-      }
-      return [...totals.values()].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
+    pageViews: (range) => byPage(range, 'screenPageViews'),
+    async engagement(range) {
+      return (await report(range, ['date'], 'userEngagementDuration')).map((row) => ({ ...row, value: Math.round(row.value) }));
     },
+    pageEngagement: (range) => byPage(range, 'userEngagementDuration', true),
+    pageUsers: (range) => byPage(range, 'activeUsers'),
     buttonClicks: (range) =>
       report(range, ['date', `customEvent:${config.buttonParam}`], 'eventCount', {
         dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: config.buttonEvent } } },

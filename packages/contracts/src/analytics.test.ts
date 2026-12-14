@@ -4,6 +4,7 @@ import {
   monthOf,
   monthQuerySchema,
   monthRange,
+  pageEngagementRowSchema,
   shiftMonth,
   previousMonths,
   syncStatusSchema,
@@ -69,10 +70,19 @@ describe('formes de réponse', () => {
       visitors: { value: 10, prev: 8, series },
       actions: { value: 4, prev: 0, perVisitor: 0.4, series, top: [{ id: 'jobily', label: 'jobily', clicks: 3 }] },
       incidents: { value: 0, prev: 0, series },
+      engagement: { value: 95, prev: null, series: [null, null, 80, 90, 85, 95] },
     };
     expect(analyticsOverviewSchema.safeParse(overview).success).toBe(true);
+    // Un mois sans donnée est `null`, jamais 0 : « pas de donnée » n'est pas « zéro seconde ».
+    expect(analyticsOverviewSchema.safeParse({ ...overview, engagement: { value: -1, prev: null, series } }).success).toBe(false);
+    expect(analyticsOverviewSchema.safeParse({ ...overview, engagement: undefined }).success).toBe(false);
     expect(analyticsOverviewSchema.safeParse({ ...overview, visitors: { value: -1, prev: 0, series } }).success).toBe(false);
     expect(analyticsOverviewSchema.safeParse({ ...overview, visitors: { value: 1, prev: 0, series: [1] } }).success).toBe(false);
+  });
+  it('décrit le temps moyen par page en secondes entières', () => {
+    expect(pageEngagementRowSchema.safeParse({ pageId: '/olona', name: '/olona', seconds: 74 }).success).toBe(true);
+    expect(pageEngagementRowSchema.safeParse({ pageId: '/olona', name: '/olona', seconds: -1 }).success).toBe(false);
+    expect(pageEngagementRowSchema.safeParse({ pageId: '/olona', name: '/olona', seconds: 1.5 }).success).toBe(false);
   });
   it('décrit l’état de la synchronisation', () => {
     expect(syncStatusSchema.safeParse({ configured: false, status: 'not_configured', syncedAt: null }).success).toBe(true);

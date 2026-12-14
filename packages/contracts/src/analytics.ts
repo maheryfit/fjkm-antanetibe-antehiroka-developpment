@@ -59,6 +59,9 @@ export function previousMonths(month: Month, count: number): Month[] {
 const count = z.number().int().min(0);
 const series = z.array(count).length(ANALYTICS_LIMITS.seriesMonths);
 const card = z.object({ value: count, prev: count, series });
+/** Secondes moyennes par visiteur ; `null` quand GA4 n'a rien mesuré ce mois-là (ce n'est pas « zéro seconde »). */
+const seconds = count.nullable();
+const durationCard = z.object({ value: seconds, prev: seconds, series: z.array(seconds).length(ANALYTICS_LIMITS.seriesMonths) });
 
 export const buttonClicksSchema = z.object({ id: z.string(), label: z.string(), clicks: count });
 export const analyticsOverviewSchema = z.object({
@@ -67,7 +70,10 @@ export const analyticsOverviewSchema = z.object({
   visitors: card,
   actions: card.extend({ perVisitor: z.number().min(0), top: z.array(buttonClicksSchema) }),
   incidents: card,
+  engagement: durationCard,
 });
+/** Temps d'engagement moyen d'une page, en secondes par visiteur de la page. */
+export const pageEngagementRowSchema = z.object({ pageId: z.string(), name: z.string(), seconds: count });
 export const countryShareSchema = z.object({ code: z.string(), name: z.string(), visits: count });
 export const heatmapRowSchema = z.object({ pageId: z.string(), name: z.string(), days: z.array(count).length(DAYS_PER_WEEK) });
 export const monthlySeriesSchema = z.object({ years: z.array(z.number().int()), values: z.record(z.string(), z.array(count).length(MONTHS_PER_YEAR)) });
@@ -88,6 +94,7 @@ export type AnalyticsOverview = z.infer<typeof analyticsOverviewSchema>;
 export type ButtonClicks = z.infer<typeof buttonClicksSchema>;
 export type CountryShare = z.infer<typeof countryShareSchema>;
 export type HeatmapRow = z.infer<typeof heatmapRowSchema>;
+export type PageEngagementRow = z.infer<typeof pageEngagementRowSchema>;
 export type MonthlySeries = z.infer<typeof monthlySeriesSchema>;
 export type SyncStatus = z.infer<typeof syncStatusSchema>;
 

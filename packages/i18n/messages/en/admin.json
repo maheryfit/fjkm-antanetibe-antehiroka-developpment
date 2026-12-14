@@ -381,7 +381,15 @@
     },
     "byMonth": "Monthly",
     "yearly": "Yearly",
-    "year": "Year"
+    "year": "Year",
+    "engagement": "Average time per visitor",
+    "engagementNote": "Only visitors who accepted measurement are counted.",
+    "noMeasure": "No data",
+    "durationMinutes": "{minutes} min {seconds} s",
+    "durationSeconds": "{seconds} s",
+    "pageTime": "Average time per page",
+    "page": "Page",
+    "averageTime": "Average time"
   },
   "places": {
     "share": "Links and embed",

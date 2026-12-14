@@ -4,28 +4,34 @@ import { useId, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { Sparkline } from './charts/Sparkline';
 import styles from './dashboard.module.css';
-import { variation } from './variation';
+import { useDuration } from './useDuration';
+import { variation, type Variation } from './variation';
 
 const MARKS = { up: '▲', down: '▼', flat: '■', none: '■' } as const;
 
 interface CardProps {
   title: string;
-  value: number;
-  prev: number;
-  series: number[];
+  /** `null` : rien n'a été mesuré ce mois-là (ce n'est pas zéro). */
+  value: number | null;
+  prev: number | null;
+  series: (number | null)[];
+  /** Mise en forme d'une valeur ; par défaut un nombre. */
+  render?: (value: number) => string;
   children?: ReactNode;
 }
 
-function Scorecard({ title, value, prev, series, children }: CardProps) {
+function Scorecard({ title, value, prev, series, render, children }: CardProps) {
   const t = useTranslations('admin.dashboard');
   const format = useFormatter();
   const id = useId();
-  const change = variation(value, prev);
+  const show = render ?? ((amount: number) => format.number(amount));
+  // Sans valeur du mois, aucune variation : « pas de donnée » n'est ni une hausse ni une baisse.
+  const change: Variation | undefined = value === null ? undefined : prev === null ? { kind: 'none' } : variation(value, prev);
   // Icône et texte : l'évolution ne repose jamais sur la couleur seule.
   const text =
-    change.kind === 'up' || change.kind === 'down'
+    change?.kind === 'up' || change?.kind === 'down'
       ? t(change.kind, { percent: format.number(change.ratio, { style: 'percent', maximumFractionDigits: 0 }) })
-      : change.kind === 'flat'
+      : change?.kind === 'flat'
         ? t('flat')
         : t('noBaseline');
   return (
@@ -35,18 +41,20 @@ function Scorecard({ title, value, prev, series, children }: CardProps) {
           {title}
         </h2>
         <div className={styles.figureRow}>
-          <p className={styles.value}>{format.number(value)}</p>
+          <p className={styles.value}>{value === null ? t('noMeasure') : show(value)}</p>
           <div className={styles.spark}>
             <Sparkline label={`${title}, ${t('series').toLowerCase()}`} values={series} />
           </div>
         </div>
-        <div className={styles.compare}>
-          <p className={`${styles.variation} ${styles[change.kind]}`}>
-            <span aria-hidden="true">{MARKS[change.kind]} </span>
-            {text}
-          </p>
-          <p className={styles.muted}>{t('previous', { value: format.number(prev) })}</p>
-        </div>
+        {change && (
+          <div className={styles.compare}>
+            <p className={`${styles.variation} ${styles[change.kind]}`}>
+              <span aria-hidden="true">{MARKS[change.kind]} </span>
+              {text}
+            </p>
+            {prev !== null && <p className={styles.muted}>{t('previous', { value: show(prev) })}</p>}
+          </div>
+        )}
         {children}
       </section>
     </Card>
@@ -56,6 +64,7 @@ function Scorecard({ title, value, prev, series, children }: CardProps) {
 export function Scorecards({ data }: { data: AnalyticsOverview }) {
   const t = useTranslations('admin.dashboard');
   const format = useFormatter();
+  const duration = useDuration();
   return (
     <div className={styles.scorecards}>
       <Scorecard title={t('visitors')} {...data.visitors} />
@@ -75,6 +84,9 @@ export function Scorecards({ data }: { data: AnalyticsOverview }) {
         )}
       </Scorecard>
       <Scorecard title={t('incidents')} {...data.incidents} />
+      <Scorecard title={t('engagement')} {...data.engagement} render={duration}>
+        <p className={styles.muted}>{t('engagementNote')}</p>
+      </Scorecard>
     </div>
   );
 }

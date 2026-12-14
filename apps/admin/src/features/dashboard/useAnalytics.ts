@@ -1,4 +1,4 @@
-import { MS_PER_SECOND, type AnalyticsOverview, type ButtonClicks, type CountryShare, type HeatmapRow, type Month, type MonthlySeries, type SyncStatus, type TranslationCoverageRow } from '@fjkm/contracts';
+import { MS_PER_SECOND, type AnalyticsOverview, type ButtonClicks, type CountryShare, type HeatmapRow, type Month, type MonthlySeries, type PageEngagementRow, type SyncStatus, type TranslationCoverageRow } from '@fjkm/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthProvider';
 import { adminEnv } from '../../config/env';
@@ -19,6 +19,7 @@ function useRead<T>(parts: readonly unknown[], path: string, enabled = true) {
 export const useOverview = (month: Month) => useRead<AnalyticsOverview>(['overview', month], `/analytics/overview?month=${month}`);
 export const useCountries = (month: Month) => useRead<CountryShare[]>(['countries', month], `/analytics/countries?month=${month}`);
 export const useHeatmap = (month: Month) => useRead<HeatmapRow[]>(['heatmap', month], `/analytics/pages-heatmap?month=${month}`);
+export const usePageEngagement = (month: Month) => useRead<PageEngagementRow[]>(['page-time', month], `/analytics/pages-engagement?month=${month}`);
 export const useButtons = (month: Month) => useRead<ButtonClicks[]>(['buttons', month], `/analytics/buttons?month=${month}`);
 export const useMonthly = (years: number[]) => useRead<MonthlySeries>(['monthly', years.join(',')], `/analytics/monthly?years=${years.join(',')}`, years.length > 0);
 export const useCoverage = (enabled: boolean) => useRead<TranslationCoverageRow[]>(['coverage'], '/translations/coverage', enabled);

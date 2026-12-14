@@ -15,6 +15,15 @@ services:
       test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-p${DB_ROOT_PASSWORD}']
       interval: 5s
       retries: 30
+  # Cache des chiffres du tableau de bord : sans volume ni sauvegarde, tout se reconstruit depuis MySQL.
+  redis:
+    image: redis:${REDIS_IMAGE_TAG:-7.4-alpine}
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    ports: ['127.0.0.1:${REDIS_PORT:-6379}:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 20
   mailpit:
     image: axllent/mailpit
     ports: ['127.0.0.1:${MAILPIT_SMTP_PORT}:1025', '127.0.0.1:${MAILPIT_UI_PORT}:8025']

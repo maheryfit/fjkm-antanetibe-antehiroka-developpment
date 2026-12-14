@@ -5,7 +5,7 @@ import { purgeAll } from './purge.js';
 import type { Job } from './scheduler.js';
 
 /** Tâches de l'API : supervision, synchronisation GA4 et rétention. */
-export function buildJobs({ monitor, ...deps }: PurgeDependencies & { monitor: Monitor }): Job[] {
+export function buildJobs({ monitor, onAnalyticsSynced, ...deps }: PurgeDependencies & { monitor: Monitor; onAnalyticsSynced?: () => Promise<void> }): Job[] {
   const { config } = deps;
   const jobs: Job[] = [];
   if (config.monitor.enabled) jobs.push({ name: 'monitor-run', every: config.monitor.intervalSeconds, run: () => monitor.runAll() });
@@ -14,7 +14,7 @@ export function buildJobs({ monitor, ...deps }: PurgeDependencies & { monitor: M
       name: 'analytics-sync',
       every: 'day',
       run: async () => {
-        const result = await syncAnalytics(deps);
+        const result = await syncAnalytics({ ...deps, onSynced: onAnalyticsSynced });
         if (result.status === 'failed') throw new Error(`GA4 : ${result.error}`);
         return result;
       },

@@ -407,7 +407,7 @@ sequenceDiagram
 | API publique | `Cache-Control: public, max-age=…, stale-while-revalidate`, `ETag`, compression ; **une URL par langue** (`?lang=`), pas de `Vary: Accept-Language` |
 | API privée | `Cache-Control: no-store` |
 | MySQL | Index décrits dans [DATABASE.md](./DATABASE.md), pool borné, requêtes paginées |
-| Analytics | Agrégats pré-calculés, aucune requête GA4 à l'ouverture du tableau |
+| Analytics | Agrégats pré-calculés, aucune requête GA4 à l'ouverture du tableau ; lectures gardées dans **Redis** (`REDIS_URL`, cache-aside devant MySQL, version incrémentée à la synchronisation, réchauffage du mois courant et du précédent, repli sur MySQL si Redis tombe) ou, sans Redis, en mémoire du processus |
 | Admin | Code-splitting par route, Chart.js à la demande, TanStack Query (`staleTime` configurable) |
 
 ## 9. Fiabilité et sauvegarde

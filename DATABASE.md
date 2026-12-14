@@ -545,8 +545,11 @@ CREATE TABLE monitor_incidents (
 ```sql
 CREATE TABLE analytics_metrics (     -- agrégats journaliers synchronisés depuis GA4
   metric_date   DATE NOT NULL,
-  metric        ENUM('visitors','visitors_country','page_views','button_clicks') NOT NULL,
+  metric        ENUM('visitors','visitors_country','page_views','button_clicks',
+                     'engagement_seconds','page_engagement_seconds','page_users') NOT NULL,
   dimension_key VARCHAR(120) NOT NULL DEFAULT '',            -- '' (total) | code pays | id de page | id de bouton
+  -- engagement_seconds : secondes d'engagement par jour ('') ; page_engagement_seconds et page_users : par page.
+  -- Temps moyen = somme des secondes ÷ somme des visiteurs (ou des utilisateurs de la page) du mois ; NULL sans mesure.
   value         BIGINT UNSIGNED NOT NULL,
   synced_at     DATETIME(3) NOT NULL,
   PRIMARY KEY (metric, metric_date, dimension_key),

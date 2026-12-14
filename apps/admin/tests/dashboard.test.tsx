@@ -38,8 +38,11 @@ const overview = {
   visitors: { value: 120, prev: 100, series: series([0, 0, 0, 60, 100, 120]) },
   actions: { value: 30, prev: 60, perVisitor: 0.25, series: series([0, 0, 0, 0, 60, 30]), top: [{ id: 'directions', label: 'directions', clicks: 20 }, { id: 'show_map', label: 'show_map', clicks: 10 }] },
   incidents: { value: 0, prev: 0, series: series([0, 0, 0, 0, 0, 0]) },
+  // Secondes moyennes par visiteur : 95 s = 1 min 35 s ; `null` = pas de durée mesurée ce mois-là.
+  engagement: { value: 95, prev: 80, series: [null, null, null, 70, 80, 95] as (number | null)[] },
 };
 const empty = { ...overview, visitors: { value: 0, prev: 0, series: [0, 0, 0, 0, 0, 0] }, actions: { value: 0, prev: 0, perVisitor: 0, series: [0, 0, 0, 0, 0, 0], top: [] } };
+const pageTimes = [{ pageId: '/olona', name: '/olona', seconds: 72 }, { pageId: '/', name: '/', seconds: 45 }];
 
 let rights: object;
 let calls: { method: string; url: URL }[];
@@ -64,6 +67,7 @@ beforeEach(() => {
     read('/analytics/pages-heatmap', () => [{ pageId: '/olona', name: '/olona', days: [10, 0, 0, 0, 0, 0, 4] }]),
     read('/analytics/monthly', () => ({ years: [thisYear()], values: { [thisYear()]: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } })),
     read('/analytics/buttons', () => [{ id: 'directions', label: 'directions', clicks: 20 }]),
+    read('/analytics/pages-engagement', () => pageTimes),
     read('/analytics/status', () => state.status),
     read('/translations/coverage', () => [
       { locale: 'fr', entityType: 'person', total: 2, approved: 1, machine: 0, draft: 0, missing: 1, outdated: 0 },
@@ -122,12 +126,51 @@ describe('cartes', () => {
     await (await card(t.visitors)).findByText('120');
     expect((await card(t.visitors)).getByRole('img', { name: /Visiteurs.*six derniers mois.*0, 0, 0, 60, 100, 120/ })).toBeTruthy();
   });
+  it('donne le temps moyen d’un visiteur en minutes et secondes, avec la variation et la mise en garde sur le consentement', async () => {
+    open();
+    const time = await card(t.engagement);
+    expect((await time.findByText('1 min 35 s')).textContent).toBe('1 min 35 s');
+    expect(time.getByText(/En hausse de 19/)).toBeTruthy();
+    expect(time.getByText(/Mois précédent : 1 min 20 s/)).toBeTruthy();
+    expect(time.getByText(t.engagementNote)).toBeTruthy();
+    expect(time.getByRole('img', { name: /Temps moyen d’un visiteur.*six derniers mois.*70, 80, 95/ })).toBeTruthy();
+  });
+  it('dit « pas de donnée » quand aucune durée n’a été mesurée, sans zéro, NaN ni variation', async () => {
+    state.overview = { ...overview, engagement: { value: null, prev: null, series: [null, null, null, null, null, null] } };
+    open();
+    const time = await card(t.engagement);
+    expect(await time.findByText(t.noMeasure)).toBeTruthy();
+    expect(time.queryByText(/En hausse|En baisse|Stable/)).toBeNull();
+    expect(time.queryByText(t.noBaseline)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/NaN|Infinity|0 min 0 s/);
+  });
+  it('affiche moins d’une minute en secondes seulement', async () => {
+    state.overview = { ...overview, engagement: { value: 45, prev: null, series: [null, null, null, null, null, 45] } };
+    open();
+    expect((await (await card(t.engagement)).findByText('45 s')).textContent).toBe('45 s');
+  });
   it('n’affiche jamais NaN ni une variation inventée quand le mois précédent est vide', async () => {
     state.overview = { ...overview, visitors: { value: 5, prev: 0, series: [0, 0, 0, 0, 0, 5] } };
     open();
     const visitors = (await card(t.visitors));
     expect(await visitors.findByText(t.noBaseline)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
+  });
+});
+
+describe('temps moyen par page', () => {
+  it('propose le graphique et son alternative tableau, la page la plus longue d’abord', async () => {
+    open();
+    const panel = await card(t.pageTime);
+    fireEvent.click(await panel.findByRole('button', { name: t.showTable }));
+    const table = panel.getByRole('table', { name: t.pageTime });
+    const rows = within(table).getAllByRole('row').map((row) => row.textContent);
+    expect(rows).toEqual([`${t.page}${t.averageTime}`, '/olona1 min 12 s', '/45 s']);
+  });
+  it('dit « aucune donnée » quand aucune page n’a de durée', async () => {
+    server.use(http.get(`${BASE}/analytics/pages-engagement`, () => HttpResponse.json({ data: [] })));
+    open();
+    expect(await (await card(t.pageTime)).findByText(t.noData)).toBeTruthy();
   });
 });
 

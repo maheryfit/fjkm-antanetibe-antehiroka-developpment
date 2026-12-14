@@ -8,7 +8,11 @@ export interface FakeRequest {
   authorization: string | undefined;
   body: Record<string, unknown>;
 }
-type Report = { dimensions: string[]; rows: [string[], number][] };
+type Report = { dimensions: string[]; metric: string | undefined; rows: [string[], number][] };
+
+/** Métrique servie quand le test n'en nomme pas : celle que la synchronisation demandait avant d'en lire plusieurs par dimension. */
+const defaultMetric = (dimensions: string[]): string =>
+  dimensions.includes('pagePath') ? 'screenPageViews' : dimensions.some((name) => name.startsWith('customEvent:')) ? 'eventCount' : 'activeUsers';
 
 /** Compte de service d'essai : une vraie paire de clés, pour que la signature soit vérifiée pour de bon. */
 export function testServiceAccount(tokenUri: string) {
@@ -64,7 +68,8 @@ export async function startFakeGa4(publicKeyPem: string) {
       if (state.reportStatus !== 200) return send(res, state.reportStatus, { error: { message: 'do-not-echo-this-body' } });
       if (state.garbage) return send(res, 200, '<html>not json</html>');
       const wanted = ((body.dimensions as { name: string }[] | undefined) ?? []).map((dimension) => dimension.name);
-      const report = reports.find((candidate) => candidate.dimensions.join() === wanted.join());
+      const metric = ((body.metrics as { name: string }[] | undefined) ?? [])[0]?.name;
+      const report = reports.find((candidate) => candidate.dimensions.join() === wanted.join() && (candidate.metric ?? defaultMetric(candidate.dimensions)) === metric);
       const rows = report?.rows ?? [];
       const offset = Number(body.offset ?? 0);
       const limit = Math.min(Number(body.limit ?? state.pageSize), state.pageSize);
@@ -81,8 +86,8 @@ export async function startFakeGa4(publicKeyPem: string) {
     requests,
     tokens,
     state,
-    /** Lignes servies quand la requête demande ces dimensions, dans cet ordre. */
-    serve: (dimensions: string[], rows: [string[], number][]) => void reports.push({ dimensions, rows }),
+    /** Lignes servies quand la requête demande ces dimensions, dans cet ordre, et cette métrique (sinon celle d'avant les durées). */
+    serve: (dimensions: string[], rows: [string[], number][], metric?: string) => void reports.push({ dimensions, metric, rows }),
     clear: () => void (reports.length = 0),
     stop: () => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }),
   };
