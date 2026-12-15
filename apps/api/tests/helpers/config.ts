@@ -36,3 +36,5 @@ export const testConfig = (overrides: Record<string, string> = {}): Config => lo
 
 /** Image MySQL des tests d'intégration ; repli 8.4 par TEST_MYSQL_IMAGE (risque R2). */
 export const testDbImage = process.env.TEST_MYSQL_IMAGE ?? 'mysql:9.7';
+/** Image Redis du test du cache partagé : la même que le compose de développement. */
+export const testRedisImage = process.env.TEST_REDIS_IMAGE ?? 'redis:7.4-alpine';

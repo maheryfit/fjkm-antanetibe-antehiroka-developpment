@@ -12,6 +12,9 @@ import { smtpMailer } from './lib/mailer.js';
 import { httpRevalidator } from './lib/revalidate.js';
 import { createPermissionCache } from './middleware/authorize.js';
 import { createModules } from './modules/index.js';
+import { createAnalyticsCache } from './modules/analytics/cache.js';
+import { createAnalyticsService } from './modules/analytics/service.js';
+import { connectRedis } from './lib/redis.js';
 import { createErrorRecorder } from './modules/logs/recorder.js';
 import { createMonitor } from './modules/monitoring/runner.js';
 import { assertSourceLanguage, SourceLanguageMismatch } from './db/source-language.js';
@@ -23,7 +26,10 @@ const database = createDb(config.db);
 const permissions = createPermissionCache(database.db);
 const shared = { config, db: database.db, clock: systemClock, permissions };
 const mailer = smtpMailer(config);
-const definitions = createModules({ ...shared, ids: newId, logger, mailer, revalidator: httpRevalidator(config, logger) });
+// Un seul service (et un seul cache) pour les routes et la tâche de nuit : la synchronisation vide ce que les routes lisent.
+const analyticsCache = createAnalyticsCache({ config, clock: systemClock, logger, connect: connectRedis });
+const analytics = createAnalyticsService({ ...shared, logger, cache: analyticsCache });
+const definitions = createModules({ ...shared, ids: newId, logger, mailer, revalidator: httpRevalidator(config, logger), analytics });
 const monitor = createMonitor({ ...shared, logger, mailer });
 
 const metrics = config.metrics.enabled ? createMetrics({ dbConnectionsInUse: database.inUse }) : undefined;
@@ -54,7 +60,7 @@ const server = app.listen(config.http.port, config.http.host, (error) => {
 server.requestTimeout = config.http.requestTimeoutMs;
 
 if (config.jobs.enabled) {
-  const jobs = buildJobs({ ...shared, ids: newId, monitor });
+  const jobs = buildJobs({ ...shared, ids: newId, monitor, onAnalyticsSynced: analytics.afterSync });
   const scheduler = createScheduler({ ...shared, logger, jobs, ...(metrics && { onRun: metrics.jobRun }) });
   setInterval(() => void scheduler.tick(), config.jobs.tickSeconds * 1000).unref();
 }
@@ -70,7 +76,7 @@ assertSourceLanguage(database.db, config.i18n.defaultLocale).catch((error: unkno
 
 function shutdown(signal: string) {
   logger.info({ signal }, 'arrêt');
-  server.close(() => void database.close().finally(() => process.exit(0)));
+  server.close(() => void Promise.all([database.close(), analyticsCache.close()]).finally(() => process.exit(0)));
   server.closeIdleConnections();
 }
 process.once('SIGTERM', shutdown);

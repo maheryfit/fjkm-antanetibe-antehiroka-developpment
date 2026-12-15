@@ -170,6 +170,8 @@ MSW simule l'API (handlers partagés, types issus de `contracts`) ; un test éch
 
 Chaque fichier démarre `createApp(testConfig)` (pas de port réel) contre une base MySQL **9.7** fraîche (Testcontainers, migrations appliquées une fois, nettoyage entre tests).
 
+Le cache Redis des chiffres du tableau de bord (`analytics-redis.test.ts`) démarre en plus un Redis jetable (`redis:7.4-alpine`, surchargeable par `TEST_REDIS_IMAGE`) : lecture manquée puis servie, durée de vie des entrées, partage entre instances, invalidation par la synchronisation, réchauffage, et Redis arrêté (MySQL prend le relais).
+
 ### 5.1 Authentification et sessions
 | Scénario | Attendu |
 |---|---|
