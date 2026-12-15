@@ -16,6 +16,8 @@ import { monitoringRoutes } from './monitoring/routes.js';
 import { createMonitor } from './monitoring/runner.js';
 import { createMonitoringService } from './monitoring/service.js';
 import { createMediaService } from './media/service.js';
+import { createLanguageService } from './languages/service.js';
+import { languageRoutes } from './languages/routes.js';
 import { translationRoutes } from './translations/routes.js';
 import { roleRoutes } from './roles/routes.js';
 import { createRoleService } from './roles/service.js';
@@ -36,6 +38,7 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...contentRoutes(deps),
     ...analyticsRoutes(deps.analytics ?? createAnalyticsService(deps)),
     ...translationRoutes(deps),
+    ...languageRoutes(createLanguageService(deps)),
     ...logRoutes(createLogService(deps)),
     ...monitoringRoutes(createMonitoringService(deps), createMonitor(deps)),
     ...publicCoreRoutes(deps.config, deps.db),
