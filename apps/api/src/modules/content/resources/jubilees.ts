@@ -7,6 +7,7 @@ import type { ResourceDef } from '../definition.js';
 export const jubileesDef: ResourceDef = {
   name: 'jubilees',
   ownerType: 'jubilee',
+  translation: 'jubilee',
   path: '/jubilees',
   module: 'jobily',
   table: jubilees,

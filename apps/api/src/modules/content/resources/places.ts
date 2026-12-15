@@ -28,6 +28,7 @@ export const placesDef: ResourceDef = {
   name: 'places',
   path: '/places',
   module: 'toerana',
+  translation: 'place',
   actions: { create: 'edit', delete: 'edit' },
   table: places,
   createSchema: placeCreateSchema,

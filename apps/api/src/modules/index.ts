@@ -35,7 +35,7 @@ export function createModules(deps: ModuleDependencies): RouteDef[] {
     ...roleRoutes(createRoleService(deps)),
     ...contentRoutes(deps),
     ...analyticsRoutes(deps.analytics ?? createAnalyticsService(deps)),
-    ...translationRoutes(deps.db),
+    ...translationRoutes(deps),
     ...logRoutes(createLogService(deps)),
     ...monitoringRoutes(createMonitoringService(deps), createMonitor(deps)),
     ...publicCoreRoutes(deps.config, deps.db),

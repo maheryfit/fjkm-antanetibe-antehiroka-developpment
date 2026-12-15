@@ -220,9 +220,9 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-21 | Alertes de sécurité | Détection de rejeu de refresh, pics d'échecs de connexion | S | 🔨 À faire | P6 | AUTH §14 |
 | API-22 | API publique versionnée `/api/v2` | — | W | ⛔ Hors v1 | — | — |
 | API-23 | Langues, traductions, glossaire en base | Tables `languages`, `content_translations`, `glossary_*`, registre `TRANSLATABLE_FIELDS` dans `contracts` ; seed `mg` (source), `fr`, `en` | M | 🔨 À faire | P0 | DATABASE §3.3 |
-| API-24 | Modules `languages`, `translations`, `glossary` | Routes de [API.md](./API.md#53-traductions) : états, approbation, péremption, couverture, repli | M | 🔨 À faire | P2 | API §5.3–5.4 |
+| API-24 | Modules `languages`, `translations`, `glossary` | Routes de [API.md](./API.md#53-traductions) : états, approbation, péremption, couverture, repli | M | 🔨 En cours (traductions faites : lecture, saisie, approbation, péremption, file ; langues, glossaire, suggestion à faire) | P2 | API §5.3–5.4 |
 | API-25 | Lecture publique localisée | `?lang=`, repli par fiche, `meta.availableLocales`, `GET /public/languages`, sitemap avec langues | M | ✅ Fait | P3 | API §9 |
-| API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | 🔨 À faire | P3 | ADR-011, AUTH §9.7 |
+| API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | 🔨 En cours (interface, adaptateur `google-web`, glossaire protégé, contrôles, plafond faits ; lot et adaptateur officiel à faire) | P3 | ADR-011, AUTH §9.7 |
 | API-27 | Pilote de traduction | 30 passages × ≥ 2 fournisseurs, grille de notation, décision documentée | M | 🔨 À faire | P2 | PRD §8.3 |
 | API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | 🔨 À faire | P1 | RF-9 (9) |
 | API-30 | Cache Redis des chiffres analytics | Cache-aside devant MySQL (`REDIS_URL`), version incrémentée à la synchronisation, réchauffage, repli sur MySQL si Redis tombe ; sans `REDIS_URL`, cache en mémoire | M | ✅ Fait | P4 | ADR-008 |

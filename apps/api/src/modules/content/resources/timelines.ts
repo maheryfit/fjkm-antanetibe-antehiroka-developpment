@@ -30,6 +30,7 @@ export function entriesDef(key: TimelineKey): ResourceDef {
   return {
     name: 'timeline_entries',
     ownerType: 'timeline_entry',
+    translation: 'timeline_entry',
     path: `/timelines/${key}/entries`,
     module: MODULES[key],
     table: timelineEntries,

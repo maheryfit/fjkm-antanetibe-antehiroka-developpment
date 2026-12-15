@@ -16,6 +16,7 @@ import type { PermissionCache } from '../../middleware/authorize.js';
 import { mediaDto } from '../media/dto.js';
 import { photosForMany } from '../media/repository.js';
 import type { Meta } from '../roles/service.js';
+import { markOutdated } from '../translations/outdated.js';
 import type { Input, ResourceDef, Row, Tx } from './definition.js';
 
 export interface ContentDependencies {
@@ -184,6 +185,7 @@ export function createResourceService(def: ResourceDef, { config, db, clock, ids
           .set({ ...set, ...Object.fromEntries(recomputed), version: current.version + 1, ...stamp(auth, now) } as never)
           .where(eq(table.id, id));
         if (relations && links && linksChanged) await relations.save(tx, id, links);
+        if (def.translation) await markOutdated(tx, def.translation, id);
         return {
           touched: true,
           before: current,

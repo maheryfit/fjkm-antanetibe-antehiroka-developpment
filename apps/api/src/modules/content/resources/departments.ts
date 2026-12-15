@@ -9,6 +9,7 @@ const MAX_SLUG = 60;
 export const departmentsDef: ResourceDef = {
   name: 'departments',
   ownerType: 'department',
+  translation: 'department',
   path: '/departments',
   module: 'sampana',
   table: departments,

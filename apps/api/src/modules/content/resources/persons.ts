@@ -11,6 +11,7 @@ const MAX_SLUG = 120;
 export const personsDef: ResourceDef = {
   name: 'persons',
   ownerType: 'person',
+  translation: 'person',
   path: '/persons',
   module: 'olona',
   table: persons,

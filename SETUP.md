@@ -205,9 +205,10 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `SEED_IMAGES_DIR` | `../../fjkm-antanetibe/public` | Photos du prototype lues par le seed du contenu (relatif à `apps/api`) |
 | `SEED_CONTENT` · `SEED_DEMO` | `true` · `false` | `SEED_CONTENT` charge le contenu historique, le lieu principal (position d'exemple, non confirmée) et les textes fixes de la landing (`settings` `site.profile`, `site.narrative`, malgache seulement) ; `SEED_DEMO` interdit en production |
 | `DEFAULT_LOCALE` * | `mg` | Langue **source** et langue par défaut (doit exister dans `languages` avec `is_source = 1` ; vérifié au démarrage ; ne se change pas une fois du contenu saisi) |
-| `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |
+| `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `google-web` (point d'accès gratuit de Google Traduction, **non officiel**, sans clé : pour pilote et petit volume, il peut être limité ou cesser de répondre sans préavis) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |
 | `TRANSLATION_API_KEY` | | **Secret** du fournisseur choisi (vide avec `none`) ; refusé s'il vaut `CHANGE_ME` hors local |
-| `TRANSLATION_ENDPOINT` | | Hôte du fournisseur (obligatoire pour `nllb`, optionnel sinon) ; seul hôte autorisé en sortie |
+| `TRANSLATION_ENDPOINT` | `https://translate.googleapis.com` | Hôte du fournisseur (obligatoire pour `nllb`) ; seul hôte autorisé en sortie |
+| `TRANSLATION_MIN_INTERVAL_MS` | `500` | Pause minimale entre deux requêtes au fournisseur (`google-web`) : un trafic espacé évite le refus par Google. Après un refus (429, 403), plus aucune requête pendant 15 minutes |
 | `TRANSLATION_MODEL` | | Modèle ou variante du fournisseur (ex. modèle de LLM) |
 | `TRANSLATION_TIMEOUT_MS` | `30000` | Délai par suggestion |
 | `TRANSLATION_DAILY_CHAR_LIMIT` | `100000` | Plafond quotidien de caractères envoyés au fournisseur |
