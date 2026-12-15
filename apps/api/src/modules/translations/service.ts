@@ -271,7 +271,7 @@ export function createTranslationService(
     },
 
     async providerStatus(): Promise<TranslationProviderStatus> {
-      return { provider: config.translation.provider, enabled: provider !== undefined, dailyCharLimit: config.translation.dailyCharLimit, usedToday: await usedToday() };
+      return { provider: config.translation.provider, enabled: provider !== undefined, dailyCharLimit: config.translation.dailyCharLimit, usedToday: await usedToday(), lengthTolerance: tolerance };
     },
 
     /**

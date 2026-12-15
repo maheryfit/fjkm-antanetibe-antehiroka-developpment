@@ -100,6 +100,8 @@ export interface TranslationProviderStatus {
   enabled: boolean;
   dailyCharLimit: number;
   usedToday: number;
+  /** Une traduction peut dépasser le texte source de ce facteur (1,25 = 25 %). */
+  lengthTolerance: number;
 }
 
 export interface TranslationEntry {

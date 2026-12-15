@@ -13,6 +13,7 @@ import { RolesPage } from './features/roles/RolesPage';
 import { SECTIONS } from './features/shell/menu';
 import { NotFoundPage, SectionPage } from './features/shell/pages';
 import { Shell } from './features/shell/Shell';
+import { TranslationsPage } from './features/translations/TranslationsPage';
 import { UsersPage } from './features/users/UsersPage';
 
 const SCREENS = {
@@ -24,6 +25,7 @@ const SCREENS = {
   departments: <ResourcePage config={DEPARTMENTS} />,
   jubilees: <ResourcePage config={JUBILEES} />,
   places: <ResourcePage config={PLACES} />,
+  translations: <TranslationsPage />,
   logs: <LogsPage />,
   users: <UsersPage />,
   roles: <RolesPage />,
