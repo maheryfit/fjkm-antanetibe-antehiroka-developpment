@@ -118,6 +118,14 @@ describe('cache Redis des chiffres du tableau de bord', () => {
     expect(await visitors(service)).toBe(40);
   });
 
+  it('la toute première commande attend la connexion au lieu d’être perdue (démarrage lent)', async () => {
+    const { cache } = instance();
+    await cache.invalidate(); // aussitôt après la création : la connexion n'est pas encore prête
+    const version = await inspect((client) => client.get('test:analytics:version'));
+    expect(version).toBe('1');
+    expect(logs.join('')).not.toContain('Redis indisponible');
+  });
+
   it('Redis arrêté : les chiffres viennent de MySQL, sans erreur, panne signalée une fois, jamais l’URL', async () => {
     const { service } = instance();
     await addVisitors('2026-12-01', 40);

@@ -22,11 +22,24 @@ export function connectRedis({ url, connectTimeoutMs }: { url: string; connectTi
     if (reported) logger.info('connexion Redis rétablie');
     reported = false;
   });
-  client.connect().catch(() => undefined); // l'écouteur ci-dessus a déjà signalé l'erreur
+  // Sans file d'attente, une commande envoyée avant la fin de la connexion échouerait : la première attend donc la connexion,
+  // au plus `connectTimeoutMs` (Redis absent : on n'attend qu'une fois, ensuite le cache lit MySQL). L'écouteur d'erreurs a déjà signalé l'échec.
+  const connected = client.connect().then(
+    () => undefined,
+    () => undefined,
+  );
+  const settled = new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, connectTimeoutMs);
+    timer.unref();
+    void connected.then(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
   return {
-    get: (key: string) => client.get(key),
-    set: (key: string, value: string, options: { EX: number }) => client.set(key, value, options),
-    incr: (key: string) => client.incr(key),
+    get: (key: string) => settled.then(() => client.get(key)),
+    set: (key: string, value: string, options: { EX: number }) => settled.then(() => client.set(key, value, options)),
+    incr: (key: string) => settled.then(() => client.incr(key)),
     // `quit` attend une réponse qui ne viendra jamais si Redis est tombé : l'arrêt de l'API ne doit pas rester suspendu.
     quit: async () => (client.isReady ? client.quit() : client.destroy()),
   };
