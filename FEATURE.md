@@ -161,13 +161,13 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
 | BO-90 | Onglets de langue sur chaque fiche | MG (source, lecture/écriture selon droits) \| FR \| EN \| … ; une pastille d'état par langue | M | 🔨 À faire | P2 | RF-10 (1) |
-| BO-91 | États de traduction | Manque / Brouillon / Machine (à relire) / Approuvé / Périmé — icône + texte | M | 🔨 À faire | P2 | RF-10 (1) |
-| BO-92 | Vue côte à côte | Source malgache et traduction, limites de longueur (tolérance), compteurs, champs communs en lecture seule | M | 🔨 À faire | P2 | RF-10 (5,6) |
-| BO-93 | Péremption automatique | Empreinte de la source ; modifier la source marque les traductions « Périmé » dans la même transaction | M | 🔨 À faire | P2 | RF-10 (2) |
-| BO-94 | Approbation | Contrôle de complétude, séparation `translate` / `publish`, revalidation de la landing | M | 🔨 À faire | P2 | RF-10 (3,4) |
-| BO-95 | File « à relire » | Filtres langue, type, état, périmées ; accès direct à la fiche | M | 🔨 À faire | P2 | RF-10 (7) |
+| BO-91 | États de traduction | Manque / Brouillon / Machine (à relire) / Approuvé / Périmé — icône + texte | M | ✅ Fait (écran Traductions) | P2 | RF-10 (1) |
+| BO-92 | Vue côte à côte | Source malgache et traduction, limites de longueur (tolérance), compteurs, champs communs en lecture seule | M | ✅ Fait (textes et listes de paragraphes ; blocs structurés à faire) | P2 | RF-10 (5,6) |
+| BO-93 | Péremption automatique | Empreinte de la source ; modifier la source marque les traductions « Périmé » dans la même transaction | M | ✅ Fait (fiches du contenu ; groupes et frises à faire) | P2 | RF-10 (2) |
+| BO-94 | Approbation | Contrôle de complétude, séparation `translate` / `publish`, revalidation de la landing | M | ✅ Fait | P2 | RF-10 (3,4) |
+| BO-95 | File « à relire » | Filtres langue, type, état, périmées ; accès direct à la fiche | M | ✅ Fait | P2 | RF-10 (7) |
 | BO-96 | Couverture des traductions | % approuvé par langue et par type de contenu (page dédiée + carte du tableau de bord) | M | ✅ Fait (P4) | P4 | RF-10 (7), KPI PRD §9 |
-| BO-97 | Suggestion automatique | Bouton « Suggérer une traduction » (fournisseur configurable ou `none`), états `machine`, avertissements de glossaire | S | 🔨 À faire | P3 | RF-11 |
+| BO-97 | Suggestion automatique | Bouton « Suggérer une traduction » (fournisseur configurable ou `none`), états `machine`, avertissements de glossaire | S | ✅ Fait (fournisseur `google-web`) | P3 | RF-11 |
 | BO-98 | Lot de suggestions | « Suggérer les manquantes » pour une langue et un type, plafond et reprise (`job_runs`) | S | 🔨 À faire | P3 | RF-11 (8) |
 | BO-99 | Glossaire (Rakibolana) | Termes « ne pas traduire » et équivalents par langue ; contrôle après traduction | M | 🔨 À faire | P2 | RF-11 (3) |
 | BO-100 | Gestion des langues | Ajouter une langue, activer/désactiver, rendre publique (refusé sans fichier d'interface), langue de repli, ordre | M | 🔨 À faire | P2 | RF-12 |
