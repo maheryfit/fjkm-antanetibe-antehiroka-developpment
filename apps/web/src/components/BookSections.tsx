@@ -13,7 +13,17 @@ const Quote = ({ text, cite }: { text: string; cite: string }) => (
   </figure>
 );
 
-const Paragraphs = ({ items }: { items: readonly string[] }) => items.map((text) => <p key={text}>{text}</p>);
+/** En-tête commun des sections de l'accueil : titre, puis la marge et le filet de `sec-head`. */
+const Head = ({ id, title }: { id: string; title: string }) => (
+  <header className="sec-head">
+    <h2 className="h1" id={id}>
+      {title}
+    </h2>
+    <span className="rule" />
+  </header>
+);
+
+const Paragraphs =({ items }: { items: readonly string[] }) => items.map((text) => <p key={text}>{text}</p>);
 
 /** Passages du livre, en langue source : avant-propos, mot de l'auteur, histoire de l'orgue et ses musiciens. */
 export function BookSections({ book, musicians, sourceLocale }: { book: Book; musicians?: Group | undefined; sourceLocale: string }) {
@@ -23,7 +33,8 @@ export function BookSections({ book, musicians, sourceLocale }: { book: Book; mu
   return (
     <>
       <section className="sec" id="teny-fanolorana" aria-labelledby="t-foreword">
-        <div className="wrap"><h2 className="h1" id="t-foreword">{t('foreword')}</h2>
+        <div className="wrap">
+        <Head id="t-foreword" title={t('foreword')} />
         <div className="prose" lang={lang}>
           <Paragraphs items={foreword.paragraphs} />
           {foreword.verses.map((verse) => (
@@ -36,7 +47,8 @@ export function BookSections({ book, musicians, sourceLocale }: { book: Book; mu
         </div>
       </section>
       <section className="sec sec--stone" id="mpanoratra" aria-labelledby="t-author">
-        <div className="wrap"><h2 className="h1" id="t-author">{t('authorNote')}</h2>
+        <div className="wrap">
+        <Head id="t-author" title={t('authorNote')} />
         <div className="prose" lang={lang}>
           <Paragraphs items={authorNote.paragraphs} />
           <ul>
@@ -52,7 +64,8 @@ export function BookSections({ book, musicians, sourceLocale }: { book: Book; mu
         </div>
       </section>
       <section className="sec" id="zava-maneno" aria-labelledby="t-organ">
-        <div className="wrap"><h2 className="h1" id="t-organ">{t('organ')}</h2>
+        <div className="wrap">
+        <Head id="t-organ" title={t('organ')} />
         <div className="prose" lang={lang}>
           <Quote text={organ.verse.text} cite={organ.verse.ref} />
           <Paragraphs items={organ.paragraphs} />

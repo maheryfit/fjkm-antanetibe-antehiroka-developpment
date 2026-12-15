@@ -42,6 +42,13 @@ ol, ul { list-style: none; }
 .when { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--accent); }
 .cap { font-size: 14px; line-height: 22px; color: var(--ink-muted); }
 .prose p + p { margin-top: var(--space-4); }
+/* Rythme vertical des textes du livre : même respiration entre paragraphes, listes, versets et signature. */
+.prose > * + * { margin-top: var(--space-4); }
+.prose > .dverse, .prose > .dverse + *, .prose > .cap { margin-top: var(--space-5); }
+.prose > ul { display: grid; gap: var(--space-2); }
+/* Un verset seul : la référence se lit avec lui, pas à une ligne d'écart. */
+figure.dverse { gap: var(--space-2); }
+.dverse figcaption { font-family: var(--font-sans); font-size: 15px; font-weight: 600; color: var(--ink-muted); }
 
 /* nav */
 .nav {
