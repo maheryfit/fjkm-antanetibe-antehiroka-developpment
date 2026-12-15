@@ -32,7 +32,8 @@
     "departmentRead": "Read the story",
     "current": "Current pastor",
     "jubileeMore": "Read about all the jubilees",
-    "thanksYou": "Thank you!"
+    "thanksYou": "Thank you!",
+    "credit": "© {year} · Fitahiana Mahery"
   },
   "nav": {
     "skip": "Skip to content",

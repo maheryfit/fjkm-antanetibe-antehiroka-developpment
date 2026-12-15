@@ -38,7 +38,10 @@ export function SiteFooter({ name, sendoff, sendoffLang, about, thanks, children
         )}
       </div>
       <p className="foot__end">{t('thanksYou')}</p>
-      <div className="foot__credit">{children}</div>
+      <div className="foot__credit">
+        <p>{t('credit', { year: new Date().getFullYear() })}</p>
+        {children}
+      </div>
     </footer>
   );
 }

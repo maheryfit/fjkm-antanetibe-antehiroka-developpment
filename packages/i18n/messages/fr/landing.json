@@ -32,7 +32,8 @@
     "departmentRead": "Lire l’histoire",
     "current": "Pasteur actuel",
     "jubileeMore": "Lire l’histoire de tous les jubilés",
-    "thanksYou": "Merci à vous !"
+    "thanksYou": "Merci à vous !",
+    "credit": "© {year} · Fitahiana Mahery"
   },
   "nav": {
     "skip": "Aller au contenu",
