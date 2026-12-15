@@ -1,6 +1,7 @@
 import { asc } from 'drizzle-orm';
 import { personGroups } from '../../db/schema/index.js';
 import { route, type RouteDef } from '../../http/routes.js';
+import { groupAdminRoutes } from './groups-admin.js';
 import { RESOURCES } from './resources/all.js';
 import { timelineRoutes } from './resources/timelines.js';
 import { resourceRoutes } from './routes.js';
@@ -24,6 +25,7 @@ export function contentRoutes(deps: ContentDependencies): RouteDef[] {
   return [
     ...RESOURCES.flatMap((def) => resourceRoutes(def, createResourceService(def, deps))),
     ...groupRoutes(deps),
+    ...groupAdminRoutes(deps),
     ...timelineRoutes(deps.db),
     ...timelineAdminRoutes(deps),
   ];

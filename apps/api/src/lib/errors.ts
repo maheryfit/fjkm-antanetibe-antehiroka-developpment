@@ -41,6 +41,7 @@ export const TITLES: Record<ErrorCode, string> = {
   SELF_DELETE_FORBIDDEN: 'You cannot delete your own account.',
   ROLE_IN_USE: 'Role in use.',
   CATEGORY_IN_USE: 'Category in use.',
+  GROUP_IN_USE: 'Group in use.',
   ROLE_LOCKED: 'Role locked.',
   CONFLICT_VERSION: 'The resource has changed.',
   PAYLOAD_TOO_LARGE: 'Payload too large.',

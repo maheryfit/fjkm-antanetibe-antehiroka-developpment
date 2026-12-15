@@ -30,3 +30,8 @@ export interface PersonGroupDto {
   slug: string;
   title: string;
 }
+
+/** Groupe de personnes (mpitantara, komity…) : un titre ; l'adresse lisible `slug` est fixée à la création. */
+export const groupCreateSchema = z.strictObject({ title: requiredText(160) });
+/** `sortOrder` : place du groupe dans la liste (0 en premier). */
+export const groupPatchSchema = atLeastOne(z.strictObject({ title: requiredText(160), sortOrder: z.number().int().min(0).max(1000) }).partial());
