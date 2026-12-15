@@ -104,7 +104,18 @@
     "unconfirmed": "Mbola tsy voamarina ny toerana marina."
   },
   "seo": {
-    "description": "Ny tantaran’ny FJKM Antanetibe Fitiavana, Antehiroka."
+    "description": "Ny tantaran’ny FJKM Antanetibe Fitiavana any Antehiroka : ny mpitandrina, ny olona, ny sampana, ny jobily ary ny toerana, nandritra ny taona maro.",
+    "homeTitle": "FJKM Antanetibe Fitiavana · Fiangonana any Antehiroka",
+    "pages": {
+      "home": "Fantaro ny tantaran’ny FJKM Antanetibe Fitiavana any Antehiroka : ny mpitandrina, ny olona, ny sampana, ny jobily ary ny toerana, nandritra ny taona maro.",
+      "pastors": "Ny mpitandrina nanompo ny FJKM Antanetibe Fitiavana hatramin’ny mpitandrina amin’izao fotoana izao, miaraka amin’ny sariny sy ny taona nanompoany.",
+      "people": "Ny olona nanompo ny FJKM Antanetibe Fitiavana, voasokajy araka ny andraikitra, miaraka amin’ny andraikiny sy ny taona nanompoany.",
+      "departments": "Ny sampan’ny FJKM Antanetibe Fitiavana : ny tantarany, ny asany, ny andininy sy ny sarin’ny sampana tsirairay.",
+      "jubilees": "Ny jobilin’ny FJKM Antanetibe Fitiavana : ireo dingana lehibe nankalazain’ny fiangonana nandritra ny taona maro, tsirairay avy.",
+      "places": "Hitady ny FJKM Antanetibe Fitiavana any Antehiroka : adiresy, ora, lalana ary sarintany ny toerana fivavahana sy fivoriana.",
+      "fiainana": "Ny fiainan’ny tanàna sy ny fiangonana : ireo zava-nitranga nanamarika an’Antehiroka sy ny FJKM Antanetibe Fitiavana.",
+      "fiangonana": "Ny fanorenana ny fiangonan’ny FJKM Antanetibe Fitiavana : ny dingana lehibe amin’ny tranobe, taona aorian’ny taona."
+    }
   },
   "loader": {
     "church": "Eo am-panorenana ny tantaran’ny {title}…",

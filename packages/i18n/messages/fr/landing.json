@@ -104,7 +104,18 @@
     "unconfirmed": "La position exacte n’est pas encore confirmée."
   },
   "seo": {
-    "description": "L’histoire de la FJKM Antanetibe Fitiavana, à Antehiroka."
+    "description": "L’histoire de la FJKM Antanetibe Fitiavana, à Antehiroka : ses pasteurs, ses personnes, ses départements, ses jubilés et ses lieux.",
+    "homeTitle": "FJKM Antanetibe Fitiavana · Église à Antehiroka",
+    "pages": {
+      "home": "Découvrez l’histoire de la FJKM Antanetibe Fitiavana, à Antehiroka : ses pasteurs, ses personnes, ses départements, ses jubilés et ses lieux.",
+      "pastors": "Les pasteurs qui ont servi la FJKM Antanetibe Fitiavana, jusqu’au pasteur actuel, avec leur portrait et leurs années de service.",
+      "people": "Les personnes qui ont servi la FJKM Antanetibe Fitiavana, regroupées par fonction, avec leur rôle et leurs années d’engagement.",
+      "departments": "Les départements de la FJKM Antanetibe Fitiavana : leur histoire, leurs activités, leurs versets et leurs photos, département par département.",
+      "jubilees": "Les jubilés de la FJKM Antanetibe Fitiavana : les grandes étapes que l’église a célébrées au fil des années, racontées une à une.",
+      "places": "Où trouver la FJKM Antanetibe Fitiavana à Antehiroka : adresse, horaires, itinéraire et carte des lieux de culte et de réunion.",
+      "fiainana": "La vie de la ville et de l’église : les événements qui ont marqué Antehiroka et la FJKM Antanetibe Fitiavana au fil du temps.",
+      "fiangonana": "La construction de l’église de la FJKM Antanetibe Fitiavana : les grandes étapes de son bâtiment, racontées année après année."
+    }
   },
   "loader": {
     "church": "L’histoire de {title} se construit…",

@@ -13,8 +13,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const { meta } = await load(() => readSite(locale));
   const t = await getTranslations({ locale, namespace: 'common' });
-  // Le titre de l'accueil est le nom de l'église, sans le suffixe des autres pages.
-  return { ...(await pageMetadata(locale, '/', t('appName'), meta)), title: { absolute: t('appName') } };
+  const seo = await getTranslations({ locale, namespace: 'landing.seo' });
+  // Le titre de l'accueil dit ce qu'est le site (nom et nature), sans le suffixe des autres pages.
+  return { ...(await pageMetadata(locale, '/', t('appName'), meta)), title: { absolute: seo('homeTitle') } };
 }
 
 export default async function HomePage({ params }: Props) {

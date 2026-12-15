@@ -1,4 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UI_LOCALES } from '@fjkm/contracts/translations';
+import { loadMessages } from '@fjkm/i18n';
 import { alternates, excerpt, jsonLdText, metadataFor } from '../src/lib/seo';
 import robots from '../src/app/robots';
 import sitemap from '../src/app/sitemap';
@@ -53,6 +55,23 @@ describe('métadonnées d’une page', () => {
     expect(short.length).toBeLessThanOrEqual(161);
     expect(short.endsWith('mot…')).toBe(true);
     expect(excerpt('Court.')).toBe('Court.');
+  });
+});
+
+describe('titres et descriptions de chaque langue', () => {
+  const SECTIONS = ['home', 'pastors', 'people', 'departments', 'jubilees', 'places', 'fiainana', 'fiangonana'];
+  it.each(UI_LOCALES)('%s : une description propre et de bonne longueur par section, un titre d’accueil qui dit ce qu’est le site', (locale) => {
+    const seo = loadMessages(locale).landing.seo;
+    expect(Object.keys(seo.pages).sort()).toEqual([...SECTIONS].sort());
+    const texts = [seo.description, ...Object.values(seo.pages)] as string[];
+    for (const text of texts) {
+      expect(text.length).toBeGreaterThanOrEqual(100);
+      expect(text.length).toBeLessThanOrEqual(170);
+    }
+    // Deux pages ne partagent jamais la même description (contenu dupliqué pour les moteurs de recherche).
+    expect(new Set(Object.values(seo.pages)).size).toBe(SECTIONS.length);
+    expect(seo.homeTitle.length).toBeGreaterThan(loadMessages(locale).common.appName.length);
+    expect(seo.homeTitle.length).toBeLessThanOrEqual(60);
   });
 });
 
