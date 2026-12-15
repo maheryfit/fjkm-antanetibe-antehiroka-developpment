@@ -27,11 +27,9 @@ interface SchedulerDependencies {
   clock: Clock;
   logger: Logger;
   jobs: Job[];
-  /** Mesure de chaque exécution (métriques). */
-  onRun?: (job: string, status: 'ok' | 'failed', seconds: number) => void;
 }
 
-export function createScheduler({ config, db, clock, logger, jobs, onRun }: SchedulerDependencies) {
+export function createScheduler({ config, db, clock, logger, jobs }: SchedulerDependencies) {
   /** Dernière heure prévue passée. */
   function dailyMark(now: Date): Date {
     const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), config.jobs.dailyHourUtc);
@@ -48,17 +46,13 @@ export function createScheduler({ config, db, clock, logger, jobs, onRun }: Sche
   async function execute(job: Job): Promise<void> {
     const id = insertedId(await db.insert(jobRuns).values({ job: job.name, startedAt: clock(), status: 'running' }));
     const finish = (values: Partial<typeof jobRuns.$inferInsert>) => db.update(jobRuns).set({ finishedAt: clock(), ...values }).where(eq(jobRuns.id, id));
-    const started = performance.now();
-    const measured = (status: 'ok' | 'failed') => onRun?.(job.name, status, (performance.now() - started) / 1000);
     try {
       const details = await job.run();
       await finish({ status: 'ok', details: details ?? null });
-      measured('ok');
     } catch (error) {
       logger.error({ err: error, job: job.name }, 'tâche planifiée en échec');
       captureFailure(error, { job: job.name });
       await finish({ status: 'failed', error: describeError(error).message.slice(0, ERROR_MAX) });
-      measured('failed');
     }
   }
 

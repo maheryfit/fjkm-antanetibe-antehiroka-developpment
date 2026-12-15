@@ -27,13 +27,8 @@ export function createDb(config: Config['db']) {
   const pool = mysql.createPool({ ...connectionOptions(config), connectionLimit: config.poolMax });
   pool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
   const db: Database = drizzle(pool, { schema, mode: 'default', logger: config.logQueries });
-  // ponytail: une connexion détruite (sonde en échec) ne signale pas sa sortie ; le compteur ne sert qu'aux métriques.
-  let taken = 0;
-  pool.on('acquire', () => void (taken += 1));
-  pool.on('release', () => void (taken -= 1));
   return {
     db,
-    inUse: (): number => taken,
     /** Une sonde en échec détruit sa connexion : une base figée ne vide pas le pool. */
     ping: async (timeoutMs = config.connectTimeoutMs): Promise<void> => {
       const connection = await pool.getConnection();
