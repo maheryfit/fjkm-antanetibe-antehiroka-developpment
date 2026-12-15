@@ -59,6 +59,12 @@ const ICONS: Record<Section['label'], ReactNode> = {
     </>
   ),
   jubilees: <path d="m10 2.5 2.2 4.7 5.1.7-3.7 3.6.9 5.1L10 14.2l-4.5 2.4.9-5.1-3.7-3.6 5.1-.7z" />,
+  languages: (
+    <>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M3 10h14M10 3c2 2.2 3 4.5 3 7s-1 4.8-3 7c-2-2.2-3-4.5-3-7s1-4.8 3-7z" />
+    </>
+  ),
   translations: (
     <>
       <path d="M3 4.5h8M7 3v1.5M4.5 4.5c.5 2.5 2 4.2 4 5M9.5 4.5c-.5 2.5-2.5 4.5-5 5.5" />

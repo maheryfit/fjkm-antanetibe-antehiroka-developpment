@@ -4,6 +4,7 @@ import type { Api } from '../../api/client';
 import { MapField } from './MapField';
 import { PhotoManager } from './PhotoManager';
 import { PlaceExtras } from './PlaceExtras';
+import { TimelinePanel } from './TimelinePanel';
 import type { Dto, Option, OptionsSource, ResourceConfig } from './config';
 
 const names = async (api: Api, path: string, field: string): Promise<Option[]> =>
@@ -54,8 +55,8 @@ export const PASTORS: ResourceConfig = {
   fields: [
     { key: 'name', kind: 'text', max: 80, required: true },
     { key: 'yearsLabel', kind: 'text', max: 40 },
-    { key: 'startYear', kind: 'number' },
-    { key: 'endYear', kind: 'number' },
+    { key: 'startYear', kind: 'year' },
+    { key: 'endYear', kind: 'year' },
     { key: 'isCurrent', kind: 'checkbox' },
   ],
   extras: photos('pastor'),
@@ -81,6 +82,7 @@ const entries = (timeline: 'town-church' | 'building', module: 'fiainana' | 'fia
     { key: 'facts', kind: 'list' },
   ],
   extras: photos('timeline_entry'),
+  panel: (canEdit) => <TimelinePanel timeline={timeline} canEdit={canEdit} />,
 });
 export const FIAINANA = entries('town-church', 'fiainana', true);
 export const FIANGONANA = entries('building', 'fiangonana', false);
@@ -96,9 +98,10 @@ export const DEPARTMENTS: ResourceConfig = {
     { key: 'code', kind: 'text', max: 40, required: true },
     { key: 'name', kind: 'text', max: 80 },
     { key: 'title', kind: 'text', max: 160, required: true },
-    { key: 'foundedYear', kind: 'number' },
+    { key: 'foundedYear', kind: 'year' },
     { key: 'foundedText', kind: 'text', max: 120 },
     { key: 'info', kind: 'textarea', max: 300 },
+    { key: 'blocks', kind: 'blocks' },
     { key: 'verses', kind: 'verses' },
   ],
   extras: photos('department'),

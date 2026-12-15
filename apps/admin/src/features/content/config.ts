@@ -16,7 +16,8 @@ export interface OptionsSource {
   load: (api: Api) => Promise<Option[]>;
 }
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'select' | 'people' | 'list' | 'verses' | 'checkbox';
+/** `year` : quatre chiffres (1500 à 2100) ; `blocks` : sections libres de la page d'un sampana (titre, paragraphe, informations, puces, suite). */
+export type FieldKind = 'text' | 'textarea' | 'number' | 'year' | 'select' | 'people' | 'list' | 'verses' | 'blocks' | 'checkbox';
 export interface FieldSpec {
   /** Nom du champ de l'API ; le libellé est `admin.content.field.<key>`. */
   key: string;
@@ -59,6 +60,8 @@ export interface ResourceConfig {
   columns: ColumnSpec[];
   filters?: ColumnFilter[];
   fields: FieldSpec[];
+  /** Panneau au-dessus de la liste (titre et catégories d'une frise) ; `canEdit` : droit de modifier du module. */
+  panel?: (canEdit: boolean) => ReactNode;
   /** Contenu au-dessus des champs, qui lit et modifie la saisie (carte d'un lieu). */
   preview?: (values: FormValues, set: (key: string, value: unknown) => void) => ReactNode;
   /** Contenu sous le formulaire d'une fiche existante (photos) ; `reload` relit la fiche. */

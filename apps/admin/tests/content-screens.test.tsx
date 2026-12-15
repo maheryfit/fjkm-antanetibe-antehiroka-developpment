@@ -37,6 +37,14 @@ beforeEach(() => {
     http.get(`${BASE}/groups`, () => HttpResponse.json({ data: [{ id: 'g1', slug: 'mpitantara', title: 'Mpitantara' }, { id: 'g2', slug: 'komity', title: 'Komity' }] })),
     http.get(`${BASE}/persons`, () => HttpResponse.json({ data: [{ id: 'p1', name: 'Rakoto' }, { id: 'p2', name: 'Zafy' }, { id: 'p3', name: 'Naina' }], meta: { page: 1, pageSize: 100, total: 3, totalPages: 1 } })),
     http.get(`${BASE}/timelines/town-church/categories`, () => HttpResponse.json({ data: [{ id: 'c1', slug: 'tanana', label: 'Tànana' }, { id: 'c2', slug: 'finoana', label: 'Finoana' }] })),
+    http.get(`${BASE}/timelines`, () =>
+      HttpResponse.json({
+        data: [
+          { key: 'town-church', title: 'Ny fiainan’ny tanàna', categoryLabel: 'Sokajy', categories: [{ id: 'c1', slug: 'tanana', label: 'Tànana' }] },
+          { key: 'building', title: 'Ny fiangonana', categoryLabel: 'Dingana', categories: [] },
+        ],
+      }),
+    ),
     http.get(`${BASE}/timelines/building/entries`, empty),
     http.get(`${BASE}/timelines/town-church/entries`, empty),
     http.get(`${BASE}/pastors`, empty),
@@ -107,11 +115,18 @@ describe('mpitandrina', () => {
     save();
     expect(await sentBody()).toEqual({ name: 'RAINIZAFIMANANA', startYear: 1873, isCurrent: true });
   });
-  it('refuse une année qui n’est pas un nombre', async () => {
+  it('une année est un champ à quatre chiffres : les lettres sont ignorées, une année incomplète est refusée', async () => {
     openPage(PASTORS);
     await addNew();
     fill(c.field.name, 'A');
-    fill(c.field.endYear, 'abc');
+    fill(c.field.endYear, 'a1b9c9d');
+    expect((screen.getByLabelText(c.field.endYear) as HTMLInputElement).value).toBe('199');
+    expect(screen.getAllByText(c.yearHelp)).toHaveLength(2); // année de début et année de fin
+    save();
+    expect(screen.getByText(fr.common.fieldErrors.invalid)).toBeDefined();
+    expect(sent).toEqual([]);
+    // Une année hors de la plage acceptée par l'API est refusée aussi.
+    fill(c.field.endYear, '1200');
     save();
     expect(screen.getByText(fr.common.fieldErrors.invalid)).toBeDefined();
     expect(sent).toEqual([]);
@@ -162,6 +177,33 @@ describe('sampana et jobily', () => {
     fill(c.verseText.replace('{n}', '2'), 'Andininy faharoa');
     save();
     expect(await sentBody()).toEqual({ code: 'SA', title: 'Sekoly Alahady', foundedYear: 1877, verses: [{ text: 'Mampahery antsika', ref: 'Lioka 15:15' }, { text: 'Andininy faharoa' }] });
+  });
+  it('sampana : les détails de la page se saisissent en blocs (titre, paragraphe, informations, puces, suite)', async () => {
+    accept('/departments');
+    openPage(DEPARTMENTS);
+    await addNew();
+    fill(c.field.code, 'SA');
+    fill(c.field.title, 'Sekoly Alahady');
+    fireEvent.click(dialog().getByRole('button', { name: c.addBlock }));
+    fireEvent.click(dialog().getByRole('button', { name: c.addBlock }));
+    fill(c.blockTitle.replace('{n}', '1'), 'Fampianarana');
+    fill(c.blockParagraph.replace('{n}', '1'), 'Isaky ny Alahady.');
+    fireEvent.click(dialog().getAllByRole('button', { name: c.addPair })[0] as HTMLElement);
+    fill(c.pairKey.replace('{n}', '1'), 'Ora');
+    fill(c.pairValue.replace('{n}', '1'), '08:00');
+    // Une rubrique sans valeur est ignorée ; un bloc sans titre aussi.
+    fireEvent.click(dialog().getAllByRole('button', { name: c.addPair })[0] as HTMLElement);
+    fill(c.pairKey.replace('{n}', '2'), 'Vide');
+    fireEvent.click(dialog().getAllByRole('button', { name: c.addLine })[0] as HTMLElement);
+    fill(c.line.replace('{n}', '1'), 'Zaza');
+    fill(c.blockAfter.replace('{n}', '1'), 'Miaraka daholo.');
+    save();
+    expect(await sentBody()).toEqual({
+      code: 'SA',
+      title: 'Sekoly Alahady',
+      blocks: [{ h: 'Fampianarana', p: 'Isaky ny Alahady.', kv: [['Ora', '08:00']], ul: ['Zaza'], after: 'Miaraka daholo.' }],
+      verses: [],
+    });
   });
   it('jobily : numéro requis et faits en lignes', async () => {
     accept('/jubilees');

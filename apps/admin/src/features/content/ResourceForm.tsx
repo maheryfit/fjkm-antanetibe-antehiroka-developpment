@@ -1,3 +1,4 @@
+import { yearSchema } from '@fjkm/contracts';
 import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
@@ -8,8 +9,13 @@ import styles from '../manage.module.css';
 import type { Dto, FieldSpec, FormValues, Option, ResourceConfig } from './config';
 
 type Verse = { text: string; ref: string };
+/** Une section libre de la page d'un sampana ; `kv` : paires rubrique et valeur. */
+type Block = { h: string; p: string; kv: { key: string; value: string }[]; ul: string[]; after: string };
+type ApiBlock = { h: string; p?: string; kv?: [string, string][]; ul?: string[]; after?: string };
+const MAX_BLOCKS = 30;
 
 const DEFAULT_MAX_ITEMS = 30;
+const YEAR_DIGITS = 4;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 const initialOf = (field: FieldSpec, dto: Dto | undefined): unknown => {
@@ -20,6 +26,10 @@ const initialOf = (field: FieldSpec, dto: Dto | undefined): unknown => {
       return Array.isArray(value) ? [...(value as string[])] : [];
     case 'verses':
       return Array.isArray(value) ? (value as { text: string; ref?: string }[]).map((verse) => ({ text: verse.text, ref: verse.ref ?? '' })) : [];
+    case 'blocks':
+      return Array.isArray(value)
+        ? (value as ApiBlock[]).map((block) => ({ h: block.h, p: block.p ?? '', kv: (block.kv ?? []).map(([key, text]) => ({ key, value: text })), ul: [...(block.ul ?? [])], after: block.after ?? '' }))
+        : [];
     case 'checkbox':
       return Boolean(value);
     default:
@@ -31,7 +41,20 @@ const toSend = (field: FieldSpec, value: unknown, creating: boolean): { skip: tr
   switch (field.kind) {
     case 'verses':
       return { skip: false, value: (value as Verse[]).filter((verse) => verse.text.trim()).map((verse) => ({ text: verse.text.trim(), ...(verse.ref.trim() && { ref: verse.ref.trim() }) })) };
-    case 'number': {
+    case 'blocks': {
+      // Un bloc sans titre est ignoré ; une rubrique ou une puce vide aussi, pour que l'API ne reçoive que du texte.
+      const blocks = (value as Block[])
+          .filter((block) => block.h.trim())
+        .map((block) => {
+          const kv = block.kv.filter((pair) => pair.key.trim() && pair.value.trim()).map((pair) => [pair.key.trim(), pair.value.trim()]);
+          const ul = block.ul.map((item) => item.trim()).filter(Boolean);
+          return { h: block.h.trim(), ...(block.p.trim() && { p: block.p.trim() }), ...(kv.length > 0 && { kv }), ...(ul.length > 0 && { ul }), ...(block.after.trim() && { after: block.after.trim() }) };
+        });
+      // Sans bloc, l'API prend une liste vide par défaut : inutile de l'envoyer à la création.
+      return creating && blocks.length === 0 ? { skip: true } : { skip: false, value: blocks };
+    }
+    case 'number':
+    case 'year': {
       const text = String(value).trim();
       if (!text) return creating ? { skip: true } : { skip: false, value: null };
       return { skip: false, value: Number(text) };
@@ -65,6 +88,59 @@ function VersesEditor({ label, value, onChange }: { label: string; value: Verse[
       ))}
       <Button variant="secondary" size="sm" onClick={() => onChange([...value, { text: '', ref: '' }])}>
         {t('addVerse')}
+      </Button>
+    </fieldset>
+  );
+}
+
+/** Sections libres de la page d'un sampana : titre, paragraphe, informations (rubrique et valeur), puces et suite. */
+function BlocksEditor({ label, value, onChange }: { label: string; value: Block[]; onChange: (value: Block[]) => void }) {
+  const t = useTranslations('admin.content');
+  const set = (index: number, patch: Partial<Block>) => onChange(value.map((block, at) => (at === index ? { ...block, ...patch } : block)));
+  return (
+    <fieldset className={styles.group}>
+      <legend>{label}</legend>
+      {value.map((block, index) => {
+        const n = index + 1;
+        const setPair = (at: number, patch: Partial<Block['kv'][number]>) => set(index, { kv: block.kv.map((pair, position) => (position === at ? { ...pair, ...patch } : pair)) });
+        return (
+          <div key={index} className={styles.form}>
+            <Field label={t('blockTitle', { n })} maxLength={160} value={block.h} onChange={(h) => set(index, { h })} />
+            <Field label={t('blockParagraph', { n })} multiline maxLength={2000} value={block.p} onChange={(p) => set(index, { p })} />
+            <fieldset className={styles.group}>
+              <legend>{t('blockPairs', { n })}</legend>
+              {block.kv.map((pair, at) => (
+                <div key={at} className={styles.form}>
+                  <Field label={t('pairKey', { n: at + 1 })} maxLength={120} value={pair.key} onChange={(key) => setPair(at, { key })} />
+                  <Field label={t('pairValue', { n: at + 1 })} maxLength={300} value={pair.value} onChange={(text) => setPair(at, { value: text })} />
+                  <Button variant="ghost" size="sm" onClick={() => set(index, { kv: block.kv.filter((_, position) => position !== at) })}>
+                    {t('removePair')} {at + 1}
+                  </Button>
+                </div>
+              ))}
+              <Button variant="secondary" size="sm" disabled={block.kv.length >= DEFAULT_MAX_ITEMS} onClick={() => set(index, { kv: [...block.kv, { key: '', value: '' }] })}>
+                {t('addPair')}
+              </Button>
+            </fieldset>
+            <ListEditor
+              label={t('blockBullets', { n })}
+              value={block.ul}
+              onChange={(ul) => set(index, { ul })}
+              max={DEFAULT_MAX_ITEMS}
+              addLabel={t('addLine')}
+              removeLabel={t('removeLine')}
+              itemLabel={(line) => t('line', { n: line })}
+              maxLength={300}
+            />
+            <Field label={t('blockAfter', { n })} multiline maxLength={2000} value={block.after} onChange={(after) => set(index, { after })} />
+            <Button variant="ghost" size="sm" onClick={() => onChange(value.filter((_, at) => at !== index))}>
+              {t('removeBlock')} {n}
+            </Button>
+          </div>
+        );
+      })}
+      <Button variant="secondary" size="sm" disabled={value.length >= MAX_BLOCKS} onClick={() => onChange([...value, { h: '', p: '', kv: [], ul: [], after: '' }])}>
+        {t('addBlock')}
       </Button>
     </fieldset>
   );
@@ -112,6 +188,8 @@ export function ResourceForm({
       const value = values[field.key];
       if (field.required && typeof value === 'string' && !value.trim()) missing[field.key] = fields('required');
       if (field.kind === 'number' && typeof value === 'string' && value.trim() && Number.isNaN(Number(value))) missing[field.key] = fields('invalid');
+      // Une année s'écrit avec quatre chiffres, dans la plage que l'API accepte.
+      if (field.kind === 'year' && typeof value === 'string' && value.trim() && !(/^\d{4}$/.test(value.trim()) && yearSchema.safeParse(Number(value)).success)) missing[field.key] = fields('invalid');
     }
     setInvalid(missing);
     if (Object.keys(missing).length > 0) return;
@@ -194,6 +272,22 @@ export function ResourceForm({
             maxLength={field.max ?? 1000}
           />
         );
+      case 'year':
+        // Un champ de saisie à quatre chiffres : pas de flèches ni de molette comme un champ numérique, et seuls les chiffres passent.
+        return (
+          <Field
+            key={field.key}
+            label={label(field)}
+            inputMode="numeric"
+            maxLength={YEAR_DIGITS}
+            help={t('yearHelp')}
+            value={String(value)}
+            onChange={(next) => set(field.key)(next.replace(/\D/g, '').slice(0, YEAR_DIGITS))}
+            {...errorOf(field.key)}
+          />
+        );
+      case 'blocks':
+        return <BlocksEditor key={field.key} label={label(field)} value={value as Block[]} onChange={set(field.key)} />;
       case 'verses':
         return <VersesEditor key={field.key} label={label(field)} value={value as Verse[]} onChange={set(field.key)} />;
       case 'checkbox':

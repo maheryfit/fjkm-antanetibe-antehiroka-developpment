@@ -7,6 +7,7 @@ import { SetPasswordPage } from './features/auth/SetPasswordPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, PASTORS, PERSONS, PLACES } from './features/content/configs';
 import { ResourcePage } from './features/content/ResourcePage';
+import { LanguagesPage } from './features/languages/LanguagesPage';
 import { LogsPage } from './features/logs/LogsPage';
 import { MonitoringPage } from './features/monitoring/MonitoringPage';
 import { RolesPage } from './features/roles/RolesPage';
@@ -26,6 +27,7 @@ const SCREENS = {
   jubilees: <ResourcePage config={JUBILEES} />,
   places: <ResourcePage config={PLACES} />,
   translations: <TranslationsPage />,
+  languages: <LanguagesPage />,
   logs: <LogsPage />,
   users: <UsersPage />,
   roles: <RolesPage />,

@@ -2,7 +2,7 @@ import type { ActionId, ModuleId } from '@fjkm/contracts';
 
 export interface Section {
   path: string;
-  label: 'home' | 'persons' | 'pastors' | 'fiainana' | 'fiangonana' | 'departments' | 'jubilees' | 'places' | 'translations' | 'logs' | 'users' | 'roles' | 'monitor';
+  label: 'home' | 'persons' | 'pastors' | 'fiainana' | 'fiangonana' | 'departments' | 'jubilees' | 'places' | 'translations' | 'languages' | 'logs' | 'users' | 'roles' | 'monitor';
   permission: { module: ModuleId; action: ActionId };
 }
 
@@ -17,6 +17,7 @@ export const SECTIONS: readonly Section[] = [
   { path: '/jubilees', label: 'jubilees', permission: { module: 'jobily', action: 'view' } },
   { path: '/places', label: 'places', permission: { module: 'toerana', action: 'view' } },
   { path: '/translations', label: 'translations', permission: { module: 'fiteny', action: 'view' } },
+  { path: '/languages', label: 'languages', permission: { module: 'fiteny', action: 'view' } },
   { path: '/logs', label: 'logs', permission: { module: 'logs', action: 'view' } },
   { path: '/users', label: 'users', permission: { module: 'mpampiasa', action: 'view' } },
   { path: '/roles', label: 'roles', permission: { module: 'mpampiasa', action: 'view' } },

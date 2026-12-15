@@ -149,6 +149,7 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
 
   return (
     <>
+      {config.panel?.(may('edit'))}
       {may('delete') && (
         <div role="tablist" className={styles.actions}>
           {[false, true].map((trash) => (
