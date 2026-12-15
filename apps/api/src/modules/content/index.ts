@@ -4,6 +4,7 @@ import { route, type RouteDef } from '../../http/routes.js';
 import { RESOURCES } from './resources/all.js';
 import { timelineRoutes } from './resources/timelines.js';
 import { resourceRoutes } from './routes.js';
+import { timelineAdminRoutes } from './timeline-admin.js';
 import { createResourceService, type ContentDependencies } from './service.js';
 
 /** Les groupes d'olona sont un référentiel : lecture seule, avec le droit de lire les olona. */
@@ -24,5 +25,6 @@ export function contentRoutes(deps: ContentDependencies): RouteDef[] {
     ...RESOURCES.flatMap((def) => resourceRoutes(def, createResourceService(def, deps))),
     ...groupRoutes(deps),
     ...timelineRoutes(deps.db),
+    ...timelineAdminRoutes(deps),
   ];
 }

@@ -51,6 +51,7 @@
     "LAST_ADMIN_PROTECTED": "Tsy azo esorina ny administratera farany.",
     "SELF_DELETE_FORBIDDEN": "Tsy azonao fafana ny kaontinao.",
     "ROLE_IN_USE": "Mbola misy mampiasa io andraikitra io.",
+    "CATEGORY_IN_USE": "Mbola ampiasain'ny zava-nitranga io sokajy io.",
     "ROLE_LOCKED": "Tsy azo ovaina io andraikitra io.",
     "CONFLICT_VERSION": "Niova io singa io. Avereno vakina.",
     "PAYLOAD_TOO_LARGE": "Lehibe loatra ny nalefa.",

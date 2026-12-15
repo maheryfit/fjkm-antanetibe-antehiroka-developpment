@@ -40,6 +40,7 @@ export const TITLES: Record<ErrorCode, string> = {
   LAST_ADMIN_PROTECTED: 'The last administrator is protected.',
   SELF_DELETE_FORBIDDEN: 'You cannot delete your own account.',
   ROLE_IN_USE: 'Role in use.',
+  CATEGORY_IN_USE: 'Category in use.',
   ROLE_LOCKED: 'Role locked.',
   CONFLICT_VERSION: 'The resource has changed.',
   PAYLOAD_TOO_LARGE: 'Payload too large.',

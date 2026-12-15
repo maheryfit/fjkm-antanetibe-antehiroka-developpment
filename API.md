@@ -74,6 +74,7 @@ Les champs `title`, `detail` et `errors[].message` sont **en anglais** (diagnost
 | 409 | `LAST_ADMIN_PROTECTED` | Opération qui supprimerait le dernier administrateur actif |
 | 409 | `SELF_DELETE_FORBIDDEN` | Suppression de son propre compte |
 | 409 | `ROLE_IN_USE` / `ROLE_LOCKED` | Rôle utilisé par des utilisateurs / rôle verrouillé |
+| 409 | `CATEGORY_IN_USE` | Catégorie de frise encore utilisée par des événements |
 | 412 | `CONFLICT_VERSION` | `If-Match` périmé : l'élément a changé |
 | 413 | `PAYLOAD_TOO_LARGE` | Corps ou fichier trop volumineux |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Type de contenu/fichier non autorisé |
@@ -233,7 +234,7 @@ Limites élevées par rapport aux premières spécifications (texte d'entrée 30
 
 **Corbeille et photos** : `?deleted=true` liste les éléments supprimés (réservé au droit `delete` du module, `403` sinon ; restaurables avec `POST …/restore`, purgés après `SOFT_DELETE_PURGE_DAYS` par `npm run content:purge`) ; chaque détail et chaque ligne de liste portent `photos[]` (ordre d'affichage) ; l'identifiant d'URL d'une fiche est fixé à la création. Publier, dépublier, modifier ou supprimer une fiche publiée appelle la revalidation de la landing (`REVALIDATE_URL`) sans jamais retarder ni faire échouer la réponse.
 
-**Référentiels en lecture seule** : `GET /groups` (droit `olona:view`), `GET /timelines` (droit de lire l'une des deux frises) et `GET /timelines/{key}/categories`. Documentation : `GET /openapi.json` hors production si `API_DOCS_ENABLED`.
+**Référentiels** : `GET /groups` (droit `olona:view`, lecture seule), `GET /timelines` (droit de lire l'une des deux frises ; renvoie `title`, `categoryLabel` et les catégories) et `GET /timelines/{key}/categories`. Le titre et les catégories d'une frise se modifient avec le droit `edit` du module de la frise (`fiainana` ou `fiangonana`) : `PATCH /timelines/{key}` (`title` ≤ 160, `categoryLabel` ≤ 40), `POST /timelines/{key}/categories` (`label` ≤ 80 ; l'adresse lisible `slug` est déduite et rendue unique), `PATCH /timelines/{key}/categories/{id}` (`label`, `sortOrder`) et `DELETE /timelines/{key}/categories/{id}` (`409 CATEGORY_IN_USE` tant qu'un événement l'utilise ; ses traductions sont supprimées avec elle). Chaque écriture est auditée, marque les traductions concernées « périmées » et revalide la frise sur la landing. Les deux frises elles-mêmes ne se créent ni ne se suppriment. Documentation : `GET /openapi.json` hors production si `API_DOCS_ENABLED`.
 
 Ces champs sont ceux de la **langue source (malgache)**. Les champs traduisibles et ceux qui sont communs à toutes les langues sont listés dans [DATABASE.md](./DATABASE.md#33-langues-et-traductions) (registre `TRANSLATABLE_FIELDS`).
 

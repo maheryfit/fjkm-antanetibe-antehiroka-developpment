@@ -51,6 +51,7 @@
     "LAST_ADMIN_PROTECTED": "Le dernier administrateur ne peut pas être retiré.",
     "SELF_DELETE_FORBIDDEN": "Vous ne pouvez pas supprimer votre propre compte.",
     "ROLE_IN_USE": "Ce rôle est encore utilisé.",
+    "CATEGORY_IN_USE": "Cette catégorie est encore utilisée par des événements.",
     "ROLE_LOCKED": "Ce rôle ne peut pas être modifié.",
     "CONFLICT_VERSION": "Cet élément a changé. Rechargez-le.",
     "PAYLOAD_TOO_LARGE": "Envoi trop volumineux.",

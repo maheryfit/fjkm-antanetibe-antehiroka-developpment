@@ -103,12 +103,13 @@ export function entriesDef(key: TimelineKey): ResourceDef {
   };
 }
 
-const timelineView = async (db: Database, keys: readonly TimelineKey[]): Promise<TimelineDto[]> => {
+export const timelineView = async (db: Pick<Database, 'select'>, keys: readonly TimelineKey[]): Promise<TimelineDto[]> => {
   const found = await db.select().from(timelines).where(inArray(timelines.key, [...keys]));
-  const categories = await db.select().from(timelineCategories).orderBy(asc(timelineCategories.sortOrder));
+  const categories = await db.select().from(timelineCategories).orderBy(asc(timelineCategories.sortOrder), asc(timelineCategories.id));
   return found.map((timeline) => ({
     key: timeline.key as TimelineKey,
     title: timeline.title,
+    categoryLabel: timeline.categoryLabel,
     categories: categories.filter((c) => c.timelineId === timeline.id).map(({ id, slug, label }) => ({ id, slug, label })),
   }));
 };

@@ -70,7 +70,8 @@ describe('erreurs', () => {
   it('associe chaque code à son statut', () => {
     expect(ERROR_CODES.CONFLICT_VERSION).toBe(412);
     expect(ERROR_CODES.NOT_READY).toBe(503);
-    expect(Object.keys(ERROR_CODES)).toHaveLength(34);
+    expect(Object.keys(ERROR_CODES)).toHaveLength(35);
+    expect(ERROR_CODES.CATEGORY_IN_USE).toBe(409);
     expect(ERROR_CODES.TRANSLATION_INCOMPLETE).toBe(422);
     expect(ERROR_CODES.TRANSLATION_PROVIDER_UNAVAILABLE).toBe(503);
   });
