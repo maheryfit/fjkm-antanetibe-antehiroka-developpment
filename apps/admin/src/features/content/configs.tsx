@@ -4,6 +4,7 @@ import type { Api } from '../../api/client';
 import { MapField } from './MapField';
 import { PhotoManager } from './PhotoManager';
 import { PlaceExtras } from './PlaceExtras';
+import { GroupsPanel } from './GroupsPanel';
 import { TimelinePanel } from './TimelinePanel';
 import type { Dto, Option, OptionsSource, ResourceConfig } from './config';
 
@@ -43,6 +44,7 @@ export const PERSONS: ResourceConfig = {
     { key: 'note', kind: 'textarea', max: 300 },
   ],
   extras: photos('person'),
+  panel: (canEdit) => <GroupsPanel canEdit={canEdit} />,
 };
 
 export const PASTORS: ResourceConfig = {

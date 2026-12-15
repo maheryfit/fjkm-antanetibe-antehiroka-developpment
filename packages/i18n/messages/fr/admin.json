@@ -423,6 +423,23 @@
     "zoomOut": "Dézoomer",
     "recentre": "Recentrer sur le repère"
   },
+  "groups": {
+    "title": "Groupes de personnes",
+    "name": "Groupe {n}",
+    "save": "Enregistrer le groupe",
+    "saved": "Enregistré.",
+    "moveUp": "Monter le groupe",
+    "moveDown": "Descendre le groupe",
+    "moved": "Ordre modifié.",
+    "remove": "Supprimer le groupe",
+    "removeTitle": "Supprimer le groupe « {name} » ?",
+    "removeText": "Un groupe qui compte encore des personnes ne peut pas être supprimé. Ses traductions sont supprimées avec lui.",
+    "removed": "Groupe supprimé.",
+    "newGroup": "Nouveau groupe",
+    "add": "Ajouter le groupe",
+    "created": "Groupe ajouté.",
+    "none": "Aucun groupe."
+  },
   "timeline": {
     "title": "Titre et catégories de la frise : {name}",
     "timelineTitle": "Titre de la frise",
