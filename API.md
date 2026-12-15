@@ -316,7 +316,7 @@ Content-Type: application/json
 | `POST /languages` | edit | Ajoute une langue (`code` BCP 47, noms, `direction`, `fallbackCode?`) ; crée les lignes de glossaire à compléter ; **aucune migration** |
 | `PATCH /languages/{code}` | edit | `translationEnabled`, `publicEnabled` (`422 UI_LOCALE_UNAVAILABLE` si pas de fichier d'interface), `fallbackCode`, `sortOrder`, noms. Interdit de désactiver la langue source (`409 LANGUAGE_IS_SOURCE`) |
 | `DELETE /languages/{code}` | edit | Seulement si aucune traduction (`409 LANGUAGE_IN_USE`) ; jamais la source |
-| `GET /glossary` | view | Termes : `{ id, term, doNotTranslate, notes, translations: { fr, en } }` ; filtres `q`, `doNotTranslate` |
+| `GET /glossary` | view | Termes : `{ id, term, doNotTranslate, notes, translations: { fr, en } }` ; filtres `q` (terme ou notes), `doNotTranslate` ; 1 000 termes au plus, triés par terme. Réalisé : un terme déjà pris donne `409 CONFLICT_UNIQUE` (champ `term`), un équivalent pour la langue source ou une langue inconnue `422` (champ `translations.<langue>`), un équivalent sur un terme « ne pas traduire » `422` ; `PATCH` remplace l'ensemble des équivalents (une valeur vide retire celui de la langue), et déclarer un terme « ne pas traduire » retire les siens ; chaque écriture est auditée |
 | `POST /glossary`, `PATCH /glossary/{id}`, `DELETE /glossary/{id}` | edit | Gestion du glossaire (`term` ≤ 120 unique, `translations[locale]` ≤ 120 ; vide si `doNotTranslate`) |
 | `GET /translations/provider` | view | `{ provider, model, enabled, dailyCharLimit, usedToday }` — jamais de clé |
 
