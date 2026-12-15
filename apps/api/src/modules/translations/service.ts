@@ -81,14 +81,29 @@ export function createTranslationService(
   const sourceLocale = config.i18n.defaultLocale;
 
   /** Caractères déjà envoyés au fournisseur aujourd'hui (jour UTC), lus dans le journal d'audit : aucune table de plus. */
-  async function usedToday(): Promise<number> {
+  async function usedToday(reader: Pick<typeof db, 'select'> = db): Promise<number> {
     const now = clock();
     const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const [row] = await db
+    const [row] = await reader
       .select({ chars: sql<string | null>`sum(json_extract(${auditLog.changes}, '$.chars'))` })
       .from(auditLog)
       .where(and(eq(auditLog.entity, 'translations'), eq(auditLog.action, 'suggest'), gte(auditLog.ts, dayStart)));
     return Number(row?.chars ?? 0);
+  }
+
+  /**
+   * Réserve des caractères AVANT d'appeler le fournisseur : la vérification du plafond et l'écriture de la réservation (une ligne
+   * `suggest` du journal d'audit) se font sous un verrou MySQL, donc des demandes simultanées ne dépassent jamais le plafond.
+   * La réservation reste acquise si l'appel échoue : un fournisseur qui plante ne rouvre pas le quota.
+   * Le verrou est celui de la ligne de la langue source, tenu jusqu'à la validation de la transaction : la demande suivante
+   * lit donc la réservation précédente. (Un verrou `GET_LOCK` serait relâché avant la validation.)
+   */
+  async function reserveQuota(chars: number, entry: { userId: string; ip: string; requestId: string; changes: Record<string, unknown> }) {
+    await db.transaction(async (tx) => {
+      await tx.select({ code: languages.code }).from(languages).where(eq(languages.isSource, true)).for('update');
+      if ((await usedToday(tx)) + chars > config.translation.dailyCharLimit) throw new AppError('TRANSLATION_QUOTA_EXCEEDED');
+      await writeAudit(tx, { userId: entry.userId, action: 'suggest', entity: 'translations', entityId: null, ip: entry.ip, requestId: entry.requestId, changes: entry.changes }, clock());
+    }, { isolationLevel: 'read committed' });
   }
 
   async function require(auth: Auth, module: ModuleId, action: ActionId) {
@@ -293,7 +308,7 @@ export function createTranslationService(
       const terms = await loadProtectedTerms(db);
       const masked = items.map((item) => mask(item.text, terms));
       const chars = masked.reduce((sum, { text }) => sum + text.length, 0);
-      if ((await usedToday()) + chars > config.translation.dailyCharLimit) throw new AppError('TRANSLATION_QUOTA_EXCEEDED');
+      await reserveQuota(chars, { userId: auth.userId, ip: meta.ip, requestId: meta.requestId, changes: { entityType: type, entityId: id, locale, chars, provider: provider.name } });
       const translated = await provider.translate(masked.map(({ text }) => text), sourceLocale, locale);
 
       items.forEach((item, position) => {
@@ -305,7 +320,6 @@ export function createTranslationService(
           list[item.index] = back.text;
         }
       });
-      await writeAudit(db, { userId: auth.userId, action: 'suggest', entity: 'translations', entityId: null, ip: meta.ip, requestId: meta.requestId, changes: { entityType: type, entityId: id, locale, chars, provider: provider.name } }, clock());
       if (!input.save) return result;
 
       await db.transaction(

@@ -142,6 +142,24 @@ describe('fournisseur indisponible ou limité', () => {
     expect(blocked.body.code).toBe('TRANSLATION_QUOTA_EXCEEDED');
   });
 
+  it('des demandes simultanées ne dépassent jamais le plafond (réservation avant l’appel)', async () => {
+    await boot({ TRANSLATION_DAILY_CHAR_LIMIT: '60' });
+    const id = await publishedPerson();
+    // 25 caractères chacune : deux tiennent dans 60, la troisième non.
+    const answers = await Promise.all([1, 2, 3].map(() => suggest(id, 'fr', { fields: ['note'] })));
+    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 200, 429]);
+    expect(fake.requests).toHaveLength(2);
+    expect((await admin.call('get', '/translations/provider')).body.data.usedToday).toBe(50);
+  });
+
+  it('garde la réservation quand le fournisseur échoue : une panne ne rouvre pas le quota', async () => {
+    await boot({ TRANSLATION_DAILY_CHAR_LIMIT: '60' });
+    const id = await publishedPerson();
+    fake.state.status = 500;
+    expect((await suggest(id, 'fr', { fields: ['note'] })).status).toBe(503);
+    expect((await admin.call('get', '/translations/provider')).body.data.usedToday).toBe(25);
+  });
+
   it('un fournisseur qui répond une erreur n’écrit rien et ne fait pas planter l’API', async () => {
     const id = await publishedPerson();
     fake.state.status = 500;
