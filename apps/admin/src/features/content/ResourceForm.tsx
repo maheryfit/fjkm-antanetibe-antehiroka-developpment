@@ -7,6 +7,7 @@ import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import styles from '../manage.module.css';
 import type { Dto, FieldSpec, FormValues, Option, ResourceConfig } from './config';
+import { HistoryPanel } from './HistoryPanel';
 
 type Verse = { text: string; ref: string };
 /** Une section libre de la page d'un sampana ; `kv` : paires rubrique et valeur. */
@@ -320,6 +321,7 @@ export function ResourceForm({
           </SheetActions>
         </form>
         {base && config.extras?.(base, canEdit, () => void reload())}
+        {base && <HistoryPanel entity={config.path.slice(1)} entityId={base.id} version={base.version} />}
       </Sheet>
       {discarding && (
         <ConfirmDialog title={form('discardTitle')} text={form('discardText')} confirmLabel={form('discard')} cancelLabel={form('cancel')} onConfirm={onClose} onCancel={() => setDiscarding(false)} />

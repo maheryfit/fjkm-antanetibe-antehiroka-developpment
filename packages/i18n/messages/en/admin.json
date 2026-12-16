@@ -229,6 +229,24 @@
     "translate": "Translate"
   },
   "content": {
+    "history": {
+      "title": "Change history",
+      "loading": "Loading…",
+      "empty": "(empty)",
+      "none": "No change recorded.",
+      "system": "System",
+      "entry": "{date} · {author} · {action}",
+      "change": "{field}: {before} → {after}",
+      "changeValue": "{field}: {value}",
+      "action": {
+        "create": "Created",
+        "update": "Edited",
+        "delete": "Deleted",
+        "restore": "Restored",
+        "publish": "Published",
+        "unpublish": "Unpublished"
+      }
+    },
     "tabs": {
       "list": "List",
       "trash": "Trash"

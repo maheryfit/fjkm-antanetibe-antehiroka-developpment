@@ -92,7 +92,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-18 | Conflit de modification | Message « quelqu'un a modifié cet élément » (HTTP 412) | M | ✅ Fait | P2 | RF-3 (5) |
 | BO-19 | Publication | Bouton Hamoaka / Hanala ; déclenche la revalidation de la landing | M | ✅ Proto | P2 | RF-3 (3,6) |
 | BO-20 | Corbeille et restauration | Liste des éléments supprimés, restauration | S | ✅ Fait | P2 | DATABASE §6 |
-| BO-21 | Historique des modifications d'un élément | Vue de l'audit filtrée par élément | S | 🔨 À faire | P6 | `audit_log` |
+| BO-21 | Historique des modifications d'un élément | Vue de l'audit filtrée par élément | S | ✅ Fait (bloc repliable sous chaque fiche de contenu, avec `logs:view`) | P6 | `audit_log` |
 | BO-22 | Import/export CSV du contenu | — | C | ⛔ Hors v1 | — | — |
 | BO-23 | Modération de commentaires | Pas de commentaires publics en v1 | W | ⛔ Hors v1 | — | PRD §11 (question 7) |
 
