@@ -618,6 +618,8 @@
     "period": "Période",
     "all": "Tout",
     "export": "Exporter en CSV",
+    "audit": "Audit",
+    "entityFilter": "Entité (nom exact, ex. persons)",
     "empty": "Aucune ligne pour ces filtres.",
     "stack": "Pile d’appels",
     "resolve": "Marquer résolue",
@@ -656,7 +658,11 @@
       "path": "Origine",
       "message": "Message",
       "occurrences": "Nombre",
-      "state": "État"
+      "state": "État",
+      "author": "Auteur",
+      "action": "Action",
+      "entity": "Entité",
+      "changes": "Modifications"
     }
   }
 }

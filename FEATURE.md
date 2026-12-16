@@ -129,7 +129,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-52 | Export CSV | Plafonné, échappé | M | ✅ Fait | P5 | RF-8 |
 | BO-53 | Rétention configurable | Purge par tâche planifiée quotidienne et commande `content:purge` | M | ✅ Fait | P5 | DATABASE §6 |
 | BO-54 | Journal d'audit des écritures | Qui a fait quoi, quand, sur quoi (valeurs sensibles masquées) | M | ✅ Fait | P2 | RF-3 (7) |
-| BO-55 | Visualisation de l'audit | Page/filtre dédiés | S | 🔨 À faire | P6 | — |
+| BO-55 | Visualisation de l'audit | Page/filtre dédiés | S | ✅ Fait (onglet « Audit » des journaux : période et entité ; ni export ni filtre par auteur) | P6 | — |
 
 > Note de droits : l'action `logs:edit` (marquer une erreur « résolue ») n'existe pas dans le prototype, où `logs` n'a que `view`. Décision proposée : ajouter `edit` au module `logs` (voir la note de bas de page de [API.md](./API.md)).
 

@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
-import { HISTORY_PAGE_SIZE, HISTORY_RANGE_ALL, HISTORY_VALUE_MAX } from '../../config/history';
+import { HISTORY_PAGE_SIZE, HISTORY_RANGE_ALL } from '../../config/history';
 import styles from '../manage.module.css';
 import { Pagination } from '../Pagination';
+import { ChangeList } from './ChangeList';
 
 interface Props {
   /** Nom de l'entité dans le journal d'audit (le chemin de la ressource, sans barre oblique). */
@@ -15,8 +16,6 @@ interface Props {
   /** Change à chaque enregistrement de la fiche : l'historique est alors relu. */
   version: number;
 }
-
-const BEFORE_AFTER = 2;
 
 /** Historique des modifications d'une fiche (BO-21) : qui a fait quoi et quand, lu dans le journal d'audit. Réservé à `logs:view`. */
 export function HistoryPanel({ entity, entityId, version }: Props) {
@@ -38,15 +37,6 @@ export function HistoryPanel({ entity, entityId, version }: Props) {
   if (!allowed) return null;
 
   const meta = history.data?.meta as { total: number; totalPages: number } | undefined;
-  const shorten = (value: unknown) => {
-    if (value === null || value === undefined || value === '') return t('empty');
-    const text = typeof value === 'string' ? value : JSON.stringify(value);
-    return text.length > HISTORY_VALUE_MAX ? `${text.slice(0, HISTORY_VALUE_MAX)}…` : text;
-  };
-  const describe = (field: string, value: unknown) =>
-    Array.isArray(value) && value.length === BEFORE_AFTER
-      ? t('change', { field, before: shorten(value[0]), after: shorten(value[1]) })
-      : t('changeValue', { field, value: shorten(value) });
 
   return (
     <details className={styles.hint} onToggle={(event) => setOpen(event.currentTarget.open)}>
@@ -68,13 +58,7 @@ export function HistoryPanel({ entity, entityId, version }: Props) {
                       action: t.has(`action.${entry.action}`) ? t(`action.${entry.action}`) : entry.action,
                     })}
                   </strong>
-                  {entry.changes && (
-                    <ul>
-                      {Object.entries(entry.changes).map(([field, value]) => (
-                        <li key={field}>{describe(field, value)}</li>
-                      ))}
-                    </ul>
-                  )}
+                  <ChangeList changes={entry.changes} />
                 </li>
               ))}
             </ol>
