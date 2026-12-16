@@ -60,10 +60,19 @@ export function createBatchRunner({ service, config, logger, clock }: Options) {
     /** Lance le lot en arrière-plan et rend son état de départ ; un lot déjà en cours est renvoyé tel quel. */
     async start(auth: Auth, input: TranslationBatchInput, meta: Meta): Promise<TranslationBatchStatus> {
       if (state.running) return { ...state };
-      if (!(await service.providerStatus()).enabled) throw new AppError('TRANSLATION_PROVIDER_DISABLED');
-      const limit = Math.min(input.limit ?? config.translation.batchMax, config.translation.batchMax);
-      const queue = await service.queue({ locale: input.locale, status: 'missing', ...(input.entityType && { entityType: input.entityType }), page: 1, pageSize: limit });
-      state = { ...idle(), running: true, locale: input.locale, total: queue.data.length, startedAt: clock().toISOString() };
+      // Le lot est réservé avant le premier `await` : deux lancements simultanés ne peuvent pas passer le test ci-dessus tous les deux.
+      const previous = state;
+      state = { ...idle(), running: true, locale: input.locale, startedAt: clock().toISOString() };
+      let queue;
+      try {
+        if (!(await service.providerStatus()).enabled) throw new AppError('TRANSLATION_PROVIDER_DISABLED');
+        const limit = Math.min(input.limit ?? config.translation.batchMax, config.translation.batchMax);
+        queue = await service.queue({ locale: input.locale, status: 'missing', ...(input.entityType && { entityType: input.entityType }), page: 1, pageSize: limit });
+      } catch (error) {
+        state = previous;
+        throw error;
+      }
+      state.total = queue.data.length;
       if (queue.data.length === 0) {
         state.running = false;
         state.finishedAt = state.startedAt;

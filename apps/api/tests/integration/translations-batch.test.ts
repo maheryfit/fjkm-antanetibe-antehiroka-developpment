@@ -85,6 +85,14 @@ describe('lot « suggérer les manquantes »', () => {
     expect((await start()).body.data.total).toBe(0);
   });
 
+  it('deux lancements simultanés ne démarrent qu’un seul lot', async () => {
+    for (const name of ['A', 'B', 'C']) await person(name);
+    const both = await Promise.all([start(), start()]);
+    expect(both.map((response) => response.status)).toEqual([202, 202]);
+    expect(await finished()).toMatchObject({ done: 3, failed: 0, total: 3 });
+    expect(await states()).toHaveLength(3);
+  });
+
   it('laisse de côté une fiche sans texte à traduire', async () => {
     await person('Vide', { roleLabel: '', note: '' });
     await person('Pleine');
