@@ -169,7 +169,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-96 | Couverture des traductions | % approuvé par langue et par type de contenu (page dédiée + carte du tableau de bord) | M | ✅ Fait (P4) | P4 | RF-10 (7), KPI PRD §9 |
 | BO-97 | Suggestion automatique | Bouton « Suggérer une traduction » (fournisseur configurable ou `none`), états `machine`, avertissements de glossaire | S | ✅ Fait (fournisseur `google-web`) | P3 | RF-11 |
 | BO-98 | Lot de suggestions | « Suggérer les manquantes » pour une langue et un type, plafond et reprise (`job_runs`) | S | ✅ Fait (avancement en mémoire de l'API, sans `job_runs`) | P3 | RF-11 (8) |
-| BO-99 | Glossaire (Rakibolana) | Termes « ne pas traduire » et équivalents par langue ; contrôle après traduction | M | 🔨 À faire | P2 | RF-11 (3) |
+| BO-99 | Glossaire (Rakibolana) | Termes « ne pas traduire » et équivalents par langue ; contrôle après traduction | M | ✅ Fait (page, API ; les noms propres protègent la traduction automatique ; les équivalents imposés ne sont pas appliqués) | P2 | RF-11 (3) |
 | BO-100 | Gestion des langues | Ajouter une langue, activer/désactiver, rendre publique (refusé sans fichier d'interface), langue de repli, ordre | M | 🔨 En cours (page : ouvrir et fermer au public et à la traduction, repli ; ajout d'une langue et ordre à faire) | P2 | RF-12 |
 | BO-101 | Interface du back office en mg / fr / en | Choix mémorisé dans le profil (`uiLocale`) ; messages d'erreur traduits à partir de `code` | M | 🔨 À faire | P2 | RF-9 (9) |
 | BO-102 | Rôle « Mpandika » (traducteur) et action `translate` | Rôle par défaut ; matrice de droits étendue (module `fiteny`, action `translate`) | M | ✅ Fait | P1 | RF-10 (3), AUTH §6 |

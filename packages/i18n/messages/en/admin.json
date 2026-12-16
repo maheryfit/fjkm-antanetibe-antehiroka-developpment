@@ -17,6 +17,7 @@
     "logs": "Logs",
     "translations": "Translations",
     "languages": "Languages",
+    "glossary": "Glossary",
     "monitor": "Site monitoring"
   },
   "monitor": {
@@ -442,6 +443,32 @@
     "newCategory": "New category",
     "add": "Add the category",
     "none": "No category."
+  },
+  "glossary": {
+    "search": "Search a term",
+    "filter": "Kind of term",
+    "all": "All",
+    "kept": "Kept as they are",
+    "translated": "With equivalents",
+    "empty": "No term for these filters.",
+    "add": "Add a term",
+    "edit": "Edit",
+    "delete": "Delete",
+    "column": { "term": "Term", "kind": "Handling", "equivalents": "Equivalents", "notes": "Notes", "actions": "Actions" },
+    "badge": { "kept": "Kept as it is", "translated": "Translated" },
+    "createTitle": "New term",
+    "editTitle": "Edit the term",
+    "term": "Term (in Malagasy)",
+    "doNotTranslate": "Do not translate (proper noun, acronym)",
+    "keptHint": "A proper noun stays the same in every language: it has no equivalent.",
+    "equivalent": "Equivalent: {locale}",
+    "notes": "Notes",
+    "save": "Save",
+    "created": "Term added.",
+    "saved": "Term saved.",
+    "deleted": "Term deleted.",
+    "deleteTitle": "Delete the term “{name}”?",
+    "deleteText": "Its equivalents are deleted with it. Translations already entered do not change."
   },
   "languages": {
     "column": { "code": "Code", "name": "Language", "state": "Status", "fallback": "Fallback language" },

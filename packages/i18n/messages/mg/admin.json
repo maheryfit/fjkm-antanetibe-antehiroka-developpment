@@ -17,6 +17,7 @@
     "logs": "Logs",
     "translations": "Fandikana",
     "languages": "Fiteny",
+    "glossary": "Rakibolana",
     "monitor": "Fanaraha-maso ny tranonkala"
   },
   "monitor": {
@@ -442,6 +443,32 @@
     "newCategory": "Sokajy vaovao",
     "add": "Ampio ny sokajy",
     "none": "Tsy misy sokajy."
+  },
+  "glossary": {
+    "search": "Mikaroka teny",
+    "filter": "Karazan'ny teny",
+    "all": "Rehetra",
+    "kept": "Tsy ovaina",
+    "translated": "Misy mitovy hevitra",
+    "empty": "Tsy misy teny mifanaraka amin'ireo sivana ireo.",
+    "add": "Hanampy teny",
+    "edit": "Hanova",
+    "delete": "Hamafa",
+    "column": { "term": "Teny", "kind": "Fikarakarana", "equivalents": "Mitovy hevitra", "notes": "Fanamarihana", "actions": "Hetsika" },
+    "badge": { "kept": "Tsy ovaina", "translated": "Adika" },
+    "createTitle": "Teny vaovao",
+    "editTitle": "Hanova ny teny",
+    "term": "Teny (amin'ny teny malagasy)",
+    "doNotTranslate": "Aza adika (anarana manokana, fanafohezana)",
+    "keptHint": "Mitovy amin'ny fiteny rehetra ny anarana manokana : tsy manana mitovy hevitra izy.",
+    "equivalent": "Mitovy hevitra : {locale}",
+    "notes": "Fanamarihana",
+    "save": "Tehirizo",
+    "created": "Nampiana ny teny.",
+    "saved": "Voatahiry ny teny.",
+    "deleted": "Voafafa ny teny.",
+    "deleteTitle": "Fafana ve ny teny « {name} » ?",
+    "deleteText": "Fafana miaraka aminy ny mitovy hevitra aminy. Tsy miova ny fandikana efa nosoratana."
   },
   "languages": {
     "column": { "code": "Kaody", "name": "Fiteny", "state": "Toe-javatra", "fallback": "Fiteny fanampiny" },

@@ -65,6 +65,12 @@ const ICONS: Record<Section['label'], ReactNode> = {
       <path d="M3 10h14M10 3c2 2.2 3 4.5 3 7s-1 4.8-3 7c-2-2.2-3-4.5-3-7s1-4.8 3-7z" />
     </>
   ),
+  glossary: (
+    <>
+      <path d="M4 3.5h9.5a2 2 0 0 1 2 2V17H6a2 2 0 0 1-2-2z" />
+      <path d="M4 15a2 2 0 0 1 2-2h9.5M8 7h4" />
+    </>
+  ),
   translations: (
     <>
       <path d="M3 4.5h8M7 3v1.5M4.5 4.5c.5 2.5 2 4.2 4 5M9.5 4.5c-.5 2.5-2.5 4.5-5 5.5" />
