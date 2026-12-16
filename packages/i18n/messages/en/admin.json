@@ -424,6 +424,23 @@
     "zoomOut": "Zoom out",
     "recentre": "Recentre on the marker"
   },
+  "groups": {
+    "title": "Groups of people",
+    "name": "Group {n}",
+    "save": "Save the group",
+    "saved": "Saved.",
+    "moveUp": "Move the group up",
+    "moveDown": "Move the group down",
+    "moved": "Order changed.",
+    "remove": "Delete the group",
+    "removeTitle": "Delete the group “{name}”?",
+    "removeText": "A group that still has people cannot be deleted. Its translations are deleted with it.",
+    "removed": "Group deleted.",
+    "newGroup": "New group",
+    "add": "Add the group",
+    "created": "Group added.",
+    "none": "No group."
+  },
   "timeline": {
     "title": "Timeline title and categories: {name}",
     "timelineTitle": "Timeline title",

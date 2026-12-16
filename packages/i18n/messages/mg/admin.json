@@ -424,6 +424,23 @@
     "zoomOut": "Halavirio",
     "recentre": "Afovoany ny mariky"
   },
+  "groups": {
+    "title": "Vondron'olona",
+    "name": "Vondrona {n}",
+    "save": "Tehirizo ny vondrona",
+    "saved": "Voatahiry.",
+    "moveUp": "Asondrotra ny vondrona",
+    "moveDown": "Ampidina ny vondrona",
+    "moved": "Niova ny filaharana.",
+    "remove": "Fafao ny vondrona",
+    "removeTitle": "Fafana ve ny vondrona « {name} » ?",
+    "removeText": "Tsy azo fafana ny vondrona mbola misy olona. Fafana miaraka aminy ny fandikana azy.",
+    "removed": "Voafafa ny vondrona.",
+    "newGroup": "Vondrona vaovao",
+    "add": "Ampio ny vondrona",
+    "created": "Nampiana ny vondrona.",
+    "none": "Tsy misy vondrona."
+  },
   "timeline": {
     "title": "Lohateny sy sokajin'ny tantara : {name}",
     "timelineTitle": "Lohatenin'ny tantara",

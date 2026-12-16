@@ -52,6 +52,7 @@
     "SELF_DELETE_FORBIDDEN": "You cannot delete your own account.",
     "ROLE_IN_USE": "This role is still in use.",
     "CATEGORY_IN_USE": "This category is still used by events.",
+    "GROUP_IN_USE": "This group is still used by people.",
     "ROLE_LOCKED": "This role cannot be changed.",
     "CONFLICT_VERSION": "This item has changed. Reload it.",
     "PAYLOAD_TOO_LARGE": "Upload too large.",
