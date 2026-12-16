@@ -83,6 +83,7 @@
   "shell": {
     "language": "Language",
     "signOut": "Sign out",
+    "profile": "My profile",
     "menu": "Open the menu",
     "brandSub": "Back office",
     "groupContent": "Content",
@@ -114,6 +115,22 @@
     "submit": "Send the link",
     "sent": "If the account exists, the link has been sent. Check your inbox.",
     "back": "Back to sign in"
+  },
+  "profile": {
+    "title": "My profile",
+    "account": "Account",
+    "name": "Name",
+    "email": "E-mail",
+    "role": "Role",
+    "changeTitle": "Change password",
+    "current": "Current password",
+    "fresh": "New password",
+    "confirm": "Confirm the new password",
+    "hint": "Choose a long password that you use nowhere else. Your other sessions will be signed out; this one stays open.",
+    "mismatch": "The two passwords differ.",
+    "wrongCurrent": "The current password is wrong.",
+    "submit": "Change password",
+    "changed": "Password changed. Your other sessions were signed out."
   },
   "password": {
     "resetTitle": "New password",

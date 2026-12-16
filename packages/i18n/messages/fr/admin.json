@@ -83,6 +83,7 @@
   "shell": {
     "language": "Langue",
     "signOut": "Se déconnecter",
+    "profile": "Mon profil",
     "menu": "Ouvrir le menu",
     "brandSub": "Back office",
     "groupContent": "Contenu",
@@ -114,6 +115,22 @@
     "submit": "Envoyer le lien",
     "sent": "Si le compte existe, le lien est parti. Consultez votre messagerie.",
     "back": "Retour à la connexion"
+  },
+  "profile": {
+    "title": "Mon profil",
+    "account": "Compte",
+    "name": "Nom",
+    "email": "E-mail",
+    "role": "Rôle",
+    "changeTitle": "Changer le mot de passe",
+    "current": "Mot de passe actuel",
+    "fresh": "Nouveau mot de passe",
+    "confirm": "Confirmez le nouveau mot de passe",
+    "hint": "Choisissez un mot de passe long, que vous n'utilisez nulle part ailleurs. Vos autres sessions seront déconnectées ; celle-ci reste ouverte.",
+    "mismatch": "Les deux mots de passe diffèrent.",
+    "wrongCurrent": "Le mot de passe actuel est incorrect.",
+    "submit": "Changer le mot de passe",
+    "changed": "Mot de passe changé. Vos autres sessions ont été déconnectées."
   },
   "password": {
     "resetTitle": "Nouveau mot de passe",
