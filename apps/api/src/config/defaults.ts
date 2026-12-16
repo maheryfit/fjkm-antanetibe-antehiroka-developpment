@@ -104,6 +104,8 @@ export const defaults = {
   TRANSLATION_DAILY_CHAR_LIMIT: 100_000,
   /** Pause minimale entre deux requêtes au fournisseur : un trafic espacé évite d'être limité. */
   TRANSLATION_MIN_INTERVAL_MS: 500,
+  /** Fiches au plus par lot « suggérer les manquantes ». */
+  TRANSLATION_BATCH_MAX: 50,
   /** Après un refus du fournisseur (429, 403), plus aucune requête pendant ce délai. */
   TRANSLATION_COOLDOWN_SECONDS: 900,
   /** Taille maximale d'un texte envoyé en une requête ; au-delà, le texte est coupé aux fins de phrase. */

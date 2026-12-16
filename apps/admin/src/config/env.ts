@@ -22,6 +22,8 @@ const schema = z.object({
   VITE_ANALYTICS_STATUS_POLL_SECONDS: z.coerce.number().int().positive().default(3),
   VITE_ANALYTICS_YEARS_SHOWN: z.coerce.number().int().min(1).max(10).default(5),
   VITE_ANALYTICS_DEFAULT_YEARS: z.coerce.number().int().min(1).max(10).default(3),
+  // Traductions : intervalle de relecture de l'avancement d'un lot « suggérer les manquantes ».
+  VITE_TRANSLATION_BATCH_POLL_SECONDS: z.coerce.number().int().positive().default(2),
 });
 
 export function parseAdminEnv(env: Record<string, unknown>) {
@@ -47,6 +49,7 @@ export function parseAdminEnv(env: Record<string, unknown>) {
       yearsShown: e.VITE_ANALYTICS_YEARS_SHOWN,
       defaultYears: Math.min(e.VITE_ANALYTICS_DEFAULT_YEARS, e.VITE_ANALYTICS_YEARS_SHOWN),
     },
+    translation: { batchPollSeconds: e.VITE_TRANSLATION_BATCH_POLL_SECONDS },
   };
 }
 

@@ -8,6 +8,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
 import styles from '../manage.module.css';
 import { Pagination } from '../Pagination';
+import { BatchPanel } from './BatchPanel';
 import { StateBadges } from './StateBadges';
 import { TranslationEditor } from './TranslationEditor';
 
@@ -92,6 +93,7 @@ export function TranslationsPage() {
         <Checkbox label={t('outdatedOnly')} checked={filters.outdated} onChange={(outdated) => change({ outdated })} />
       </div>
       <p className={styles.hint}>{t('coverage', totals)}</p>
+      <BatchPanel locale={locale} entityType={filters.entityType} />
       {queue.error && (
         <div className={styles.alert} role="alert">
           <span>{errorText(queue.error)}</span>

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '../src/api/client';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { createSessionChannel } from '../src/auth/session-channel';
@@ -27,9 +27,16 @@ let sent: { method: string; path: string; body: unknown; ifMatch: string | null 
 let entry: Record<string, unknown>;
 let permissions: Record<string, Record<string, boolean>>;
 let suggestion: { fields: Record<string, unknown>; warnings: unknown[]; skipped: string[] };
+let providerEnabled: boolean;
+let batch: Record<string, unknown>;
+let batchStarted: unknown[];
+const idle = { running: false, locale: null, total: 0, done: 0, skipped: 0, failed: 0, stoppedBecause: null, startedAt: null, finishedAt: null };
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
+  providerEnabled = true;
+  batch = idle;
+  batchStarted = [];
   queue = [];
   sent = [];
   entry = missing;
@@ -41,7 +48,13 @@ beforeEach(() => {
     http.get(`${BASE}/translations/coverage`, () =>
       HttpResponse.json({ data: [{ locale: 'fr', entityType: 'person', total: 2, approved: 1, machine: 0, draft: 1, missing: 0, outdated: 1 }, { locale: 'en', entityType: 'person', total: 2, approved: 0, machine: 0, draft: 0, missing: 2, outdated: 0 }] }),
     ),
-    http.get(`${BASE}/translations/provider`, () => HttpResponse.json({ data: { provider: 'google-web', enabled: true, dailyCharLimit: 100000, usedToday: 0, lengthTolerance: 1.25 } })),
+    http.get(`${BASE}/translations/provider`, () => HttpResponse.json({ data: { provider: 'google-web', enabled: providerEnabled, dailyCharLimit: 100000, usedToday: 0, lengthTolerance: 1.25 } })),
+    http.get(`${BASE}/translations/batch-suggest`, () => HttpResponse.json({ data: batch })),
+    http.post(`${BASE}/translations/batch-suggest`, async ({ request }) => {
+      batchStarted.push(await request.json());
+      batch = { ...idle, running: true, locale: 'fr', total: 4, startedAt: '2026-12-16T08:00:00.000Z' };
+      return HttpResponse.json({ data: batch }, { status: 202 });
+    }),
     http.get(`${BASE}/translations`, ({ request }) => {
       queue.push(new URL(request.url));
       return HttpResponse.json({
@@ -72,6 +85,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   server.resetHandlers();
 });
 afterAll(() => server.close());
@@ -213,5 +227,46 @@ describe('éditeur côte à côte', () => {
     fireEvent.click(screen.getByRole('button', { name: l.save }));
     await screen.findByText(l.saved);
     expect(sent[0]?.ifMatch).toBe('"3"');
+  });
+});
+
+describe('lot « suggérer les manquantes »', () => {
+  const b = l.batch;
+
+  it('lance le lot pour la langue et le type choisis, suit l’avancement puis résume et rafraîchit la file', async () => {
+    vi.stubEnv('VITE_TRANSLATION_BATCH_POLL_SECONDS', '1');
+    open();
+    await screen.findByText('RAKOTO I');
+    fireEvent.change(screen.getByLabelText(l.typeLabel), { target: { value: 'person' } });
+    const before = queue.length;
+    fireEvent.click(await screen.findByRole('button', { name: b.start }));
+    expect(await screen.findByText(b.running.replace('{done}', '0').replace('{total}', '4'))).toBeTruthy();
+    expect(batchStarted).toEqual([{ locale: 'fr', entityType: 'person' }]);
+    expect((screen.getByRole('button', { name: b.start }) as HTMLButtonElement).disabled).toBe(true);
+
+    batch = { ...batch, running: false, done: 3, skipped: 1, finishedAt: '2026-12-16T08:00:05.000Z' };
+    expect(await screen.findByText(b.finished.replace('{done}', '3').replace('{skipped}', '1').replace('{failed}', '0').replace('{total}', '4'), {}, { timeout: 4000 })).toBeTruthy();
+    await waitFor(() => expect(queue.length).toBeGreaterThan(before));
+  });
+
+  it('indique pourquoi le lot s’est arrêté', async () => {
+    batch = { ...idle, locale: 'fr', total: 4, done: 2, stoppedBecause: 'TRANSLATION_QUOTA_EXCEEDED', startedAt: '2026-12-16T08:00:00.000Z', finishedAt: '2026-12-16T08:00:03.000Z' };
+    open();
+    const reason = b.stopped.replace('{reason}', fr.common.errors.TRANSLATION_QUOTA_EXCEEDED);
+    expect(await screen.findByText((content) => content.includes(reason))).toBeTruthy();
+  });
+
+  it('désactive le bouton, avec la raison, quand la traduction automatique est coupée', async () => {
+    providerEnabled = false;
+    open();
+    await screen.findByText(b.disabled);
+    expect((screen.getByRole('button', { name: b.start }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('n’offre pas le lot sans droit de traduire', async () => {
+    permissions = { fiteny: { view: true }, olona: { view: true } };
+    open();
+    await screen.findByText('RAKOTO I');
+    expect(screen.queryByRole('button', { name: b.start })).toBeNull();
   });
 });
