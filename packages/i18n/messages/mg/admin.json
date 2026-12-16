@@ -618,6 +618,8 @@
     "period": "Fotoana",
     "all": "Rehetra",
     "export": "Avoahy CSV",
+    "audit": "Tantara fanovana",
+    "entityFilter": "Karazana (anarana marina, ohatra persons)",
     "empty": "Tsy misy andalana mifanaraka amin’izany.",
     "stack": "Antsipirian’ny hadisoana",
     "resolve": "Marihina ho voavaha",
@@ -656,7 +658,11 @@
       "path": "Loharano",
       "message": "Hafatra",
       "occurrences": "Isa",
-      "state": "Sata"
+      "state": "Sata",
+      "author": "Mpanao",
+      "action": "Hetsika",
+      "entity": "Karazana",
+      "changes": "Fanovana"
     }
   }
 }

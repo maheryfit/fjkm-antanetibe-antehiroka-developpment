@@ -618,6 +618,8 @@
     "period": "Period",
     "all": "All",
     "export": "Export as CSV",
+    "audit": "Audit",
+    "entityFilter": "Entity (exact name, e.g. persons)",
     "empty": "No line matches these filters.",
     "stack": "Stack trace",
     "resolve": "Mark resolved",
@@ -656,7 +658,11 @@
       "path": "Origin",
       "message": "Message",
       "occurrences": "Count",
-      "state": "State"
+      "state": "State",
+      "author": "Author",
+      "action": "Action",
+      "entity": "Entity",
+      "changes": "Changes"
     }
   }
 }

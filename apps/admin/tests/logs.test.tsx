@@ -36,6 +36,16 @@ beforeEach(() => {
       asked.push(new URL(request.url));
       return HttpResponse.json({ data: [{ id: '7', source: 'api', level: 'error', code: 500, path: '/persons/:id', message: 'Table ? missing', stack: '    at run (a.ts:1)', occurrences: 3, firstSeenAt: '2026-12-01T08:00:00.000Z', lastSeenAt: '2026-12-09T08:00:00.000Z', resolvedAt: null }], meta });
     }),
+    http.get(`${BASE}/audit`, ({ request }) => {
+      asked.push(new URL(request.url));
+      return HttpResponse.json({
+        data: [
+          { id: '9', ts: '2026-12-10T09:00:00.000Z', userId: '2', userName: 'Rasoa', action: 'update', entity: 'persons', entityId: '7', changes: { roleLabel: ['Pasteur', 'Pasteur principal'] }, ip: null, requestId: null },
+          { id: '8', ts: '2026-12-10T08:00:00.000Z', userId: null, userName: null, action: 'purge', entity: 'places', entityId: null, changes: { purged: 3 }, ip: null, requestId: null },
+        ],
+        meta: { ...meta, total: 2 },
+      });
+    }),
     http.patch(`${BASE}/logs/errors/7`, async ({ request }) => (resolved.push(await request.json()), HttpResponse.json({ data: { id: '7', resolvedAt: '2026-12-10T08:00:00.000Z' } }))),
   );
 });
@@ -96,5 +106,46 @@ describe('journaux', () => {
     fireEvent.click(await screen.findByRole('tab', { name: l.errors }));
     await screen.findByText('Table ? missing');
     expect(screen.queryByRole('button', { name: l.resolve })).toBeNull();
+  });
+  describe('onglet audit', () => {
+    const h = fr.admin.content.history;
+    const openAudit = async () => {
+      open();
+      fireEvent.click(await screen.findByRole('tab', { name: l.audit }));
+      await screen.findByText('Pasteur → Pasteur principal', { exact: false });
+    };
+
+    it('liste qui a fait quoi sur quelle fiche, avec avant et après, « Système » sans auteur et l’action telle quelle si inconnue', async () => {
+      await openAudit();
+      const table = screen.getByRole('table');
+      expect(within(table).getByText('Rasoa')).toBeTruthy();
+      expect(within(table).getByText(h.action.update)).toBeTruthy();
+      expect(within(table).getByText('persons #7')).toBeTruthy();
+      expect(within(table).getByText(h.change.replace('{field}', 'roleLabel').replace('{before}', 'Pasteur').replace('{after}', 'Pasteur principal'))).toBeTruthy();
+      expect(within(table).getByText(h.system)).toBeTruthy();
+      expect(within(table).getByText('purge')).toBeTruthy();
+      expect(within(table).getByText('places')).toBeTruthy();
+    });
+
+    it('lit /audit sur 30 jours, sans export ni filtres de colonnes, et envoie la zone de recherche comme entité', async () => {
+      await openAudit();
+      expect(asked.at(-1)?.pathname).toBe('/api/v1/audit');
+      expect(asked.at(-1)?.searchParams.get('range')).toBe('30');
+      expect(screen.queryByRole('link', { name: l.export })).toBeNull();
+      expect(screen.queryByLabelText(l.column.event)).toBeNull();
+      fireEvent.change(screen.getByLabelText(l.entityFilter), { target: { value: 'persons' } });
+      await waitFor(() => expect(asked.at(-1)?.searchParams.get('entity')).toBe('persons'));
+      expect(asked.at(-1)?.searchParams.get('q')).toBeNull();
+    });
+
+    it('vide la recherche en changeant d’onglet : un mot cherché ailleurs ne devient pas un filtre d’entité', async () => {
+      open();
+      fireEvent.change(await screen.findByLabelText(l.search), { target: { value: 'rakoto' } });
+      await waitFor(() => expect(asked.at(-1)?.searchParams.get('q')).toBe('rakoto'));
+      fireEvent.click(screen.getByRole('tab', { name: l.audit }));
+      await screen.findByText('Pasteur → Pasteur principal', { exact: false });
+      expect(asked.at(-1)?.searchParams.get('entity')).toBeNull();
+      expect((screen.getByLabelText(l.entityFilter) as HTMLInputElement).value).toBe('');
+    });
   });
 });
