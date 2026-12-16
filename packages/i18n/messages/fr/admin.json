@@ -477,6 +477,16 @@
     "back": "Retour à la liste",
     "coverage": "{approved} approuvées sur {total}",
     "queue": "Fiches à traduire",
+    "batch": {
+      "start": "Suggérer les manquantes",
+      "hint": "Propose une traduction automatique pour les fiches publiées qui n'en ont pas dans cette langue. Rien n'est publié avant votre relecture.",
+      "disabled": "La traduction automatique est désactivée.",
+      "running": "Traduction en cours : {done} sur {total}…",
+      "finished": "Dernier lot : {done} proposées, {skipped} ignorées, {failed} en échec sur {total}.",
+      "stopped": "Lot interrompu : {reason}",
+      "nothing": "Aucune fiche à traduire pour ces filtres.",
+      "started": "Lot lancé."
+    },
     "column": { "title": "Fiche", "type": "Type", "state": "État" },
     "state": { "missing": "Manque", "draft": "Brouillon", "machine": "Machine (à relire)", "approved": "Approuvé" },
     "outdated": "Périmé",

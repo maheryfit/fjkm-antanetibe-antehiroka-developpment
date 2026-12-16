@@ -32,6 +32,14 @@ export const translationQueueQuerySchema = z.strictObject({
 });
 export type TranslationQueueQuery = z.output<typeof translationQueueQuerySchema>;
 
+/** Lot : les fiches publiées sans traduction dans `locale`, au plus `limit` (et jamais plus que `TRANSLATION_BATCH_MAX`). */
+export const translationBatchSchema = z.strictObject({
+  locale: localeSchema,
+  entityType: entityTypeSchema.optional(),
+  limit: z.number().int().min(1).max(500).optional(),
+});
+export type TranslationBatchInput = z.output<typeof translationBatchSchema>;
+
 /** `fields` : champs à proposer (tous les champs traduisibles par défaut) ; `save` : enregistrer en état « Machine ». */
 export const translationSuggestSchema = z.strictObject({
   fields: z.array(z.string().max(40)).max(20).optional(),

@@ -71,6 +71,23 @@ export interface TranslationProviderStatus {
   lengthTolerance: number;
 }
 
+/** Avancement du lot « suggérer les manquantes » ; il vit en mémoire de l'API et reflète le dernier lot lancé. */
+export interface TranslationBatchStatus {
+  running: boolean;
+  locale: string | null;
+  /** Fiches retenues pour ce lot. */
+  total: number;
+  /** Propositions enregistrées à l'état « Machine ». */
+  done: number;
+  /** Fiches sans texte à traduire, ou hors des droits de la personne : laissées telles quelles. */
+  skipped: number;
+  failed: number;
+  /** Code d'erreur qui a arrêté le lot (fournisseur indisponible, plafond atteint…), ou `null`. */
+  stoppedBecause: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
 export interface TranslationEntry {
   locale: string;
   reviewStatus: TranslationReviewStatus | 'missing';

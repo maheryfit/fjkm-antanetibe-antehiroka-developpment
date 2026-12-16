@@ -1,8 +1,9 @@
-import { CONTENT_MODULES, translationLocaleParamsSchema, translationQueueQuerySchema, translationSuggestSchema, translationTargetParamsSchema, translationWriteSchema, type ModuleId } from '@fjkm/contracts';
+import { CONTENT_MODULES, translationBatchSchema, translationLocaleParamsSchema, translationQueueQuerySchema, translationSuggestSchema, translationTargetParamsSchema, translationWriteSchema, type ModuleId } from '@fjkm/contracts';
 import { ifMatch } from '../../http/if-match.js';
 import { route, type Context, type RouteDef } from '../../http/routes.js';
 import type { ContentDependencies } from '../content/service.js';
 import { translationCoverage } from './coverage.js';
+import { createBatchRunner } from './batch.js';
 import { createTranslationService } from './service.js';
 
 const metaOf = (context: Context<unknown, unknown, unknown>) => ({ ip: context.ip, requestId: context.requestId });
@@ -11,7 +12,22 @@ const MODULES: readonly ModuleId[] = [...CONTENT_MODULES, 'toerana'];
 
 export function translationRoutes(deps: ContentDependencies): RouteDef[] {
   const service = createTranslationService(deps);
+  const batch = createBatchRunner({ service, config: deps.config, logger: deps.logger, clock: deps.clock });
   return [
+    route({
+      method: 'get',
+      path: '/translations/batch-suggest',
+      access: { module: 'fiteny', action: 'view' },
+      handler: async () => ({ data: batch.status() }),
+    }),
+    route({
+      method: 'post',
+      path: '/translations/batch-suggest',
+      access: { anyModule: MODULES, action: 'translate' },
+      limit: 'actions',
+      body: translationBatchSchema,
+      handler: async (context) => ({ status: 202, data: await batch.start(context.auth, context.body, metaOf(context)) }),
+    }),
     route({
       method: 'get',
       path: '/translations/coverage',

@@ -257,6 +257,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `VITE_ANALYTICS_OUTDATED_HOURS` | `36` | Âge de la dernière synchronisation au-delà duquel les données sont dites obsolètes |
 | `VITE_ANALYTICS_STATUS_POLL_SECONDS` | `3` | Intervalle de relecture de l'état pendant qu'une synchronisation tourne |
 | `VITE_ANALYTICS_YEARS_SHOWN` · `VITE_ANALYTICS_DEFAULT_YEARS` | `5` · `3` | Années proposées dans le filtre de l'histogramme et années cochées au départ |
+| `VITE_TRANSLATION_BATCH_POLL_SECONDS` | `2` | Intervalle de relecture de l'avancement d'un lot « suggérer les manquantes » |
 | `VITE_MAPS_JS_API_KEY` | | Clé Maps JavaScript, restreinte par référent |
 | `VITE_SENTRY_DSN` · `VITE_SENTRY_TRACES_SAMPLE_RATE` | | |
 | `ADMIN_PORT` · `DEV_API_PROXY_TARGET` | `5173` · `http://localhost:4000` | Lus par `vite.config.ts` (développement) |

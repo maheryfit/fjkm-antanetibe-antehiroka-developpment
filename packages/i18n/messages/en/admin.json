@@ -477,6 +477,16 @@
     "back": "Back to the list",
     "coverage": "{approved} approved out of {total}",
     "queue": "Records to translate",
+    "batch": {
+      "start": "Suggest the missing ones",
+      "hint": "Proposes a machine translation for the published entries that have none in this language. Nothing is published before you review it.",
+      "disabled": "Machine translation is turned off.",
+      "running": "Translating: {done} of {total}…",
+      "finished": "Last batch: {done} suggested, {skipped} skipped, {failed} failed out of {total}.",
+      "stopped": "Batch stopped: {reason}",
+      "nothing": "No entry to translate for these filters.",
+      "started": "Batch started."
+    },
     "column": { "title": "Record", "type": "Type", "state": "Status" },
     "state": { "missing": "Missing", "draft": "Draft", "machine": "Machine (to review)", "approved": "Approved" },
     "outdated": "Outdated",
