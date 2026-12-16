@@ -1,0 +1,45 @@
+# Production sur un VPS Linux unique (SETUP.md §6). SEUL le backend (l'API) tourne dans Docker : MySQL, Redis, le reverse
+# proxy et les deux frontends sont installés et gérés sur le serveur. À lancer depuis la racine du dépôt :
+#   docker compose --env-file infra/.env.production -f infra/docker-compose.prod.yml build
+#   docker compose --env-file infra/.env.production -f infra/docker-compose.prod.yml up -d
+#
+# Réseau « host » : le conteneur voit MySQL et Redis de l'hôte sur 127.0.0.1 (DB_HOST=127.0.0.1, REDIS_URL=redis://…@127.0.0.1)
+# et n'écoute QUE sur la boucle locale (API_HOST=127.0.0.1) : seul le reverse proxy du même serveur peut l'atteindre.
+# Ce mode n'existe que sur Linux (il ne marche pas avec Docker Desktop sous Windows ou macOS).
+#
+# Volume (ce qui doit survivre à une mise à jour ou à un redémarrage) :
+#   api_media   les photos téléversées -> à sauvegarder avec la base (infra/backup/backup.sh)
+name: fjkm
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: api
+    image: fjkm-api:${APP_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    env_file: ../apps/api/.env.production
+    environment:
+      NODE_ENV: production
+      API_HOST: 127.0.0.1
+    volumes:
+      - api_media:/app/apps/api/var/media
+    read_only: true
+    tmpfs: ['/tmp']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    stop_grace_period: 30s
+    healthcheck:
+      # Le port est lu dans l'environnement du conteneur (API_PORT, fixé par apps/api/.env.production).
+      test: ['CMD-SHELL', 'wget -q -O /dev/null "http://127.0.0.1:$${API_PORT:-4000}/api/v1/health/ready"']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  api_media:
+    name: fjkm_api_media

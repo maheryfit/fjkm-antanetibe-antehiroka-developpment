@@ -85,10 +85,10 @@ fjkm-antanetibe/
 │   ├── design-tokens/       # jetons CSS + miroir TypeScript (voir DESIGN.md)
 │   └── ui/                  # composants React du back office
 ├── infra/
-│   ├── docker-compose.dev.yml   # MySQL (+ MailPit) pour le développement
-│   ├── docker-compose.prod.yml  # api + web + admin + mysql + reverse proxy
-│   ├── nginx/               # gabarits de reverse proxy (en-têtes de sécurité, proxy /api/v1)
-│   └── backup/              # scripts de sauvegarde / restauration
+│   ├── docker-compose.dev.yml   # développement tout-Docker : MySQL, Redis, MailPit + api, web, admin (pas de reverse proxy)
+│   ├── docker-compose.prod.yml  # production : l'API seulement (MySQL, Redis, reverse proxy et frontends sont gérés sur le serveur)
+│   ├── Dockerfile  Dockerfile.dev   # image de l'API (Alpine) · image Node commune du développement
+│   └── backup/              # sauvegarde / restauration manuelles (base + photos)
 ├── .github/workflows/       # CI (lint, typecheck, tests, build, audit)
 ├── .nvmrc  package.json  tsconfig.json
 ├── README.md  PRD.md  …     # documents (voir README)
@@ -273,7 +273,7 @@ apps/admin/
 **Décision** : fichiers sur le disque de l’API (`apps/api/var/media`, pas de stockage objet), hors du dossier web et envoyés par la route `GET /api/v1/public/media/{fichier}`, noms générés (ULID), types vérifiés par signature (premiers octets), ré-encodage `sharp` (suppression EXIF, WebP + variantes responsives), taille max par configuration. **Conséquences** : sauvegarde des médias au même titre que la base ; CDN optionnel plus tard.
 
 ### ADR-010 — Déploiement : conteneurs sur un VPS derrière un reverse proxy
-**Décision** : Docker Compose (`api`, `web`, `admin` statique, `mysql`, `proxy`), TLS automatique (Caddy ou Nginx + certbot), sauvegardes chiffrées hors serveur. **Conséquences** : une seule instance d'API (limiteurs de débit en mémoire acceptables) ; passage à plusieurs instances ⇒ stockage partagé pour rate limiting et planificateur (verrou MySQL `GET_LOCK`) déjà prévu pour les jobs.
+**Décision** : en production, **seul le backend (l'API) tourne dans Docker** (Compose, image Alpine, réseau « host » sur `127.0.0.1`, volume des photos) ; MySQL, Redis, le reverse proxy (TLS) et les deux frontends sont installés et gérés par l'exploitant sur le serveur ; sauvegardes manuelles, à copier hors du serveur. En développement, MySQL, Redis et les trois applications tournent dans Docker, sans reverse proxy. **Conséquences** : une seule instance d'API (limiteurs de débit en mémoire acceptables) ; passage à plusieurs instances ⇒ stockage partagé pour rate limiting et planificateur (verrou MySQL `GET_LOCK`) déjà prévu pour les jobs.
 
 ### ADR-011 — Multilinguisme : source malgache, traductions en lignes, textes d'interface en fichiers ICU
 

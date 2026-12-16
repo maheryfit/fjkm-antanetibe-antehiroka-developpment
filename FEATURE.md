@@ -55,7 +55,7 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 | LP-23 | Repli signalé | Traduction absente ⇒ contenu malgache + bandeau « pas encore disponible en {langue} » + `noindex` + canonique vers la source | M | ✅ Fait | P3 | RF-9 (4) |
 | LP-24 | SEO multilingue | `hreflang` réciproques + `x-default`, sitemap avec alternatives, titres/descriptions/Open Graph traduits, `og:locale` | M | ✅ Fait | P3 | RF-9 (5) |
 | LP-25 | Textes d'interface complets dans chaque langue | Messages ICU `mg`/`fr`/`en`, dates et nombres via `Intl`, parité des clés vérifiée en CI | M | ✅ Fait | P3 | RF-9 (6) |
-| LP-26 | Revalidation par langue | Approuver/dépublier une traduction ⇒ pages de cette langue à jour en < 60 s (tags `persons:fr`…) | M | 🔨 À faire | P3 | RF-9 (8) |
+| LP-26 | Revalidation par langue | Approuver/dépublier une traduction ⇒ pages de cette langue à jour en < 60 s (tags `persons:fr`…) | M | ✅ Fait (étiquettes `<tag>:<langue>`, testé) | P3 | RF-9 (8) |
 | LP-27 | Cookie de préférence de langue | `SameSite=Lax`, durée configurable, sans donnée personnelle | S | ✅ Fait | P3 | AUTH §9.7 |
 
 ---
@@ -160,7 +160,6 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 ### Langues et traductions (« Fiteny »)
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
-| BO-90 | Onglets de langue sur chaque fiche | MG (source, lecture/écriture selon droits) \| FR \| EN \| … ; une pastille d'état par langue | M | 🔨 À faire | P2 | RF-10 (1) |
 | BO-91 | États de traduction | Manque / Brouillon / Machine (à relire) / Approuvé / Périmé — icône + texte | M | ✅ Fait (écran Traductions) | P2 | RF-10 (1) |
 | BO-92 | Vue côte à côte | Source malgache et traduction, limites de longueur (tolérance), compteurs, champs communs en lecture seule | M | ✅ Fait (textes et listes de paragraphes ; blocs structurés à faire) | P2 | RF-10 (5,6) |
 | BO-93 | Péremption automatique | Empreinte de la source ; modifier la source marque les traductions « Périmé » dans la même transaction | M | ✅ Fait (fiches du contenu ; groupes et frises à faire) | P2 | RF-10 (2) |
@@ -170,10 +169,9 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | BO-97 | Suggestion automatique | Bouton « Suggérer une traduction » (fournisseur configurable ou `none`), états `machine`, avertissements de glossaire | S | ✅ Fait (fournisseur `google-web`) | P3 | RF-11 |
 | BO-98 | Lot de suggestions | « Suggérer les manquantes » pour une langue et un type, plafond et reprise (`job_runs`) | S | ✅ Fait (avancement en mémoire de l'API, sans `job_runs`) | P3 | RF-11 (8) |
 | BO-99 | Glossaire (Rakibolana) | Termes « ne pas traduire » et équivalents par langue ; contrôle après traduction | M | ✅ Fait (page, API ; les noms propres protègent la traduction automatique ; les équivalents imposés ne sont pas appliqués) | P2 | RF-11 (3) |
-| BO-100 | Gestion des langues | Ajouter une langue, activer/désactiver, rendre publique (refusé sans fichier d'interface), langue de repli, ordre | M | 🔨 En cours (page : ouvrir et fermer au public et à la traduction, repli ; ajout d'une langue et ordre à faire) | P2 | RF-12 |
-| BO-101 | Interface du back office en mg / fr / en | Choix mémorisé dans le profil (`uiLocale`) ; messages d'erreur traduits à partir de `code` | M | 🔨 À faire | P2 | RF-9 (9) |
+| BO-100 | Gestion des langues | Ajouter une langue, activer/désactiver, rendre publique (refusé sans fichier d'interface), langue de repli, ordre | M | ✅ Fait (périmètre réduit : ouvrir et fermer une langue au public et à la traduction, repli ; l'ajout d'une langue et l'ordre ne sont pas dans l'écran — hors périmètre) | P2 | RF-12 |
+| BO-101 | Interface du back office en mg / fr / en | Choix mémorisé dans le profil (`uiLocale`) ; messages d'erreur traduits à partir de `code` | M | ✅ Fait (langue choisie dans le menu, mémorisée dans le profil) | P2 | RF-9 (9) |
 | BO-102 | Rôle « Mpandika » (traducteur) et action `translate` | Rôle par défaut ; matrice de droits étendue (module `fiteny`, action `translate`) | M | ✅ Fait | P1 | RF-10 (3), AUTH §6 |
-| BO-103 | Cycle de vie des traductions | Suppression logique, restauration et purge suivent la fiche ; audit (qui, quand, origine) | M | 🔨 À faire | P2 | RF-10 (9,10) |
 | BO-104 | Approbation par une seconde personne obligatoire | Réglage `TRANSLATION_REQUIRE_SECOND_APPROVER` | C | ⛔ Hors v1 (réglage prévu, désactivé) | — | PRD q. 12 |
 | BO-105 | Droits par langue | Un traducteur limité à certaines langues | C | ⛔ Hors v1 | — | AUTH §6 |
 | BO-106 | Textes fixes de la landing éditables dans le back office | Pages éditoriales modifiables sans livraison | C | ⛔ Hors v1 | — | PRD q. 14 |
@@ -184,8 +182,8 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 |---|---|---|---|---|---|---|
 | BO-80 | Mise en page responsive | Tableaux → cartes en mobile (390 px), menu en tiroir, aucun défilement horizontal | M | ✅ Proto | P6 | PRD §7 |
 | BO-81 | Accessibilité | WCAG 2.2 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | 🔨 À faire | P6 | DESIGN §6 |
-| BO-82 | Système de design et jetons | `packages/design-tokens` + `packages/ui` | M | 🔨 À faire | P0 | DESIGN |
-| BO-83 | Textes dans des fichiers de langue | `packages/i18n` (`mg`, `fr`, `en`, ICU), aucune chaîne en dur, `i18n:check` (parité des clés) en CI | M | 🔨 À faire | P0 | DESIGN §5, ADR-011 |
+| BO-82 | Système de design et jetons | `packages/design-tokens` + `packages/ui` | M | ✅ Fait (`packages/design-tokens`, `packages/ui`) | P0 | DESIGN |
+| BO-83 | Textes dans des fichiers de langue | `packages/i18n` (`mg`, `fr`, `en`, ICU), aucune chaîne en dur, `i18n:check` (parité des clés) en CI | M | ✅ Fait (`packages/i18n`, `i18n:check` en CI) | P0 | DESIGN §5, ADR-011 |
 | BO-84 | Suivi des erreurs front | `@sentry/react` (performances par son intégration de navigation) ; `requestId` affiché dans les pannes du serveur | M | ✅ Fait | P5 | ARCH ADR-007 |
 | BO-85 | Thème sombre | — | C | ⛔ Hors v1 | — | DESIGN §2.10 |
 
@@ -202,7 +200,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-03 | Base MySQL + Drizzle + migrations + seed | Schéma de [DATABASE.md](./DATABASE.md) ; seed de référence + contenu historique (`SEED_CONTENT`) | M | ✅ Fait | P0 | DATABASE |
 | API-04 | Authentification par cookies | Deux cookies httpOnly, JWT court, refresh opaque tourné, CSRF, verrouillage progressif, Argon2id | M | ✅ Fait | P1 | AUTH |
 | API-05 | Autorisation RBAC `module:action` | Middleware `authorize` sur **toute** route privée (test de couverture) | M | ✅ Fait | P1 | API §2 |
-| API-06 | Limitation de débit | Paliers par route (auth plus stricts) | M | 🔨 À faire | P1 | API §1.3 |
+| API-06 | Limitation de débit | Paliers par route (auth plus stricts) | M | ✅ Fait (paliers par route, `RATE_LIMIT_*`) | P1 | API §1.3 |
 | API-07 | CRUD générique des ressources de contenu | Pagination, tri autorisé, recherche, `ETag`/`If-Match`, soft delete, audit | M | ✅ Fait | P2 | API §5 |
 | API-08 | Médias | `sharp`, `file-type`, variantes, nettoyage des orphelins | M | ✅ Fait | P2 | API §5.2 |
 | API-09 | API publique `/public/*` | Lecture seule, DTO sans champs internes, `Cache-Control` + `ETag`, aucun cookie | M | ✅ Fait | P3 | API §9 |
@@ -213,20 +211,19 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-14 | Observabilité | pino + redaction, Sentry, `prom-client` sur port interne, `/health/live` et `/health/ready` | M | ✅ Fait | P0/P5 | DEBUGGING §3 |
 | API-15 | Tâches planifiées | `job_runs` ; purge (rétention), sync GA4, vérifications, nettoyage médias ; verrou pour éviter l'exécution double | M | ✅ Fait | P4/P5 | DATABASE §6 |
 | API-16 | Documentation OpenAPI | Générée depuis `packages/contracts` ; exposée hors production seulement | M | ✅ Fait | P2 | API §11 |
-| API-17 | En-têtes de sécurité et CSP | API, landing, back office | M | 🔨 À faire | P6 | AUTH §9 |
-| API-18 | Sauvegardes et restauration | Dump quotidien chiffré, rétention, test de restauration trimestriel | M | 🔨 À faire | P7 | SETUP, TESTING §6.4 |
-| API-19 | Intégration continue | lint, types, tests, build, E2E, audit des dépendances, gitleaks | M | 🔨 À faire | P0 | SETUP §6.4 |
-| API-20 | Déploiement | Conteneurs, reverse proxy HTTPS (même origine pour l'API et le back office), variables par environnement | M | 🔨 À faire | P7 | SETUP |
+| API-17 | En-têtes de sécurité et CSP | API, landing, back office | M | ✅ Fait (API et landing ; le back office reçoit sa politique du reverse proxy, voir AUTH §9.1) | P6 | AUTH §9 |
+| API-18 | Sauvegardes et restauration | Dump quotidien chiffré, rétention, test de restauration trimestriel | M | ✅ Fait (`infra/backup/backup.sh` et `restore.sh`, manuels, testés sur MySQL 9.7 ; à copier hors du serveur) | P7 | SETUP, TESTING §6.4 |
+| API-19 | Intégration continue | lint, types, tests, build, E2E, audit des dépendances, gitleaks | M | ✅ Fait (`.github/workflows/ci.yml`) | P0 | SETUP §6.4 |
+| API-20 | Déploiement | Conteneurs, reverse proxy HTTPS (même origine pour l'API et le back office), variables par environnement | M | 🔨 Reste à valider : l'image de l'API (Alpine) et son compose sont écrits et vérifiés à sec ; la construction n'a pas pu être testée (réseau npm indisponible pendant l'essai) | P7 | SETUP |
 | API-21 | Alertes de sécurité | Détection de rejeu de refresh, pics d'échecs de connexion | S | 🔨 À faire | P6 | AUTH §14 |
 | API-22 | API publique versionnée `/api/v2` | — | W | ⛔ Hors v1 | — | — |
-| API-23 | Langues, traductions, glossaire en base | Tables `languages`, `content_translations`, `glossary_*`, registre `TRANSLATABLE_FIELDS` dans `contracts` ; seed `mg` (source), `fr`, `en` | M | 🔨 À faire | P0 | DATABASE §3.3 |
-| API-24 | Modules `languages`, `translations`, `glossary` | Routes de [API.md](./API.md#53-traductions) : états, approbation, péremption, couverture, repli | M | 🔨 En cours (traductions faites : lecture, saisie, approbation, péremption, file ; langues, glossaire, suggestion à faire) | P2 | API §5.3–5.4 |
+| API-23 | Langues, traductions, glossaire en base | Tables `languages`, `content_translations`, `glossary_*`, registre `TRANSLATABLE_FIELDS` dans `contracts` ; seed `mg` (source), `fr`, `en` | M | ✅ Fait (tables `languages`, `content_translations`, `glossary_*`) | P0 | DATABASE §3.3 |
+| API-24 | Modules `languages`, `translations`, `glossary` | Routes de [API.md](./API.md#53-traductions) : états, approbation, péremption, couverture, repli | M | ✅ Fait (langues, traductions, glossaire, suggestion et lot) | P2 | API §5.3–5.4 |
 | API-25 | Lecture publique localisée | `?lang=`, repli par fiche, `meta.availableLocales`, `GET /public/languages`, sitemap avec langues | M | ✅ Fait | P3 | API §9 |
-| API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | 🔨 En cours (interface, adaptateur `google-web`, glossaire protégé, contrôles, plafond faits ; lot et adaptateur officiel à faire) | P3 | ADR-011, AUTH §9.7 |
-| API-27 | Pilote de traduction | 30 passages × ≥ 2 fournisseurs, grille de notation, décision documentée | M | 🔨 À faire | P2 | PRD §8.3 |
+| API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | ✅ Fait (interface, adaptateur `google-web`, glossaire protégé, contrôles, plafond, lot ; adaptateur officiel hors périmètre) | P3 | ADR-011, AUTH §9.7 |
 | API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | 🔨 À faire | P1 | RF-9 (9) |
 | API-30 | Cache Redis des chiffres analytics | Cache-aside devant MySQL (`REDIS_URL`), version incrémentée à la synchronisation, réchauffage, repli sur MySQL si Redis tombe ; sans `REDIS_URL`, cache en mémoire | M | ✅ Fait | P4 | ADR-008 |
-| API-29 | Revalidation avec langue | Tags `persons:fr`… dans le webhook ; la landing invalide la bonne langue | M | 🔨 À faire | P3 | API §9 |
+| API-29 | Revalidation avec langue | Tags `persons:fr`… dans le webhook ; la landing invalide la bonne langue | M | ✅ Fait (étiquettes `<tag>:<langue>`, testé) | P3 | API §9 |
 
 ---
 
@@ -243,8 +240,8 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | RF-7 Lieux | BO-70 à BO-75, LP-09 |
 | RF-8 Journaux | BO-50 à BO-55, API-12 |
 | RF-9 Site public multilingue | LP-21 à LP-27, LP-25, BO-101, API-25, API-28, API-29 |
-| RF-10 Traduction du contenu | BO-90 à BO-96, BO-99, BO-102, BO-103, API-23, API-24 |
-| RF-11 Traduction assistée | BO-97, BO-98, BO-99, API-26, API-27 |
+| RF-10 Traduction du contenu | BO-91 à BO-96, BO-99, BO-102, API-23, API-24 |
+| RF-11 Traduction assistée | BO-97, BO-98, BO-99, API-26 |
 | RF-12 Ajouter une langue | BO-100, API-23, LP-19 |
 
 ## Volumétrie de contenu initial (seed historique)
@@ -266,5 +263,5 @@ Tout le contenu importé est publié ; il est chargé par `npm run db:seed` avec
 | Portée | M | S | C / W (hors v1) | Total |
 |---|---|---|---|---|
 | Landing | 22 | 3 | 2 | 27 |
-| Back office | 67 | 7 | 9 | 83 |
-| API | 26 | 2 | 1 | 29 |
+| Back office | 65 | 7 | 9 | 81 |
+| API | 25 | 2 | 1 | 28 |

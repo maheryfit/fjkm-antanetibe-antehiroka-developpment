@@ -270,7 +270,7 @@ Exception documentée : `POST /auth/logout` n'exige que la vérification `Origin
 | `Cross-Origin-Opener-Policy` | `same-origin` | `same-origin` | `same-origin` |
 | `Cache-Control` | `no-store` (privé) | par page | `no-store` sur `index.html`, immuable sur les assets hachés |
 
-Les valeurs de CSP sont produites à partir des variables d'environnement (hôtes Sentry, médias, Maps) par un gabarit (`infra/nginx/*.template`, `envsubst`) : **pas d'hôte en dur**.
+La landing et l'API posent leurs propres en-têtes. Ceux du back office (fichiers statiques) sont posés par le **reverse proxy du serveur**, géré par l'exploitant ([SETUP.md §6.2](./SETUP.md#62-ce-que-lapi-attend-du-serveur)) : il y écrit la politique ci-dessus avec les hôtes de sa configuration (Sentry, médias, Maps). **Pas d'hôte en dur dans le code.**
 
 ### 9.2 CORS
 En production, l'admin est **same-origin** : CORS désactivé (`CORS_ORIGINS` doit rester vide, la configuration le refuse sinon). En développement : liste blanche exacte `CORS_ORIGINS` (origines sans joker, chemin ni barre finale ; `null` refusé), `credentials: true`, jamais `*` avec les cookies.

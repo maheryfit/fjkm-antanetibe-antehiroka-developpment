@@ -1,4 +1,35 @@
+# Développement 100 % Docker : MySQL, Redis, MailPit et les trois applications (API, landing, back office).
+# Pas de reverse proxy en développement : chaque application se joint directement sur son port, comme avec `npm run dev`.
+#   docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up --build        (ou : npm run docker:dev)
+# Prérequis : apps/api/.env, apps/web/.env.local et apps/admin/.env copiés depuis leurs .env.example (SETUP.md §3).
+# Le code est monté depuis le poste : un changement recharge l'application. Les dépendances vivent dans des volumes
+# nommés (jamais mélangées à celles de votre système). Sous Windows, clonez de préférence le dépôt dans WSL 2 : les
+# changements de fichiers y sont détectés bien plus vite.
 name: fjkm-dev
+
+x-node: &node
+  build:
+    context: ..
+    dockerfile: infra/Dockerfile.dev
+  image: fjkm-dev-node
+  working_dir: /app
+  volumes:
+    - ..:/app
+    - node_modules:/app/node_modules
+    - api_node_modules:/app/apps/api/node_modules
+    - web_node_modules:/app/apps/web/node_modules
+    - admin_node_modules:/app/apps/admin/node_modules
+    - config_node_modules:/app/packages/config/node_modules
+    - contracts_node_modules:/app/packages/contracts/node_modules
+    - tokens_node_modules:/app/packages/design-tokens/node_modules
+    - i18n_node_modules:/app/packages/i18n/node_modules
+    - ui_node_modules:/app/packages/ui/node_modules
+
+# Les changements de fichiers ne traversent pas toujours le montage (Windows, macOS) : on les interroge à intervalle régulier.
+x-watch: &watch
+  CHOKIDAR_USEPOLLING: 'true'
+  WATCHPACK_POLLING: 'true'
+
 services:
   mysql:
     image: mysql:${MYSQL_IMAGE_TAG}
@@ -15,17 +46,100 @@ services:
       test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-p${DB_ROOT_PASSWORD}']
       interval: 5s
       retries: 30
+
   # Cache des chiffres du tableau de bord : sans volume ni sauvegarde, tout se reconstruit depuis MySQL.
   redis:
-    image: redis:${REDIS_IMAGE_TAG:-7.4-alpine}
+    image: redis:${REDIS_IMAGE_TAG:-8.10-alpine}
     command: ['redis-server', '--save', '', '--appendonly', 'no']
     ports: ['127.0.0.1:${REDIS_PORT:-6379}:6379']
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       retries: 20
+
+  # Boîte mail de test : les e-mails de l'API (invitations, alertes) y arrivent au lieu de partir sur Internet.
   mailpit:
     image: axllent/mailpit
     ports: ['127.0.0.1:${MAILPIT_SMTP_PORT}:1025', '127.0.0.1:${MAILPIT_UI_PORT}:8025']
+
+  # Étape unique, avant les applications : installe les dépendances (seulement si package-lock.json a changé) et compile
+  # les paquets partagés (contrats, textes, jetons de design, composants).
+  setup:
+    <<: *node
+    restart: 'no'
+    environment:
+      <<: *watch
+    # --ignore-scripts : le script `prepare` du dépôt (husky) modifierait la configuration Git de votre poste.
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        hash="$$(sha256sum package-lock.json | cut -d' ' -f1)"
+        if [ "$$(cat node_modules/.fjkm-lock 2>/dev/null)" != "$$hash" ]; then
+          npm ci --ignore-scripts
+          echo "$$hash" > node_modules/.fjkm-lock
+        fi
+        npm run build:packages
+
+  api:
+    <<: *node
+    command: ['npm', 'run', 'dev', '-w', 'apps/api']
+    env_file: ../apps/api/.env
+    environment:
+      <<: *watch
+      # Les services voisins se joignent par leur nom ; le reste (secrets, délais…) vient de apps/api/.env.
+      API_HOST: 0.0.0.0
+      API_PORT: '4000'
+      DB_HOST: mysql
+      DB_PORT: '3306'
+      REDIS_URL: redis://redis:6379
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      REVALIDATE_URL: http://web:3000/api/revalidate
+      MONITOR_TARGET_WEB_URL: http://web:3000
+      MONITOR_TARGET_API_URL: http://127.0.0.1:4000/api/v1/health/ready
+    ports: ['127.0.0.1:${API_PORT:-4000}:4000']
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    <<: *node
+    command: ['npm', 'run', 'dev', '-w', 'apps/web']
+    env_file: ../apps/web/.env.local
+    environment:
+      <<: *watch
+      WEB_PORT: '3000'
+      API_INTERNAL_URL: http://api:4000/api/v1
+    ports: ['127.0.0.1:${WEB_PORT:-3000}:3000']
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      api: { condition: service_started }
+
+  admin:
+    <<: *node
+    # --host : sans lui, Vite n'écoute que dans le conteneur et le navigateur ne peut pas l'atteindre.
+    command: ['npm', 'run', 'dev', '-w', 'apps/admin', '--', '--host', '0.0.0.0']
+    env_file: ../apps/admin/.env
+    environment:
+      <<: *watch
+      ADMIN_PORT: '5173'
+      DEV_API_PROXY_TARGET: http://api:4000
+    ports: ['127.0.0.1:${ADMIN_PORT:-5173}:5173']
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      api: { condition: service_started }
+
 volumes:
   mysql_data: {}
+  node_modules: {}
+  api_node_modules: {}
+  web_node_modules: {}
+  admin_node_modules: {}
+  config_node_modules: {}
+  contracts_node_modules: {}
+  tokens_node_modules: {}
+  i18n_node_modules: {}
+  ui_node_modules: {}
