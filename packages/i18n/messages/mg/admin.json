@@ -229,6 +229,24 @@
     "translate": "Mandika"
   },
   "content": {
+    "history": {
+      "title": "Tantaran'ny fanovana",
+      "loading": "Mandeha ny famakiana…",
+      "empty": "(foana)",
+      "none": "Tsy misy fanovana voatahiry.",
+      "system": "Rafitra",
+      "entry": "{date} · {author} · {action}",
+      "change": "{field} : {before} → {after}",
+      "changeValue": "{field} : {value}",
+      "action": {
+        "create": "Famoronana",
+        "update": "Fanovana",
+        "delete": "Famafana",
+        "restore": "Famerenana",
+        "publish": "Famoahana",
+        "unpublish": "Fanafoanana ny famoahana"
+      }
+    },
     "tabs": {
       "list": "Lisitra",
       "trash": "Fanariana"

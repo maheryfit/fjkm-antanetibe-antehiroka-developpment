@@ -229,6 +229,24 @@
     "translate": "Traduire"
   },
   "content": {
+    "history": {
+      "title": "Historique des modifications",
+      "loading": "Chargement…",
+      "empty": "(vide)",
+      "none": "Aucune modification enregistrée.",
+      "system": "Système",
+      "entry": "{date} · {author} · {action}",
+      "change": "{field} : {before} → {after}",
+      "changeValue": "{field} : {value}",
+      "action": {
+        "create": "Création",
+        "update": "Modification",
+        "delete": "Suppression",
+        "restore": "Restauration",
+        "publish": "Publication",
+        "unpublish": "Dépublication"
+      }
+    },
     "tabs": {
       "list": "Liste",
       "trash": "Corbeille"
