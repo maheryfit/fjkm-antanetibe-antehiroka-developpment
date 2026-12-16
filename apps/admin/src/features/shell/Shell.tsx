@@ -237,6 +237,9 @@ export function Shell() {
                 ))}
               </ul>
             </details>
+            <NavLink className="btn btn--out-light btn--sm" to="/profile" onClick={() => setOpen(false)}>
+              {t('shell.profile')}
+            </NavLink>
             <button type="button" className="btn btn--out-light btn--sm" onClick={() => void signOut()}>
               {t('shell.signOut')}
             </button>

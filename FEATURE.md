@@ -73,7 +73,7 @@ Application `apps/admin` (React + Vite, SPA). Interface en **malgache**. Toutes 
 | BO-04 | Session et rafraîchissement | Jeton d'accès court, refresh tourné, un seul refresh simultané (Web Locks), aucun jeton dans le stockage | M | ✅ Fait | P1 | RF-1 (5) |
 | BO-05 | Lien profond après connexion | `?next=` limité à une liste blanche de routes | M | ✅ Fait | P1 | RF-1 (7) |
 | BO-06 | Mot de passe oublié / invitation | Lien à usage unique par e-mail (SMTP) ; politique de mot de passe | M | ✅ Fait | P1 | AUTH §7 |
-| BO-07 | Profil et changement de mot de passe | Nom, mot de passe ; les autres sessions sont révoquées | S | 🔨 À faire | P1 | AUTH §7 |
+| BO-07 | Profil et changement de mot de passe | Nom, mot de passe ; les autres sessions sont révoquées | S | ✅ Fait (page « Mon profil » : compte en lecture seule et changement de mot de passe ; le nom n'est pas modifiable par la personne) | P1 | AUTH §7 |
 | BO-08 | Authentification à deux facteurs | TOTP | C | ⛔ Hors v1 | — | PRD §11 (question 8) |
 
 ### Gestion du contenu

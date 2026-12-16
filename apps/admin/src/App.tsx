@@ -3,6 +3,7 @@ import { useTranslations } from 'use-intl';
 import { Guard } from './auth/guard';
 import { ForgotPage } from './features/auth/ForgotPage';
 import { LoginPage } from './features/auth/LoginPage';
+import { ProfilePage } from './features/auth/ProfilePage';
 import { SetPasswordPage } from './features/auth/SetPasswordPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, PASTORS, PERSONS, PLACES } from './features/content/configs';
@@ -54,6 +55,7 @@ export function App() {
         {SECTIONS.map((section) => (
           <Route key={section.path} path={section.path} element={<SectionPage key={section.path} section={section}>{SCREENS[section.label]}</SectionPage>} />
         ))}
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

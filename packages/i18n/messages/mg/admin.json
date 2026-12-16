@@ -83,6 +83,7 @@
   "shell": {
     "language": "Fiteny",
     "signOut": "Hivoaka",
+    "profile": "Ny mombamomba ahy",
     "menu": "Sokafy ny menio",
     "brandSub": "Back office",
     "groupContent": "Votoatiny",
@@ -114,6 +115,22 @@
     "submit": "Alefaso ny rohy",
     "sent": "Raha misy ilay kaonty, voalefa ny rohy. Jereo ny boaty mailakao.",
     "back": "Hiverina amin’ny fidirana"
+  },
+  "profile": {
+    "title": "Ny mombamomba ahy",
+    "account": "Kaonty",
+    "name": "Anarana",
+    "email": "Mailaka",
+    "role": "Andraikitra",
+    "changeTitle": "Hanova ny teny miafina",
+    "current": "Teny miafina ankehitriny",
+    "fresh": "Teny miafina vaovao",
+    "confirm": "Avereno ny teny miafina vaovao",
+    "hint": "Mifidiana teny miafina lava, tsy ampiasainao any an-kafa. Hivoaka ny fidirana hafa ianao ; mijanona misokatra ity.",
+    "mismatch": "Tsy mitovy ny teny miafina roa.",
+    "wrongCurrent": "Diso ny teny miafina ankehitriny.",
+    "submit": "Hanova ny teny miafina",
+    "changed": "Voavao ny teny miafina. Nivoaka ny fidirana hafa."
   },
   "password": {
     "resetTitle": "Teny miafina vaovao",
