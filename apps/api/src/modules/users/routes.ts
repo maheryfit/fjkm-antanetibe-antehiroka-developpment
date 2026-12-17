@@ -19,6 +19,7 @@ export function userRoutes(service: UserService): RouteDef[] {
     route({
       method: 'post',
       path: '/users',
+      idempotent: true,
       access: may('create'),
       body: userCreateSchema,
       handler: async (context) => ({ status: 201, ...versioned(await service.create(context.auth, context.body, metaOf(context))) }),

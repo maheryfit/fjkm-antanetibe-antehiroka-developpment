@@ -224,6 +224,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | ✅ Fait (invitation, réinitialisation, mot de passe changé et alerte de supervision en mg/fr/en, selon `uiLocale` ; testé modèle par modèle et par les routes) | P1 | RF-9 (9) |
 | API-30 | Cache Redis des chiffres analytics | Cache-aside devant MySQL (`REDIS_URL`), version incrémentée à la synchronisation, réchauffage, repli sur MySQL si Redis tombe ; sans `REDIS_URL`, cache en mémoire | M | ✅ Fait | P4 | ADR-008 |
 | API-29 | Revalidation avec langue | Tags `persons:fr`… dans le webhook ; la landing invalide la bonne langue | M | ✅ Fait (étiquettes `<tag>:<langue>`, testé) | P3 | API §9 |
+| API-31 | Idempotence des créations | En-tête `Idempotency-Key` sur toutes les créations (rejeu de la réponse, refus d'une clé réutilisée, reprise après arrêt) ; le back office envoie une clé et la garde tant que le résultat est incertain | S | ✅ Fait (table `idempotency_keys`, testé sur MySQL) | P6 | backend_agent §5 |
 
 ---
 
@@ -264,4 +265,4 @@ Tout le contenu importé est publié ; il est chargé par `npm run db:seed` avec
 |---|---|---|---|---|
 | Landing | 22 | 3 | 2 | 27 |
 | Back office | 65 | 7 | 9 | 81 |
-| API | 25 | 2 | 1 | 28 |
+| API | 25 | 3 | 1 | 29 |

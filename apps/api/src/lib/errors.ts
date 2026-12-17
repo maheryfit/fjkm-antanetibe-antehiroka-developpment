@@ -59,6 +59,8 @@ export const TITLES: Record<ErrorCode, string> = {
   TRANSLATION_PROVIDER_UNAVAILABLE: 'Translation provider unavailable.',
   AUTH_ACCOUNT_LOCKED: 'Account temporarily locked.',
   PRECONDITION_REQUIRED: 'If-Match header required.',
+  IDEMPOTENCY_IN_PROGRESS: 'A request with this idempotency key is still being processed.',
+  IDEMPOTENCY_KEY_REUSED: 'The idempotency key was already used for a different request.',
   RATE_LIMITED: 'Too many requests.',
   INTERNAL_ERROR: 'Internal error.',
   NOT_READY: 'Service not ready.',

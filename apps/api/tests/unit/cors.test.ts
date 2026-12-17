@@ -58,7 +58,7 @@ describe('origine autorisée', () => {
     expect(header(res, 'access-control-allow-origin')).toBe(ADMIN);
     expect(header(res, 'access-control-allow-credentials')).toBe('true');
     expect(String(header(res, 'access-control-allow-methods'))).toBe('GET, POST, PUT, PATCH, DELETE');
-    expect(String(header(res, 'access-control-allow-headers')).toLowerCase()).toBe('content-type, x-csrf-token, if-match');
+    expect(String(header(res, 'access-control-allow-headers')).toLowerCase()).toBe('content-type, x-csrf-token, if-match, idempotency-key');
     expect(header(res, 'access-control-max-age')).toBe('600');
     expect(String(header(res, 'vary'))).toMatch(/Origin/);
     expect(reached).toEqual([]);

@@ -82,6 +82,8 @@ Les champs `title`, `detail` et `errors[].message` sont **en anglais** (diagnost
 | 422 | `VALIDATION_ERROR` | Données invalides (liste `errors[]`) |
 | 423 | `AUTH_ACCOUNT_LOCKED` | Compte verrouillé temporairement (`retryAfterSeconds`, en-tête `Retry-After`) |
 | 428 | `PRECONDITION_REQUIRED` | `If-Match` manquant |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | La même création (même `Idempotency-Key`) est encore en cours ; réessayer après `Retry-After` |
+| 422 | `IDEMPOTENCY_KEY_REUSED` | `Idempotency-Key` déjà utilisée pour une autre requête (autre route, autres paramètres ou autre contenu) |
 | 422 | `LOCALE_NOT_ENABLED` | Langue inconnue ou non publique (`/public/*`), ou non traduisible (`translation_enabled = 0`, traductions) |
 | 422 | `LOCALE_IS_SOURCE` | Tentative de traduire vers la langue source |
 | 422 | `TRANSLATION_INCOMPLETE` | Approbation refusée : champs source non vides sans traduction (`errors[]` = champs manquants) |
@@ -109,6 +111,26 @@ Les champs `title`, `detail` et `errors[].message` sont **en anglais** (diagnost
 En-têtes : `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`.
 
 ---
+
+### 1.4 Idempotence des créations
+
+Une création (`POST` qui répond `201`) peut être rejouée sans risque de doublon : le client envoie un en-tête **`Idempotency-Key`** (16 à 64 caractères parmi lettres, chiffres, `-` et `_`, par exemple un UUID). Les routes concernées : fiches de contenu (personnes, pasteurs, départements, jubilés, lieux), groupes de personnes, catégories de frise, termes du glossaire, photos, rôles et utilisateurs (invitation).
+
+| Cas | Réponse |
+|---|---|
+| Pas d'en-tête | La route se comporte comme avant (l'en-tête est **facultatif**). |
+| Première requête avec la clé | La création est exécutée ; sa réponse (`201`, corps, `ETag`) est conservée. |
+| Même clé, même requête | La **même réponse** est rejouée, avec l'en-tête `Idempotent-Replayed: true` ; rien n'est créé de nouveau (pas de second e-mail d'invitation, pas de second fichier). |
+| Même clé, autre requête | `422` `IDEMPOTENCY_KEY_REUSED` : la clé identifie une intention, pas une personne. |
+| Même clé pendant que la première s'exécute | `409` `IDEMPOTENCY_IN_PROGRESS` avec `Retry-After`. |
+| Clé mal formée | `422` `VALIDATION_ERROR` sur le champ `Idempotency-Key` (jamais ignorée en silence). |
+
+- **Même requête** = même méthode, même route, mêmes paramètres et même contenu (l'ordre des champs n'importe pas ; pour un fichier, son contenu compte).
+- La clé est **propre à la personne connectée** : celle d'une autre ne peut être ni devinée ni rejouée. L'accès (session, CSRF, permission) est contrôlé **avant** la clé.
+- Seul un **succès** est conservé : une erreur (validation, droits, conflit) libère la clé, et la correction peut être renvoyée avec la même.
+- Une création restée « en cours » parce que le processus s'est arrêté bloque la clé `IDEMPOTENCY_LOCK_SECONDS` secondes, puis est reprise (la création est alors exécutée de nouveau).
+- Les clés expirent après `IDEMPOTENCY_TTL_HOURS` heures ; la tâche `purge` les supprime.
+- **Back office** : le client HTTP choisit une clé pour chaque création et la **conserve tant que le résultat est incertain** (réseau coupé, erreur serveur, création en cours) : un nouvel essai identique rejoue la création déjà faite. Un succès ou un refus clair efface la clé. Les mises à jour restent protégées par `If-Match`.
 
 ## 2. Permissions (RBAC)
 

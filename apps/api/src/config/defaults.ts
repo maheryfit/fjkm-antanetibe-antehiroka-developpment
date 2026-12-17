@@ -43,6 +43,10 @@ export const defaults = {
   AUDIT_RETENTION_DAYS: 730,
   SESSION_PURGE_DAYS: 30,
   TOKEN_PURGE_DAYS: 7,
+  /** Une clé d'idempotence (en-tête `Idempotency-Key`) rejoue la réponse d'une création pendant cette durée. */
+  IDEMPOTENCY_TTL_HOURS: 24,
+  /** Au-delà, une création restée « en cours » (processus arrêté) est reprise au lieu de bloquer la clé. */
+  IDEMPOTENCY_LOCK_SECONDS: 60,
   SENTRY_ENVIRONMENT: 'local',
   SENTRY_RELEASE: 'dev',
   SENTRY_TRACES_SAMPLE_RATE: 0,
@@ -86,8 +90,8 @@ export const defaults = {
   CORS_MAX_AGE_SECONDS: 600,
   // Méthodes et en-têtes que le navigateur peut utiliser en CORS : une liste fixe, jamais le reflet de la demande.
   CORS_METHODS: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  CORS_ALLOWED_HEADERS: ['Content-Type', 'X-CSRF-Token', 'If-Match'],
-  CORS_EXPOSED_HEADERS: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After', 'ETag'],
+  CORS_ALLOWED_HEADERS: ['Content-Type', 'X-CSRF-Token', 'If-Match', 'Idempotency-Key'],
+  CORS_EXPOSED_HEADERS: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After', 'ETag', 'Idempotent-Replayed'],
   DISPLAY_TIMEZONE: 'Indian/Antananarivo',
   ANALYTICS_TIMEOUT_MS: 15_000,
   ANALYTICS_CACHE_SECONDS: 3600,

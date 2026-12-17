@@ -46,6 +46,7 @@ export function mediaUploadRoutes(service: MediaService): RouteDef[] {
     route({
       method: 'post',
       path: UPLOAD_PATH,
+      idempotent: true,
       // Le formulaire n'est lu que pour qui peut modifier au moins un contenu ; le service vérifie le bon module.
       access: { anyModule: MEDIA_OWNER_MODULES, action: 'edit' },
       limit: 'upload',

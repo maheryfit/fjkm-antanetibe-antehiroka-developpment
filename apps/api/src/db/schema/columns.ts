@@ -21,6 +21,8 @@ export const refId = (name: string) => customType<{ data: string; driverData: nu
 export const hash = (name: string, length: 40 | 64) => fixed(`char(${length}) character set ascii`, name);
 /** Code de langue BCP 47. */
 export const localeCode = (name: string) => fixed('varchar(12) character set ascii collate ascii_bin', name);
+/** Clé textuelle choisie par un client (ASCII, sensible à la casse). */
+export const asciiKey = (name: string, length: number) => fixed(`varchar(${length}) character set ascii collate ascii_bin`, name);
 /** Texte sensible à la casse et aux accents (glossaire). */
 export const caseSensitive = (name: string, length: number) =>
   fixed(`varchar(${length}) character set utf8mb4 collate utf8mb4_0900_as_cs`, name);

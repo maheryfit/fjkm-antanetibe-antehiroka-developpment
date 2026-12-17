@@ -70,6 +70,8 @@
     "TRANSLATION_PROVIDER_UNAVAILABLE": "Translation service unavailable.",
     "AUTH_ACCOUNT_LOCKED": "Account temporarily locked. Try again in {seconds} s.",
     "PRECONDITION_REQUIRED": "Reload the page and try again.",
+    "IDEMPOTENCY_IN_PROGRESS": "This request is already being processed. Please wait a moment.",
+    "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different data. Reload the page and try again.",
     "RATE_LIMITED": "Too many requests. Wait a moment.",
     "INTERNAL_ERROR": "Something went wrong on the server.",
     "NOT_READY": "The service is not ready.",

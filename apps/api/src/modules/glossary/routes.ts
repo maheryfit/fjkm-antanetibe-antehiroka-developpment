@@ -11,6 +11,7 @@ export function glossaryRoutes(service: GlossaryService): RouteDef[] {
     route({
       method: 'post',
       path: '/glossary',
+      idempotent: true,
       access: { module: 'fiteny', action: 'edit' },
       body: glossaryCreateSchema,
       handler: async (context) => ({ status: 201, data: await service.create(context.auth, context.body, metaOf(context)) }),

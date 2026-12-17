@@ -8,6 +8,8 @@ export interface Envelope<T> {
 export interface RequestOptions {
   signal?: AbortSignal | undefined;
   ifMatch?: number | undefined;
+  /** Clé d'idempotence imposée par l'appelant ; sinon le client en choisit une pour chaque création (voir `request`). */
+  idempotencyKey?: string | undefined;
 }
 
 /** Erreur typée d'après la réponse RFC 9457 ; `NETWORK` quand aucune réponse n'est arrivée. */
@@ -55,6 +57,7 @@ export function createApi({
     if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     if (csrf && method !== 'GET') headers['X-CSRF-Token'] = csrf;
     if (options.ifMatch !== undefined) headers['If-Match'] = `"${options.ifMatch}"`;
+    if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
     let response: Response;
     try {
       response = await fetch(`${basePath}${path}`, {
@@ -93,7 +96,36 @@ export function createApi({
     return renewing;
   }
 
+  /**
+   * Clé d'idempotence des créations. Une clé est choisie une seule fois pour une intention (même route, même contenu) et reste
+   * la même tant que le résultat est incertain (réseau coupé, erreur serveur, création encore en cours) : si la première
+   * tentative avait en réalité abouti, le serveur rejoue sa réponse au lieu de créer un doublon. Un succès, ou un refus clair
+   * (validation, droits…), efface la clé : l'envoi suivant, même identique, est une nouvelle création.
+   */
+  const pendingKeys = new Map<string, string>();
+  const MAX_PENDING_KEYS = 50;
+  const uncertain = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status >= 500 || error.code === 'IDEMPOTENCY_IN_PROGRESS');
+
   async function request<T>(method: string, path: string, body?: unknown, options?: RequestOptions): Promise<Envelope<T>> {
+    // L'authentification n'est pas une création ; un formulaire (photo) reçoit une clé par envoi, sans mémoire.
+    if (method !== 'POST' || path.startsWith('/auth/') || options?.idempotencyKey) return attempt<T>(method, path, body, options);
+    const memo = body instanceof FormData ? undefined : `${path}\n${JSON.stringify(body ?? null)}`;
+    const key = (memo && pendingKeys.get(memo)) || globalThis.crypto.randomUUID();
+    if (memo) {
+      if (pendingKeys.size >= MAX_PENDING_KEYS) pendingKeys.delete(pendingKeys.keys().next().value as string);
+      pendingKeys.set(memo, key);
+    }
+    try {
+      const result = await attempt<T>(method, path, body, { ...options, idempotencyKey: key });
+      if (memo) pendingKeys.delete(memo);
+      return result;
+    } catch (error) {
+      if (memo && !uncertain(error)) pendingKeys.delete(memo);
+      throw error;
+    }
+  }
+
+  async function attempt<T>(method: string, path: string, body?: unknown, options?: RequestOptions): Promise<Envelope<T>> {
     try {
       return await send<T>(method, path, body, options);
     } catch (error) {
