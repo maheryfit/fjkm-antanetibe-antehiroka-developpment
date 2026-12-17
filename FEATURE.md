@@ -221,7 +221,7 @@ Application `apps/api` + `packages/contracts` + `infra/`.
 | API-24 | Modules `languages`, `translations`, `glossary` | Routes de [API.md](./API.md#53-traductions) : états, approbation, péremption, couverture, repli | M | ✅ Fait (langues, traductions, glossaire, suggestion et lot) | P2 | API §5.3–5.4 |
 | API-25 | Lecture publique localisée | `?lang=`, repli par fiche, `meta.availableLocales`, `GET /public/languages`, sitemap avec langues | M | ✅ Fait | P3 | API §9 |
 | API-26 | Abstraction `TranslationProvider` | Interface + adaptateur `none` (v1) ; adaptateur(s) retenus après pilote ; contrôles post-traduction ; plafonds et limites de débit | S | ✅ Fait (interface, adaptateur `google-web`, glossaire protégé, contrôles, plafond, lot ; adaptateur officiel hors périmètre) | P3 | ADR-011, AUTH §9.7 |
-| API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | 🔨 À faire | P1 | RF-9 (9) |
+| API-28 | E-mails par langue | Modèles d'invitation, réinitialisation et alertes en `mg`/`fr`/`en`, selon `uiLocale` du destinataire | M | ✅ Fait (invitation, réinitialisation, mot de passe changé et alerte de supervision en mg/fr/en, selon `uiLocale` ; testé modèle par modèle et par les routes) | P1 | RF-9 (9) |
 | API-30 | Cache Redis des chiffres analytics | Cache-aside devant MySQL (`REDIS_URL`), version incrémentée à la synchronisation, réchauffage, repli sur MySQL si Redis tombe ; sans `REDIS_URL`, cache en mémoire | M | ✅ Fait | P4 | ADR-008 |
 | API-29 | Revalidation avec langue | Tags `persons:fr`… dans le webhook ; la landing invalide la bonne langue | M | ✅ Fait (étiquettes `<tag>:<langue>`, testé) | P3 | API §9 |
 
