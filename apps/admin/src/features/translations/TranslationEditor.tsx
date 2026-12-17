@@ -230,7 +230,7 @@ export function TranslationEditor({ entityType, entityId, title, locale, onClose
             {t('save')}
           </Button>
         )}
-        {may('translate') && (
+        {may('translate') && adminEnv().translation.suggestEnabled && (
           <Button variant="secondary" onClick={() => void suggest()} disabled={busy || provider.data?.data.enabled === false}>
             {t('suggest')}
           </Button>
