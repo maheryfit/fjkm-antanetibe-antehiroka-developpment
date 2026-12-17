@@ -1,5 +1,7 @@
 import type { TranslationSet } from './types.js';
 
+// Données d'amorçage d'une base vide (npm run db:seed) : une fois chargées, la base fait foi. Corriger ou ajouter une fiche se fait
+// dans le back office (écran « Traductions »), pas ici ; ce fichier n'est lu ni par l'API ni par le back office.
 /**
  * Frise « Ny fiangonana (fanorenana) » (clé : `building#rang`, dans l'ordre de la source).
  * Les termes de construction dont le sens n'est pas certain gardent le mot malgache entre parenthèses.

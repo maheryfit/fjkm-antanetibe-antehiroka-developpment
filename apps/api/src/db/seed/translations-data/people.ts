@@ -1,5 +1,7 @@
 import type { TranslationSet } from './types.js';
 
+// Données d'amorçage d'une base vide (npm run db:seed) : une fois chargées, la base fait foi. Corriger ou ajouter une fiche se fait
+// dans le back office (écran « Traductions »), pas ici ; ce fichier n'est lu ni par l'API ni par le back office.
 /**
  * Personnes (clé : slug). Seuls le rôle et la note se traduisent ; le nom et les années restent ceux de la source.
  * « Dadabe » et « Mama » sont des titres de respect pour un aîné et une aînée : ils sont gardés et expliqués.

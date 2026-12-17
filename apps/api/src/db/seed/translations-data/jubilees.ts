@@ -1,5 +1,7 @@
 import type { TranslationSet } from './types.js';
 
+// Données d'amorçage d'une base vide (npm run db:seed) : une fois chargées, la base fait foi. Corriger ou ajouter une fiche se fait
+// dans le back office (écran « Traductions »), pas ici ; ce fichier n'est lu ni par l'API ni par le back office.
 /**
  * Jobily (clé : numéro d'anniversaire). `whenLabel` ne contient que des années : il est repris tel quel (une fiche n'est
  * approuvable que si tous ses champs remplis ont une traduction) ; le 130e n'en a pas dans la source.
