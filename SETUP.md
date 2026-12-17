@@ -80,32 +80,23 @@ Vérifications : `curl <API_PUBLIC_URL>/api/v1/health/ready` → `{"status":"ok"
 
 ### 3.1 Docker Compose de développement (`infra/docker-compose.dev.yml`)
 
-```yaml
-services:
-  mysql:
-    image: mysql:${MYSQL_IMAGE_TAG}          # ex. 9.7 (LTS) ; repli : 8.4
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      TZ: UTC
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
-    ports: ["${DB_PORT}:3306"]
-    volumes: [mysql_data:/var/lib/mysql]
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD}"]
-      interval: 5s
-      retries: 20
-  redis:                                     # cache du tableau de bord (facultatif : sans lui, cache en mémoire)
-    image: redis:${REDIS_IMAGE_TAG:-7.4-alpine}
-    command: ["redis-server", "--save", "", "--appendonly", "no"]   # aucun volume : tout se reconstruit depuis MySQL
-    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
-  mailpit:                                   # boîte mail de test (SMTP + interface web)
-    image: axllent/mailpit
-    ports: ["${MAILPIT_SMTP_PORT}:1025", "${MAILPIT_UI_PORT}:8025"]
-volumes: { mysql_data: {} }
-```
+Deux façons de travailler, au choix :
+- **Applications sur votre poste** (`npm run dev`, §3 ci-dessus) avec seulement MySQL, Redis et MailPit dans Docker : `docker compose --env-file infra/.env -f infra/docker-compose.dev.yml up -d mysql redis mailpit`.
+- **Tout dans Docker** : `npm run docker:dev` lance MySQL, Redis, MailPit **et** les trois applications. `npm run docker:dev:down` arrête le tout (les volumes, donc la base, sont conservés).
+
+| Service | Rôle | Joignable sur |
+|---|---|---|
+| `mysql` | Base de données (volume `mysql_data`) | `127.0.0.1:${DB_PORT}` |
+| `redis` | Cache du tableau de bord (facultatif, sans volume : tout se reconstruit depuis MySQL) | `127.0.0.1:${REDIS_PORT}` |
+| `mailpit` | Boîte mail de test | SMTP `${MAILPIT_SMTP_PORT}`, interface `${MAILPIT_UI_PORT}` |
+| `setup` | Étape unique : `npm ci` (seulement si `package-lock.json` a changé) puis `npm run build:packages` | — |
+| `api` · `web` · `admin` | Les trois applications, avec rechargement à chaud | 4000 · 3000 · 5173 (`API_PORT`, `WEB_PORT`, `ADMIN_PORT`) |
+
+Il n'y a **pas de reverse proxy en développement** : chaque application se joint directement sur son port, et le back office relaie `/api` vers l'API (`DEV_API_PROXY_TARGET`), ce qui garde les cookies `SameSite=Strict` fonctionnels.
+- Le code est **monté depuis votre poste** ; les dépendances vivent dans des volumes nommés (`node_modules`, `api_node_modules`…), séparées de celles de votre système.
+- Les applications joignent leurs voisins **par leur nom** (`mysql`, `redis`, `mailpit`, `api`, `web`) : le compose le force pour `DB_HOST`, `REDIS_URL`, `SMTP_HOST`, `REVALIDATE_URL` et `API_INTERNAL_URL`. Le reste vient des fichiers `.env` habituels, qui doivent exister avant le premier lancement.
+- Migrations, seed, premier administrateur : `docker compose --env-file infra/.env -f infra/docker-compose.dev.yml exec api npm run db:migrate -w apps/api` (et `db:seed`, `user:create-admin`).
+- Sous Windows, clonez de préférence le dépôt **dans WSL 2** : les changements de fichiers y sont détectés bien plus vite (le compose active déjà le sondage `CHOKIDAR_USEPOLLING`/`WATCHPACK_POLLING`, qui reste plus lent).
 
 ### 3.2 Cookies et HTTPS en local
 Le développement tourne en HTTP. Réglages dans `apps/api/.env` : `COOKIE_SECURE=false`, `COOKIE_ACCESS_NAME=fjkm_at`, `COOKIE_REFRESH_NAME=fjkm_rt`. Le back office appelle `/api/v1` en **même origine** grâce au proxy Vite (`DEV_API_PROXY_TARGET`), donc `SameSite=Strict` fonctionne. Pour tester les préfixes `__Host-` / `__Secure-` : un certificat local (`mkcert`) et `COOKIE_SECURE=true`.
@@ -298,6 +289,8 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | | `npm run user:unlock -- --email <e-mail>` | Lève un verrouillage de connexion (tracé dans l'audit) |
 | | `npm run dev:debug` | `dev` + `--inspect` sur `API_DEBUG_PORT` |
 | | `npm run db:studio` | Drizzle Studio (**local uniquement**) |
+| racine | `npm run docker:dev` · `npm run docker:dev:down` | Développement tout-Docker : démarre / arrête MySQL, Redis, MailPit et les trois applications (§3.1) |
+| | `./infra/backup/backup.sh` · `./infra/backup/restore.sh <fichier>` | Production : sauvegarde manuelle de la base et des photos, et restauration (§6.5) |
 | racine | `npm run test:security` | Sous-ensemble sécurité de [TESTING.md](./TESTING.md#7-sécurité) (Docker et navigateurs requis) |
 | racine | `npm run test:e2e` | Parcours Playwright sur une pile jetable ; une première fois : `npx playwright install chromium firefox webkit` |
 | racine | `npm run test:lighthouse` | Audit Lighthouse de la landing sur la même pile (Chromium de Playwright) ; budgets en alerte : LCP ≤ 2,5 s, CLS ≤ 0,1, accessibilité et SEO ≥ 95 (les pages en repli, `noindex`, ont un SEO plus bas) |
@@ -316,32 +309,45 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 
 ## 6. Déploiement
 
-### 6.1 Topologie (VPS unique)
+**Seul le backend (l'API) tourne dans Docker.** MySQL, Redis, le reverse proxy et les deux frontends (landing et back office) sont installés et gérés par vous sur le serveur ; ce dépôt fournit l'image de l'API, son compose, les exemples de configuration et les scripts de sauvegarde.
+
+### 6.1 Topologie (VPS Linux unique)
 
 ```
-Internet ──► Reverse proxy (Caddy ou Nginx, TLS automatique)
-              ├─ www.<domaine>    → web   (Next.js, port interne WEB_PORT)
-              ├─ admin.<domaine>  → fichiers statiques du back office
-              │                    └─ /api/v1/*  → api (API_PORT)        ← même origine que l'admin
-              └─ api.<domaine>/api/v1/public/* (optionnel, lecture publique)
-api ──► mysql (réseau Docker interne)      Prometheus ──► api:METRICS_PORT (réseau interne uniquement)
+Internet ──► reverse proxy (à vous, TLS)
+              ├─ www.<domaine>    → landing, sur l'hôte (127.0.0.1:WEB_PORT)
+              ├─ admin.<domaine>  → fichiers statiques du back office  +  /api/v1/* → API (127.0.0.1:API_PORT)   ← même origine
+              └─ media.<domaine>  → /api/v1/public/* seulement (photos publiques)
+
+Docker (réseau « host », écoute 127.0.0.1)   Sur l'hôte, à vous
+  api  ── volume fjkm_api_media                MySQL 9.7 LTS · Redis (facultatif) · reverse proxy · landing · back office construit
 ```
-Les noms d'hôte, ports et en-têtes de sécurité des gabarits `infra/nginx/*.template` sont injectés par `envsubst` à partir de `infra/.env.production` — rien en dur.
+L'image est basée sur **Alpine** (`node:26.14.0-alpine3.25`, la version de `.nvmrc`), s'exécute sans droits (`node`), système de fichiers en lecture seule, sans aucune capacité Linux. Le conteneur n'écoute que sur `127.0.0.1` : seul le reverse proxy du serveur l'atteint. Ce mode (réseau « host ») n'existe que sous Linux.
 
-### 6.2 Étapes
-1. Serveur : Docker, pare-feu (80/443 seulement), utilisateur non root, mises à jour automatiques de sécurité.
-2. DNS : `www`, `admin` (et `api` si utilisé) vers le serveur.
-3. Créer `infra/.env.production` et `apps/*/.env.production` (secrets générés, jamais dans Git ; coffre de secrets ou fichiers `chmod 600`).
-4. Construire les images (Dockerfiles multi-étapes, utilisateur non root, `NODE_ENV=production`) : `docker compose -f infra/docker-compose.prod.yml build`.
-5. Migrer : `docker compose … run --rm api npm run db:migrate` (compte de migration).
-6. Premier administrateur : `docker compose … run --rm api npm run user:create-admin -- --email … --name …`.
-7. `SEED_CONTENT=true npm run db:seed` une fois (contenu historique) ; `SEED_DEMO` reste `false`.
-8. Démarrer : `docker compose … up -d` ; vérifier `/api/v1/health/ready`, la landing, la connexion.
-9. Brancher la supervision externe (moniteur indépendant sur `www` et `/api/v1/health/ready`) et tester l'envoi d'e-mail d'alerte.
-10. Planifier les sauvegardes (`infra/backup/backup.sh` en cron) et **tester une restauration**.
+### 6.2 Ce que l'API attend du serveur
+| Élément | Attendu |
+|---|---|
+| **MySQL** | 9.7 LTS (la version des tests), joignable sur `127.0.0.1:3306` ; jeu de caractères `utf8mb4`, collation `utf8mb4_0900_ai_ci`, fuseau `+00:00`. Une base et un compte applicatif (`DB_NAME`, `DB_USER`, `DB_PASSWORD`) ; un compte de migration facultatif (`DB_MIGRATION_USER`, droits de schéma). Épinglez le paquet (`apt-mark hold`) : une mise à jour de dépôt a déjà fait changer de version majeure sans prévenir. **TLS obligatoire** : en production l'API refuse de démarrer sans `DB_SSL=true` (et `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` y est interdit). Elle doit faire confiance à l'autorité de certification de MySQL : `sudo install -d -m 755 /etc/fjkm && sudo cp /var/lib/mysql/ca.pem /etc/fjkm/mysql-ca.pem` (le certificat que MySQL génère lui-même suffit ; le compose le monte en lecture seule). Testé sur MySQL 9.7 : connexion en TLS 1.3 avec ce fichier, refusée sans lui. |
+| **Redis** | Facultatif. Joignable sur `127.0.0.1`, avec mot de passe, dans `REDIS_URL` (`redis://:<mot de passe>@127.0.0.1:6379`) ; générez le mot de passe en hexadécimal (`openssl rand -hex 24`) : les `/`, `+` et `=` du base64 cassent l'adresse. Sans `REDIS_URL`, le cache est en mémoire du processus. |
+| **Reverse proxy** | HTTPS ; un seul intermédiaire (`TRUST_PROXY=1`) ; `X-Forwarded-For` **remplacé** par l'adresse du client (jamais prolongé) et `X-Forwarded-Proto` transmis ; corps de requête d'au moins `UPLOAD_MAX_BYTES` (8 Mio) sur `/api/v1/` ; l'API et la landing posent leurs propres en-têtes de sécurité (ne pas les doubler). |
+| **Back office** | Construit sur le serveur ou ailleurs (`npm run build -w apps/admin` avec `apps/admin/.env.production`) puis servi en fichiers statiques, avec `index.html` jamais mis en cache et `/api/v1/` relayé vers l'API (même origine : pas de CORS). Politique de contenu : [AUTHENTICATION & SECURITY §9.1](./AUTHENTICATION%20%26%20SECURITY.md). |
+| **Landing** | Node 26, `npm run build -w apps/web` avec `apps/web/.env.production`, lancée par votre superviseur de processus. `API_INTERNAL_URL=http://127.0.0.1:4000/api/v1`. Les variables `NEXT_PUBLIC_*` et `VITE_*` sont **figées à la construction** : reconstruire après un changement. |
+| **Revalidation** | L'API appelle la landing par son adresse publique (`REVALIDATE_URL=https://<www>/api/revalidate`) avec `REVALIDATE_SECRET`, identique des deux côtés. |
+| **Courrier** | Relais SMTP de **Brevo** (`smtp-relay.brevo.com:587`) dans `SMTP_*` ; `MAIL_FROM` d'un domaine dont SPF et DKIM sont configurés chez Brevo. |
 
-### 6.3 Mise à jour (release)
-`git tag vX.Y.Z` → CI : `check` + intégration + E2E + audit + build des images → déploiement : sauvegarde de la base → `db:migrate` → remplacement des conteneurs → vérification de santé → surveillance Sentry. Retour arrière : redéployer l'image précédente (migrations rétro-compatibles) ; en cas de migration destructive, restaurer la sauvegarde.
+### 6.3 Premier déploiement et mises à jour
+Toutes les commandes se lancent depuis la racine du dépôt ; `C="docker compose --env-file infra/.env.production -f infra/docker-compose.prod.yml"`.
+1. **Configuration** (jamais dans Git, `chmod 600`) : `cp infra/.env.production.example infra/.env.production` et `cp apps/api/.env.production.example apps/api/.env.production`. Remplacez les `CHANGE_ME` (secrets : `openssl rand -base64 48`) et les domaines `example.org`. Les exemples `apps/web/.env.production.example` et `apps/admin/.env.production.example` servent à la construction de vos frontends.
+2. **Construire l'image** : `$C build` (la version de l'image vient de `APP_VERSION`).
+3. **Migrer** : `$C run --rm api node dist/db/migrate-run.js`.
+4. **Premier administrateur** (mot de passe saisi au terminal) : `$C run --rm api node dist/cli/create-admin.js --email <adresse> --name "<Nom>"`.
+5. **Contenu historique, une seule fois** : `$C run --rm -e SEED_CONTENT=true api node dist/db/seed/run.js`. `SEED_DEMO` reste `false`. Le seed lit les photos dans `SEED_IMAGES_DIR` : pour les importer, montez leur dossier (`-v /chemin/photos:/seed-images:ro -e SEED_IMAGES_DIR=/seed-images`).
+6. **Démarrer** : `$C up -d`, puis `curl http://127.0.0.1:4000/api/v1/health/ready` (attendu : `{"status":"ok"}`), puis par le domaine. L'état du conteneur : `$C ps` (colonne santé).
+7. **Frontends** : construisez et publiez la landing et le back office comme décrit en 6.2, puis ouvrez le site et le back office.
+8. **Supervision** : branchez un moniteur indépendant du serveur sur `www` et sur `/api/v1/health/ready`, et testez un e-mail d'alerte.
+9. **Sauvegardes** : configurez-les (6.5) et **testez une restauration** avant d'en avoir besoin.
+
+**Mise à jour** : `./infra/backup/backup.sh` → `git pull` (ou `git checkout vX.Y.Z`) → changer `APP_VERSION` → `$C build` → `$C run --rm api node dist/db/migrate-run.js` → `$C up -d` → vérifier la santé. Retour arrière : relancer l'ancienne image (`APP_VERSION` précédente) ; si une migration a posé problème, restaurer la sauvegarde faite juste avant (6.5).
 
 ### 6.4 Intégration continue (`.github/workflows/ci.yml`, résumé)
 ```yaml
@@ -370,6 +376,32 @@ jobs:
     steps: [ …, { run: "npx playwright install --with-deps chromium firefox webkit" }, { run: "npm run test:e2e" } ]
 ```
 Les actions sont **épinglées par SHA** ; Renovate/Dependabot ouvrent les mises à jour. Next.js publie des versions de sécurité planifiées : les appliquer sous 48 h.
+
+### 6.5 Sauvegarde et restauration (manuelles)
+`infra/backup/backup.sh` sauvegarde la **base** (`mysqldump`, copie cohérente sans arrêter le site) et les **photos** (volume `fjkm_api_media`) dans `infra/backup/dumps/` ; `restore.sh` les remet en place. Les deux se lancent à la main.
+
+**Une fois, sur le serveur** : installez le client MySQL (`mysqldump`, `mysql`), puis créez les deux fichiers d'identifiants (les mots de passe ne passent jamais par la ligne de commande) :
+```bash
+sudo install -d -m 700 /etc/fjkm
+sudo sh -c 'umask 077; printf "[client]\nuser=fjkm_backup\npassword=<mot de passe>\n"  > /etc/fjkm/backup.cnf'
+sudo sh -c 'umask 077; printf "[client]\nuser=<compte restauration>\npassword=<mot de passe>\n" > /etc/fjkm/restore.cnf'
+```
+```sql
+-- compte de sauvegarde : lecture seule
+CREATE USER 'fjkm_backup'@'localhost' IDENTIFIED BY '<mot de passe>';
+GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES ON fjkm.* TO 'fjkm_backup'@'localhost';
+GRANT SHOW_ROUTINE ON *.* TO 'fjkm_backup'@'localhost';
+```
+Le compte de restauration doit pouvoir écrire dans la base (celui de migration, ou un compte dédié). Les scripts **refusent** un fichier d'identifiants lisible par d'autres que vous.
+
+```bash
+./infra/backup/backup.sh                 # base + photos        (--no-media : base seulement)
+./infra/backup/restore.sh infra/backup/dumps/fjkm-db-<date>.sql.gz  infra/backup/dumps/fjkm-media-<date>.tar.gz
+```
+- Chaque sauvegarde porte la date UTC dans son nom ; les plus anciennes que `BACKUP_KEEP_DAYS` (14 par défaut ; `0` = ne rien supprimer) sont supprimées. Un échec ne laisse jamais de fichier incomplet.
+- **Chiffrement** facultatif : `BACKUP_PASSPHRASE_FILE=/chemin/phrase.txt ./infra/backup/backup.sh` produit des fichiers `.enc` (AES-256). Gardez la phrase **ailleurs que sur le serveur** ; `restore.sh` la relit avec la même variable.
+- `restore.sh` demande de taper « oui » (ou `--yes`), arrête l'API pendant l'import et la **relance toujours**, même si l'import échoue.
+- Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : **copiez `infra/backup/dumps/` ailleurs** (autre machine, stockage distant).
 
 ---
 

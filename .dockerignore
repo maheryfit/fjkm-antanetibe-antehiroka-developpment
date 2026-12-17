@@ -1,0 +1,23 @@
+# Contexte de construction des images (voir infra/Dockerfile) : rien de ce qui est reconstruit, privé ou inutile.
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/var
+.git
+.github
+.husky
+.idea
+.vscode
+.lighthouseci
+graphify-out
+docs/superpowers
+
+# Secrets : jamais dans le contexte. Les variables du build passent par `--secret` (voir infra/Dockerfile).
+**/.env
+**/.env.*
+
+# Sauvegardes et images de développement.
+infra/backup/dumps
+infra/docker-compose.dev.yml

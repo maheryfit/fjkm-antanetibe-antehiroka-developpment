@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+# Image de DÉVELOPPEMENT, commune à l'API, à la landing et au back office : Node seulement.
+# Le code est monté depuis le poste (rechargement à chaud) et les dépendances vivent dans des volumes nommés, pas dans l'image
+# (voir infra/docker-compose.dev.yml). Pour la production, voir infra/Dockerfile.
+ARG NODE_IMAGE=node:26.14.0-alpine3.25
+FROM ${NODE_IMAGE}
+RUN apk upgrade --no-cache
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+# Dossiers qui reçoivent un volume de dépendances : ils appartiennent à l'utilisateur « node », un volume neuf en hérite.
+RUN mkdir -p /app/node_modules \
+      /app/apps/api/node_modules /app/apps/web/node_modules /app/apps/admin/node_modules \
+      /app/packages/config/node_modules /app/packages/contracts/node_modules /app/packages/design-tokens/node_modules \
+      /app/packages/i18n/node_modules /app/packages/ui/node_modules \
+ && chown -R node:node /app
+USER node
