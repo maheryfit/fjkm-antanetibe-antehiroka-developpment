@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
+import { adminEnv } from '../../config/env';
 import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
 import styles from '../manage.module.css';
 import { Pagination } from '../Pagination';
@@ -93,7 +94,7 @@ export function TranslationsPage() {
         <Checkbox label={t('outdatedOnly')} checked={filters.outdated} onChange={(outdated) => change({ outdated })} />
       </div>
       <p className={styles.hint}>{t('coverage', totals)}</p>
-      <BatchPanel locale={locale} entityType={filters.entityType} />
+      {adminEnv().translation.suggestEnabled && <BatchPanel locale={locale} entityType={filters.entityType} />}
       {queue.error && (
         <div className={styles.alert} role="alert">
           <span>{errorText(queue.error)}</span>

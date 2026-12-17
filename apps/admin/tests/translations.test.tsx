@@ -147,6 +147,9 @@ describe('file de travail des traductions', () => {
 });
 
 describe('éditeur côte à côte', () => {
+  // La suggestion est masquée par défaut : ces tests exercent la fonction réactivée.
+  beforeEach(() => void vi.stubEnv('VITE_TRANSLATION_SUGGEST_ENABLED', 'true'));
+
   it('montre le texte source à côté de chaque champ, avec la limite de longueur', async () => {
     open();
     await openRecord('RAKOTO I');
@@ -232,6 +235,7 @@ describe('éditeur côte à côte', () => {
 
 describe('lot « suggérer les manquantes »', () => {
   const b = l.batch;
+  beforeEach(() => void vi.stubEnv('VITE_TRANSLATION_SUGGEST_ENABLED', 'true'));
 
   it('lance le lot pour la langue et le type choisis, suit l’avancement puis résume et rafraîchit la file', async () => {
     vi.stubEnv('VITE_TRANSLATION_BATCH_POLL_SECONDS', '1');
@@ -268,5 +272,41 @@ describe('lot « suggérer les manquantes »', () => {
     open();
     await screen.findByText('RAKOTO I');
     expect(screen.queryByRole('button', { name: b.start })).toBeNull();
+  });
+});
+
+describe('suggestion automatique masquée par défaut', () => {
+  let touched: string[];
+  beforeEach(() => {
+    touched = [];
+    server.events.on('request:start', ({ request }) => void touched.push(new URL(request.url).pathname.replace('/api/v1', '')));
+  });
+  afterEach(() => server.events.removeAllListeners());
+
+  it.each([
+    ['sans l’option', undefined],
+    ['avec l’option à « false »', 'false'],
+  ])('la file n’offre ni le lot ni son état %s, et n’appelle pas son API', async (_label, value) => {
+    if (value !== undefined) vi.stubEnv('VITE_TRANSLATION_SUGGEST_ENABLED', value);
+    open();
+    await screen.findByText('RAKOTO I');
+    expect(screen.queryByRole('button', { name: l.batch.start })).toBeNull();
+    expect(touched.filter((path) => path.includes('batch-suggest'))).toEqual([]);
+  });
+
+  it('une fiche garde ses autres actions mais n’offre plus « Suggérer une traduction »', async () => {
+    open();
+    await openRecord('RAKOTO I');
+    await target('Rôle');
+    expect(screen.queryByRole('button', { name: l.suggest })).toBeNull();
+    expect(screen.getByRole('button', { name: l.save })).toBeTruthy();
+    expect(screen.getByRole('button', { name: l.approve })).toBeTruthy();
+    expect(touched.filter((path) => path.endsWith('/suggest'))).toEqual([]);
+  });
+
+  it('avec l’option à « true », le bouton et le lot reviennent', async () => {
+    vi.stubEnv('VITE_TRANSLATION_SUGGEST_ENABLED', 'true');
+    open();
+    expect(await screen.findByRole('button', { name: l.batch.start })).toBeTruthy();
   });
 });
