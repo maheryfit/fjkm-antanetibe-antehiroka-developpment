@@ -177,7 +177,7 @@ dialog{border:0;padding:0;color:var(--ink)}dialog::backdrop{background:color-mix
 .tbl td .muted{white-space:nowrap}
 
 /* Chart.js (canvas) */
-.cv{position:relative;width:100%}.cv canvas{display:block;outline-offset:3px}
+.cv{position:relative;width:100%}.cv canvas{display:block;max-width:100%;outline-offset:3px}
 .cv canvas:focus-visible{outline:3px solid var(--ink);border-radius:var(--radius-control)}
 .spark{flex:none;position:relative;width:112px;height:40px}
 .pie__cv{max-width:260px;width:100%;margin:0 auto}
