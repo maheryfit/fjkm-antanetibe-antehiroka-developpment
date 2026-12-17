@@ -289,3 +289,8 @@ dialog{border:0;padding:0;color:var(--ink)}dialog::backdrop{background:color-mix
 a.btn{text-decoration:none}a.btn:not(.btn--primary){color:inherit}
 .mgap{margin-top:16px}
 .mform{margin-top:12px}.mform__set{border:0;margin:0;padding:0;min-inline-size:0}.mform__f{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+/* Écrans tactiles : 44 px minimum (DESIGN.md §6). */
+@media (pointer:coarse){
+  .btn,.btn--sm,.seg button,.seg--sm button,.chip,.msel__b,.langs summary,.langs ul button,.th,.nav__i{min-height:var(--control-height-md)}
+  .ib{width:var(--control-height-md);height:var(--control-height-md)}
+}

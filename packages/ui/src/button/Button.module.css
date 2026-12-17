@@ -47,6 +47,7 @@
 }
 
 @media (pointer: coarse) {
+  .button,
   .button[data-size='sm'] {
     min-height: var(--control-height-md);
   }

@@ -78,7 +78,7 @@ export function LanguagesPage() {
     },
     {
       key: 'actions',
-      header: '',
+      header: t('column.actions'),
       cell: (row) =>
         may && !row.isSource ? (
           <span className={styles.actions}>

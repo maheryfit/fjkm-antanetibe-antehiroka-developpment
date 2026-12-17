@@ -27,7 +27,8 @@
   font: inherit;
 }
 
-.input:focus-visible {
+.input:focus-visible,
+.input:focus-within {
   outline: var(--border-width-strong) solid var(--color-focus-ring);
   outline-offset: var(--space-1);
 }

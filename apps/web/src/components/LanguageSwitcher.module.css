@@ -75,6 +75,14 @@
   color: var(--color-on-action);
 }
 
+/* Touch screens : 44 px minimum (DESIGN.md §6). */
+@media (pointer: coarse) {
+  .toggle,
+  .link {
+    min-block-size: var(--control-height-md);
+  }
+}
+
 /* In the burger panel the menu starts on the left edge. */
 @media (max-width: 767px) {
   .nav {

@@ -523,7 +523,7 @@
     "deleteText": "Fafana miaraka aminy ny mitovy hevitra aminy. Tsy miova ny fandikana efa nosoratana."
   },
   "languages": {
-    "column": { "code": "Kaody", "name": "Fiteny", "state": "Toe-javatra", "fallback": "Fiteny fanampiny" },
+    "column": { "code": "Kaody", "name": "Fiteny", "state": "Toe-javatra", "fallback": "Fiteny fanampiny", "actions": "Hetsika" },
     "source": "Fiteny fototra",
     "public": "Misokatra amin'ny daholobe",
     "notPublic": "Tsy misokatra amin'ny daholobe",
@@ -566,7 +566,7 @@
       "nothing": "Tsy misy lahatsoratra hadika amin'izany sivana izany.",
       "started": "Natomboka ny andiany."
     },
-    "column": { "title": "Lahatsoratra", "type": "Karazana", "state": "Toe-javatra" },
+    "column": { "title": "Lahatsoratra", "type": "Karazana", "state": "Toe-javatra", "actions": "Hetsika" },
     "state": { "missing": "Tsy mbola voadika", "draft": "Volavola", "machine": "Nadika ho azy (hojerena)", "approved": "Voamarina" },
     "outdated": "Efa lany daty",
     "type": {

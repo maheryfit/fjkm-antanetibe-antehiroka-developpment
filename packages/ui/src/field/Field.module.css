@@ -24,7 +24,9 @@
   border-color: var(--color-text-muted);
 }
 
-.control:focus-visible {
+/* `:focus-within` : un champ date ou mois a un focus interne (jour, mois, année) que `:focus-visible` ne rapporte pas à l'hôte. */
+.control:focus-visible,
+.control:focus-within {
   outline: 3px solid color-mix(in srgb, var(--color-action-accent) 45%, transparent);
   border-color: var(--color-action);
 }

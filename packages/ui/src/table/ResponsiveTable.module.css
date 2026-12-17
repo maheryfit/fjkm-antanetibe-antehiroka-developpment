@@ -55,6 +55,13 @@
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  .sort {
+    min-block-size: var(--control-height-md);
+    min-inline-size: var(--control-height-md);
+  }
+}
+
 .sort:focus-visible {
   outline: var(--border-width-strong) solid var(--color-focus-ring);
   outline-offset: var(--border-width-strong);

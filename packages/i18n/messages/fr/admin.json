@@ -523,7 +523,7 @@
     "deleteText": "Ses équivalents sont supprimés avec lui. Les traductions déjà saisies ne changent pas."
   },
   "languages": {
-    "column": { "code": "Code", "name": "Langue", "state": "État", "fallback": "Langue de repli" },
+    "column": { "code": "Code", "name": "Langue", "state": "État", "fallback": "Langue de repli", "actions": "Actions" },
     "source": "Langue source",
     "public": "Publique",
     "notPublic": "Non publique",
@@ -566,7 +566,7 @@
       "nothing": "Aucune fiche à traduire pour ces filtres.",
       "started": "Lot lancé."
     },
-    "column": { "title": "Fiche", "type": "Type", "state": "État" },
+    "column": { "title": "Fiche", "type": "Type", "state": "État", "actions": "Actions" },
     "state": { "missing": "Manque", "draft": "Brouillon", "machine": "Machine (à relire)", "approved": "Approuvé" },
     "outdated": "Périmé",
     "type": {

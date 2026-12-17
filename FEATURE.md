@@ -44,7 +44,7 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 | LP-12 | SEO complet | Titres/descriptions par page, Open Graph, URL canoniques, `sitemap.xml` (via `/public/sitemap`), `robots.txt`, données structurées (organisation, lieu de culte) | M | ✅ Fait | P3 | PRD §7 |
 | LP-13 | Revalidation à la demande | Publication/dépublication/suppression ⇒ webhook ⇒ pages mises à jour **< 60 s** | M | ✅ Fait | P3 | RF-3 (6), ADR ISR |
 | LP-14 | Consentement et mesure d'audience | Bandeau de consentement ; GA4 chargé **seulement après accord** ; événements « clic bouton » pour la performance des actions | M | ✅ Fait (P4) | P4 | RF-5, E15 |
-| LP-15 | Accessibilité et mouvement réduit | WCAG 2.2 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | 🔨 À faire | P6 | DESIGN §6 |
+| LP-15 | Accessibilité et mouvement réduit | WCAG 2.2 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | ✅ Fait (passe automatisée ; lecteur d'écran à faire à la main) | P6 | DESIGN §6 |
 | LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
 | LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | ✅ Fait | P3 | — |
 | LP-18 | Mesure des performances réelles (RUM) | Web Vitals de Next envoyés à GA4 après accord ; Sentry (front) | S | ✅ Fait | P5 | ADR monitoring |
@@ -181,7 +181,7 @@ Même modèle pour chaque ressource : **liste** (recherche insensible aux accent
 | ID | Fonctionnalité | Détail | Prio | Statut | Phase | Réf. |
 |---|---|---|---|---|---|---|
 | BO-80 | Mise en page responsive | Tableaux → cartes en mobile (390 px), menu en tiroir, aucun défilement horizontal | M | ✅ Proto | P6 | PRD §7 |
-| BO-81 | Accessibilité | WCAG 2.2 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | 🔨 À faire | P6 | DESIGN §6 |
+| BO-81 | Accessibilité | WCAG 2.2 AA ; clavier ; focus ; `aria-live` ; axe en CI | M | ✅ Fait (passe automatisée ; lecteur d'écran à faire à la main) | P6 | DESIGN §6 |
 | BO-82 | Système de design et jetons | `packages/design-tokens` + `packages/ui` | M | ✅ Fait (`packages/design-tokens`, `packages/ui`) | P0 | DESIGN |
 | BO-83 | Textes dans des fichiers de langue | `packages/i18n` (`mg`, `fr`, `en`, ICU), aucune chaîne en dur, `i18n:check` (parité des clés) en CI | M | ✅ Fait (`packages/i18n`, `i18n:check` en CI) | P0 | DESIGN §5, ADR-011 |
 | BO-84 | Suivi des erreurs front | `@sentry/react` (performances par son intégration de navigation) ; `requestId` affiché dans les pannes du serveur | M | ✅ Fait | P5 | ARCH ADR-007 |
