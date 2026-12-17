@@ -74,6 +74,13 @@
   border-radius: var(--radius-sm);
 }
 
+.group > summary {
+  min-block-size: var(--control-height-md);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
 .photos {
   display: grid;
   gap: var(--space-4);

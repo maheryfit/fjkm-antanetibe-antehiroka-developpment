@@ -6,6 +6,7 @@ import { seedContent } from './content.js';
 import { seedExtras } from './extras.js';
 import { seedPlaces } from './places.js';
 import { seedSite } from './site.js';
+import { seedTranslations } from './translations.js';
 import { seedReference } from './reference.js';
 
 const logger = createLogger(config);
@@ -19,6 +20,7 @@ try {
     await seedSite(database.db);
     logger.info('profil et textes du site chargés');
     logger.info(await seedExtras(database.db, newId, config), 'pages des sampana et photos chargées');
+    logger.info(await seedTranslations(database.db), 'traductions du contenu chargées (état « machine », à relire)');
   }
 } finally {
   await database.close();

@@ -365,6 +365,8 @@ Environnement : API + landing + back office réels, base MySQL jetable (Testcont
 
 **Accessibilité** : `@axe-core/playwright` sur chaque page clé **et dans chaque langue publique** (aucune violation `serious`/`critical` ; règle `html-has-lang`, `valid-lang`) + parcours clavier complet de la connexion, d'un formulaire et du sélecteur de langue (focus visible, ordre logique, piège de focus des dialogues, Échap).
 
+`e2e/accessibility.spec.ts` (Chromium) automatise cette passe sur 6 pages de la landing et 10 pages du back office : axe WCAG 2.2 AA + bonnes pratiques (sans attendre la fin des animations d'entrée, il mesurerait des couleurs à moitié transparentes), parcours à la touche Tab (pas de piège, focus visible, les champs date/mois ayant plusieurs arrêts internes), `prefers-reduced-motion` (aucune animation ni transition > 0,011 s), absence de défilement horizontal à 320 px, `lang`/`dir` de la landing et cibles tactiles ≥ 44 px mesurées en `pointer: coarse` sur la taille de mise en page. Reste à faire à la main avant la production : passage au lecteur d'écran.
+
 **Performance (landing)** : Lighthouse CI en mode mobile simulé 4G, **sur `/mg`, `/fr` et `/en`** — LCP ≤ 2,5 s, CLS ≤ 0,1, accessibilité ≥ 95, SEO ≥ 95 (hreflang valide) ; budget de JS initial vérifié.
 
 ---

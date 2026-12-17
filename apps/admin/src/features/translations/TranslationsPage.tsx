@@ -60,7 +60,7 @@ export function TranslationsPage() {
     { key: 'state', header: t('column.state'), cell: (row) => <StateBadges status={row.reviewStatus} outdated={row.isOutdated} /> },
     {
       key: 'open',
-      header: '',
+      header: t('column.actions'),
       cell: (row) => (
         <Button variant="secondary" size="sm" onClick={() => setOpen({ entityType: row.entityType, entityId: row.entityId, title: row.title })}>
           {t('open')}

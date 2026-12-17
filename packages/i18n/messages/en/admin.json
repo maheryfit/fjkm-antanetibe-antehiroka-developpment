@@ -523,7 +523,7 @@
     "deleteText": "Its equivalents are deleted with it. Translations already entered do not change."
   },
   "languages": {
-    "column": { "code": "Code", "name": "Language", "state": "Status", "fallback": "Fallback language" },
+    "column": { "code": "Code", "name": "Language", "state": "Status", "fallback": "Fallback language", "actions": "Actions" },
     "source": "Source language",
     "public": "Public",
     "notPublic": "Not public",
@@ -566,7 +566,7 @@
       "nothing": "No entry to translate for these filters.",
       "started": "Batch started."
     },
-    "column": { "title": "Record", "type": "Type", "state": "Status" },
+    "column": { "title": "Record", "type": "Type", "state": "Status", "actions": "Actions" },
     "state": { "missing": "Missing", "draft": "Draft", "machine": "Machine (to review)", "approved": "Approved" },
     "outdated": "Outdated",
     "type": {
