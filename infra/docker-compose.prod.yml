@@ -25,8 +25,18 @@ services:
     environment:
       NODE_ENV: production
       API_HOST: 127.0.0.1
+      # L'API se connecte à MySQL en TLS (DB_SSL=true, exigé en production) : elle doit faire confiance à son autorité de certification.
+      NODE_EXTRA_CA_CERTS: /etc/fjkm/mysql-ca.pem
     volumes:
       - api_media:/app/apps/api/var/media
+      # `sudo cp /var/lib/mysql/ca.pem /etc/fjkm/mysql-ca.pem` sur le serveur. Le fichier doit exister : sinon Docker refuse de démarrer
+      # le conteneur (au lieu de créer un dossier à sa place).
+      - type: bind
+        source: /etc/fjkm/mysql-ca.pem
+        target: /etc/fjkm/mysql-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
     read_only: true
     tmpfs: ['/tmp']
     cap_drop: [ALL]
