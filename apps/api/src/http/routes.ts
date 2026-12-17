@@ -52,6 +52,8 @@ export interface RouteDef {
   /** `origin-only` : pas de jeton CSRF (rafraîchissement et déconnexion). */
   csrf?: 'origin-only';
   limit?: 'auth' | 'private' | 'upload' | 'public' | 'actions';
+  /** Création rejouable : honore l'en-tête `Idempotency-Key` (API.md §1.6). Sans l'en-tête, la route se comporte comme avant. */
+  idempotent?: boolean;
   /** Corps `multipart/form-data`, lu après les contrôles d'accès. */
   multipart?: boolean;
   body?: z.ZodType;

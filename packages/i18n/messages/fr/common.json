@@ -70,6 +70,8 @@
     "TRANSLATION_PROVIDER_UNAVAILABLE": "Service de traduction indisponible.",
     "AUTH_ACCOUNT_LOCKED": "Compte verrouillé temporairement. Réessayez dans {seconds} s.",
     "PRECONDITION_REQUIRED": "Rechargez la page puis réessayez.",
+    "IDEMPOTENCY_IN_PROGRESS": "Cet envoi est déjà en cours de traitement. Patientez un instant.",
+    "IDEMPOTENCY_KEY_REUSED": "Cet envoi a déjà été fait avec d'autres données. Rechargez la page puis réessayez.",
     "RATE_LIMITED": "Trop de demandes. Patientez un instant.",
     "INTERNAL_ERROR": "Une erreur interne est survenue.",
     "NOT_READY": "Le service n’est pas prêt.",

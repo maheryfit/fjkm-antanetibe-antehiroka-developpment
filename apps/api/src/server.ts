@@ -38,7 +38,7 @@ const app = createApp({
   config,
   logger,
   checkDb: () => database.ping(config.http.readyTimeoutMs),
-  routes: (router) => mount(router, definitions, shared),
+  routes: (router) => mount(router, definitions, { ...shared, logger }),
   recordError: (failure) => {
     captureFailure(failure.error, { request_id: failure.requestId ?? '', route: failure.path });
     return record(failure);

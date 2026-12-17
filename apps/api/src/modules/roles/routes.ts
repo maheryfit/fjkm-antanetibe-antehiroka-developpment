@@ -11,6 +11,7 @@ export function roleRoutes(service: RoleService): RouteDef[] {
     route({
       method: 'post',
       path: '/roles',
+      idempotent: true,
       access: may('create'),
       body: roleCreateSchema,
       handler: async (context) => ({ status: 201, data: await service.create(context.auth, context.body, metaOf(context)) }),

@@ -70,6 +70,8 @@
     "TRANSLATION_PROVIDER_UNAVAILABLE": "Tsy misy ny serivisy fandikan-teny.",
     "AUTH_ACCOUNT_LOCKED": "Voahidy vetivety ny fidirana. Andramo indray afaka {seconds} segondra.",
     "PRECONDITION_REQUIRED": "Avereno vakina ny pejy dia andramo indray.",
+    "IDEMPOTENCY_IN_PROGRESS": "Efa eo am-pikarakarana ity fangatahana ity. Miandrasa kely.",
+    "IDEMPOTENCY_KEY_REUSED": "Efa nalefa tamin'ny angona hafa ity fangatahana ity. Avereno vakina ny pejy dia andramo indray.",
     "RATE_LIMITED": "Betsaka loatra ny fangatahana. Andraso kely.",
     "INTERNAL_ERROR": "Nisy olana tao amin’ny rafitra.",
     "NOT_READY": "Mbola tsy vonona ny serivisy.",

@@ -32,6 +32,7 @@ export function groupAdminRoutes({ db, clock, logger, revalidator }: ContentDepe
     route({
       method: 'post',
       path: '/groups',
+      idempotent: true,
       access: { module: 'olona', action: 'edit' },
       body: groupCreateSchema,
       handler: async (context) => {

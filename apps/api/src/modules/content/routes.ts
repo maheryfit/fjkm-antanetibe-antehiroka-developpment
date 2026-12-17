@@ -18,6 +18,7 @@ export function resourceRoutes(def: ResourceDef, service: ResourceService): Rout
     route({
       method: 'post',
       path: def.path,
+      idempotent: true,
       access: may('create'),
       body: def.createSchema,
       handler: async (context) => ({ status: 201, ...versioned(await service.create(context.auth, context.body as Input, metaOf(context))) }),

@@ -1,6 +1,6 @@
 import { MS_PER_DAY } from '@fjkm/contracts';
 import { lt, or } from 'drizzle-orm';
-import { auditLog, jobRuns, sessions, userTokens } from '../db/schema/index.js';
+import { auditLog, idempotencyKeys, jobRuns, sessions, userTokens } from '../db/schema/index.js';
 import { purgeDeleted, type PurgeDependencies } from '../modules/content/purge.js';
 import { purgeLogs } from '../modules/logs/purge.js';
 import { purgeMonitoring } from '../modules/monitoring/purge.js';
@@ -20,6 +20,8 @@ export async function purgeAll(deps: PurgeDependencies) {
     .where(or(lt(sessions.revokedAt, sessionLimit), lt(sessions.idleExpiresAt, sessionLimit), lt(sessions.absoluteExpiresAt, sessionLimit)));
   const [tokens] = await db.delete(userTokens).where(lt(userTokens.expiresAt, before(retention.tokenDays)));
   const [audit] = await db.delete(auditLog).where(lt(auditLog.ts, before(retention.auditDays)));
+  // Une clé d'idempotence expirée ne rejoue plus rien : elle n'a plus aucune raison d'être gardée.
+  const [keys] = await db.delete(idempotencyKeys).where(lt(idempotencyKeys.expiresAt, clock()));
   // L'historique des tâches suit la durée des mesures de supervision.
   const [runs] = await db.delete(jobRuns).where(lt(jobRuns.startedAt, before(retention.monitorDays)));
 
@@ -30,6 +32,7 @@ export async function purgeAll(deps: PurgeDependencies) {
     sessions: gone.affectedRows,
     tokens: tokens.affectedRows,
     audit: audit.affectedRows,
+    idempotencyKeys: keys.affectedRows,
     runs: runs.affectedRows,
   };
 }

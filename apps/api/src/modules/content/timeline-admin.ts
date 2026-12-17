@@ -68,6 +68,7 @@ export function timelineAdminRoutes({ db, clock, logger, revalidator }: ContentD
       route({
         method: 'post',
         path: `/timelines/${key}/categories`,
+        idempotent: true,
         access: { module, action: 'edit' },
         body: categoryCreateSchema,
         handler: async (context) => {

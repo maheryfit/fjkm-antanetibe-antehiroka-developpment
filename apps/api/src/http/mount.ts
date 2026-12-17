@@ -1,6 +1,7 @@
 import cookieParser from 'cookie-parser';
 import type { RequestHandler, Response, Router } from 'express';
 import type { Config } from '../config/env.js';
+import type { Logger } from 'pino';
 import type { Database } from '../db/client.js';
 import type { Clock } from '../lib/clock.js';
 import { AppError } from '../lib/errors.js';
@@ -11,6 +12,7 @@ import { requireOrigin } from '../middleware/origin.js';
 import { byAddress, bySession, byUser } from '../middleware/rate-limit.js';
 import { multipartBody } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
+import { createIdempotency, fingerprintOf, idempotencyKeyOf, REPLAYED_HEADER } from './idempotency.js';
 import type { Context, Reply, RouteDef } from './routes.js';
 
 export interface MountDependencies {
@@ -18,6 +20,7 @@ export interface MountDependencies {
   db: Database;
   clock: Clock;
   permissions: PermissionCache;
+  logger?: Logger | undefined;
 }
 
 const SAFE_METHODS = new Set(['get']);
@@ -33,6 +36,7 @@ const sendFile = (res: Response, { root, name, headers }: NonNullable<Reply['fil
 /** Seul endroit qui enregistre des routes : la chaîne de contrôle découle de la déclaration. */
 export function mount(router: Router, definitions: readonly RouteDef[], deps: MountDependencies): void {
   const { config, db, clock, permissions } = deps;
+  const idempotency = createIdempotency({ config, db, clock, logger: deps.logger });
   const parseCookies = cookieParser();
   const origin = requireOrigin(config.security.allowedOrigins);
   const session = authenticate(config, db, clock);
@@ -80,7 +84,16 @@ export function mount(router: Router, definitions: readonly RouteDef[], deps: Mo
         userAgent: req.get('user-agent')?.slice(0, 255) ?? null,
         requestId: String(res.locals.requestId),
       };
-      const reply = await def.handler(context);
+      // Une création rejouable avec la même clé ne s'exécute qu'une fois : la suivante reçoit la même réponse.
+      const key = def.idempotent ? idempotencyKeyOf(req) : undefined;
+      let reply: Reply | undefined;
+      if (key) {
+        const outcome = await idempotency.run(context.auth.userId, key, await fingerprintOf(def, context), () => def.handler(context));
+        reply = outcome.reply;
+        if (outcome.replayed) res.setHeader(REPLAYED_HEADER, 'true');
+      } else {
+        reply = await def.handler(context);
+      }
       if (reply?.cache) res.setHeader('Cache-Control', `public, max-age=${reply.cache.maxAge}, stale-while-revalidate=${reply.cache.stale}`);
       if (reply?.language) res.setHeader('Content-Language', reply.language);
       if (reply?.raw !== undefined) {

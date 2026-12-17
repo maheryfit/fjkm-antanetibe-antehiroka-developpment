@@ -505,6 +505,24 @@ CREATE TABLE job_runs (              -- historique des tâches planifiées (anal
 ) ENGINE=InnoDB;
 ```
 
+```sql
+CREATE TABLE idempotency_keys (      -- clés d'idempotence des créations (API.md §1.4)
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  idem_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,   -- valeur choisie par le client, sensible à la casse
+  fingerprint CHAR(64) CHARACTER SET ascii NOT NULL,                      -- SHA-256 de (méthode, route, paramètres, corps)
+  state ENUM('processing','done') NOT NULL,
+  response_status INT UNSIGNED NULL,
+  response JSON NULL,                                                     -- data, meta, etag rejoués
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  expires_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_idempotency_user_key (user_id, idem_key),
+  KEY ix_idempotency_expires (expires_at),
+  CONSTRAINT fk_idempotency_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+```
+
 ### 3.5 Supervision
 
 ```sql
@@ -613,6 +631,7 @@ Règle : toute nouvelle requête de liste doit venir avec son index et un test `
 | `monitor_results` | `MONITOR_RETENTION_DAYS` | 400 jours |
 | `sessions` révoquées/expirées | `SESSION_PURGE_DAYS` | 30 jours |
 | `user_tokens` expirés | `TOKEN_PURGE_DAYS` | 7 jours |
+| `idempotency_keys` expirées | `IDEMPOTENCY_TTL_HOURS` (durée de vie à la création) | 24 heures |
 | Éléments supprimés logiquement | `SOFT_DELETE_PURGE_DAYS` | 30 jours (puis suppression définitive + médias) |
 | `audit_log` | `AUDIT_RETENTION_DAYS` | 730 jours |
 | `content_translations` d'une fiche purgée | suit `SOFT_DELETE_PURGE_DAYS` | supprimées avec la fiche (jamais avant) |

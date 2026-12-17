@@ -195,6 +195,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `MONITOR_DEFAULT_SLOW_MS` · `MONITOR_DEFAULT_UPTIME_MIN` · `MONITOR_DEFAULT_SSL_DAYS` | `1000` · `99.5` · `14` | Valeurs initiales de `settings` |
 | `MONITOR_RETENTION_DAYS` | `400` | |
 | `LOG_RETENTION_DAYS_CONNECTION` · `LOG_RETENTION_DAYS_ERRORS` · `AUDIT_RETENTION_DAYS` · `SESSION_PURGE_DAYS` · `TOKEN_PURGE_DAYS` · `SOFT_DELETE_PURGE_DAYS` | `90` · `180` · `730` · `30` · `7` · `30` | [DATABASE.md](./DATABASE.md#6-rétention-tâche-purge) |
+| `IDEMPOTENCY_TTL_HOURS` · `IDEMPOTENCY_LOCK_SECONDS` | `24` · `60` | Clé d'idempotence ([API.md §1.4](./API.md#14-idempotence-des-créations)) : durée pendant laquelle la réponse d'une création est rejouée, puis délai après lequel une création restée « en cours » (processus arrêté) est reprise |
 | `EXPORT_MAX_ROWS` | `50000` | |
 | `REVALIDATE_URL` * · `REVALIDATE_SECRET` * · `REVALIDATE_TIMEOUT_MS` | `http://localhost:3000/api/revalidate` · · `3000` | Webhook vers la landing (en-tête `X-Revalidate-Secret`) ; coupure au délai, l'échec est seulement journalisé |
 | `SENTRY_DSN` | *(vide en local)* | Vide ⇒ Sentry inactif |
