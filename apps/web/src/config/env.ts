@@ -9,6 +9,7 @@ const DEFAULT_COOKIE_DAYS = 365;
 const MAX_COOKIE_DAYS = 400;
 const DEFAULT_CONSENT_COOKIE_NAME = 'fjkm_consent';
 const DEFAULT_CONSENT_COOKIE_DAYS = 180;
+const DEFAULT_SCENE_IDLE_TIMEOUT_MS = 3000;
 const DEFAULT_BUTTON_EVENT = 'button_click';
 const DEFAULT_BUTTON_PARAM = 'button_name';
 
@@ -36,6 +37,8 @@ const schema = z.object({
   NEXT_PUBLIC_CONSENT_REQUIRED: flag('true'),
   NEXT_PUBLIC_CONSENT_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).default(DEFAULT_CONSENT_COOKIE_NAME),
   NEXT_PUBLIC_CONSENT_COOKIE_DAYS: positive(DEFAULT_CONSENT_COOKIE_DAYS).pipe(z.number().max(MAX_COOKIE_DAYS)),
+  // Attente maximale de l'inactivité du navigateur avant de charger les scènes 3D et les animations (voir config/scenes.ts).
+  NEXT_PUBLIC_SCENE_IDLE_TIMEOUT_MS: positive(DEFAULT_SCENE_IDLE_TIMEOUT_MS),
   // Doivent correspondre à ANALYTICS_BUTTON_EVENT_NAME et ANALYTICS_BUTTON_PARAM de l'API.
   NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME: eventName(DEFAULT_BUTTON_EVENT),
   NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM: eventName(DEFAULT_BUTTON_PARAM),
@@ -72,6 +75,7 @@ export function parseWebEnv(env: Record<string, string | undefined>) {
       buttonEvent: e.NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME,
       buttonParam: e.NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM,
     },
+    sceneIdleTimeoutMs: e.NEXT_PUBLIC_SCENE_IDLE_TIMEOUT_MS,
     sentry: { publicDsn: e.NEXT_PUBLIC_SENTRY_DSN, dsn: e.SENTRY_DSN },
     port: e.WEB_PORT,
   };

@@ -13,6 +13,7 @@ import { Analytics } from '../../consent/Analytics';
 import { ConsentBanner } from '../../consent/ConsentBanner';
 import { ConsentProvider } from '../../consent/ConsentProvider';
 import { ManageConsent } from '../../consent/ManageConsent';
+import { parseChoice } from '../../consent/storage';
 import { WebVitals } from '../../consent/WebVitals';
 import { SiteFooter } from '../../components/SiteFooter';
 import { SiteHeader } from '../../components/SiteHeader';
@@ -60,14 +61,17 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
   const common = await getTranslations({ locale, namespace: 'common' });
   const site = await loadSendoff(locale);
   const { analytics } = webEnv();
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get('x-nonce') ?? undefined;
   const measured = Boolean(analytics.measurementId);
+  // Le choix de mesure est lu ici : le bandeau part dans le HTML et n'attend plus l'hydratation (LCP).
+  const consentChoice = parseChoice(requestHeaders.get('cookie') ?? '', analytics.cookie.name);
 
   return (
     <html lang={locale} dir={language.direction} className={`js ${lora.variable} ${openSans.variable}`}>
       <body>
         <NextIntlClientProvider>
-          <ConsentProvider enabled={measured} consentRequired={analytics.consentRequired} cookie={analytics.cookie}>
+          <ConsentProvider enabled={measured} consentRequired={analytics.consentRequired} cookie={analytics.cookie} initialChoice={consentChoice}>
             {analytics.measurementId && (
               <>
                 <Analytics measurementId={analytics.measurementId} nonce={nonce} buttonEvent={analytics.buttonEvent} buttonParam={analytics.buttonParam} />

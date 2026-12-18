@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import type { SceneApi } from './scenes/hero.js';
+import { sceneIdleTimeoutMs } from '../config/scenes';
+import { whenIdle } from './idle';
 import { useReducedMotion } from './useReducedMotion';
 import { hasWebGL } from './webgl';
 
@@ -30,7 +32,10 @@ export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Optio
     const hostElement = host.current;
     const canvasElement = canvas.current;
     if (reduced || !hostElement || !canvasElement || !hasWebGL()) return undefined;
+    // Le conteneur scintille (site.css) tant que la scène n'a pas démarré ; sans scène (mouvement réduit, pas de WebGL) rien ne s'affiche.
+    hostElement.dataset.scene = 'pending';
     let cancelled = false;
+    let cancelIdle = () => {};
     let requested = false;
     let onScreen = false;
     let scene: S | undefined;
@@ -55,26 +60,33 @@ export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Optio
             return;
           }
           scene = created;
+          delete hostElement.dataset.scene;
           detach = onReady?.(created) ?? detach;
           resize = new ResizeObserver(() => created.resize());
           resize.observe(hostElement);
           run(created);
         })
         // Un décor qui échoue ne casse pas la page : l'erreur est signalée au navigateur (et à la supervision).
-        .catch((error: unknown) => window.reportError?.(error));
+        .catch((error: unknown) => {
+          delete hostElement.dataset.scene;
+          window.reportError?.(error);
+        });
 
     const visibility = new IntersectionObserver((entries) => {
       onScreen = entries.some((entry) => entry.isIntersecting);
       if (scene) run(scene);
       else if (onScreen && !requested) {
         requested = true;
-        mount();
+        // Après le chargement et l'hydratation : la 3D ne retarde ni le premier rendu ni la bannière de consentement.
+        cancelIdle = whenIdle(mount, sceneIdleTimeoutMs);
       }
     });
     visibility.observe(hostElement);
 
     return () => {
       cancelled = true;
+      cancelIdle();
+      delete hostElement.dataset.scene;
       visibility.disconnect();
       resize?.disconnect();
       detach();

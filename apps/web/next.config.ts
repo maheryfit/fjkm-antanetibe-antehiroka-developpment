@@ -18,6 +18,9 @@ const config: NextConfig = {
   transpilePackages: ['@fjkm/ui'],
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
+  // Les pages ont un squelette d'attente (loading.tsx) : Next enverrait alors <title> et la description APRÈS </head>, là où
+  // Lighthouse et la plupart des outils d'aperçu ne les lisent pas. Toute requête reçoit donc les métadonnées dans <head>.
+  htmlLimitedBots: /.*/,
   // Les consignes des agents vivent dans AGENTS.md à la racine ; pas de fichier généré ici.
   agentRules: false,
   experimental: { agentUpgrade: false },

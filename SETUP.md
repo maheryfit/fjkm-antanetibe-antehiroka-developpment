@@ -223,6 +223,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | public | `G-XXXXXXXXXX` | Vide ⇒ aucun script, aucun bandeau, aucun hôte de Google dans la politique de contenu |
 | `NEXT_PUBLIC_CONSENT_REQUIRED` | public | `true` | Bandeau de consentement ; `false` ⇒ la mesure part sans demander (déploiement privé seulement) |
 | `NEXT_PUBLIC_CONSENT_COOKIE_NAME` · `NEXT_PUBLIC_CONSENT_COOKIE_DAYS` | public | `fjkm_consent` · `180` | Cookie qui mémorise le choix (« granted » ou « denied », rien de personnel) |
+| `NEXT_PUBLIC_SCENE_IDLE_TIMEOUT_MS` | public | `3000` | Attente maximale (ms) de l'inactivité du navigateur, après le chargement de la page, avant de charger les scènes 3D et les animations de défilement (LP-16) |
 | `NEXT_PUBLIC_ANALYTICS_BUTTON_EVENT_NAME` · `NEXT_PUBLIC_ANALYTICS_BUTTON_PARAM` | public | `button_click` · `button_name` | Doivent être égaux à `ANALYTICS_BUTTON_EVENT_NAME` et `ANALYTICS_BUTTON_PARAM` de l'API ; le paramètre est à déclarer comme dimension personnalisée dans GA4 |
 | `NEXT_PUBLIC_MAPS_EMBED_API_KEY` | public | | Clé Maps Embed, **restreinte par référent** |
 | `NEXT_PUBLIC_SENTRY_DSN` · `SENTRY_DSN` | public / serveur | | |

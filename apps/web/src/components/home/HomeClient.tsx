@@ -3,7 +3,9 @@
 /* Browser behaviour of the prototype's home page (fjkm-antanetibe/src/main.js and motion.js), fed with API data. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicPhoto } from '@fjkm/contracts';
+import { sceneIdleTimeoutMs } from '../../config/scenes';
 import { Link } from '../../i18n/navigation';
+import { whenIdle } from '../../motion/idle';
 import type { TimelineApi } from '../../motion/scenes/timeline.js';
 import { useReducedMotion } from '../../motion/useReducedMotion';
 import { useScene } from '../../motion/useScene';
@@ -153,16 +155,20 @@ export function HomeMotion() {
     if (reduced) return undefined;
     let cancelled = false;
     let revert = () => {};
-    void Promise.all([import('gsap'), import('../../motion/prototype-motion.js')])
-      .then(([{ gsap }, motion]) => {
-        if (cancelled) return;
-        const context = gsap.context(() => motion.initMotion());
-        revert = () => context.revert();
-      })
-      // A failed animation never hides content: the page is complete without it.
-      .catch((error: unknown) => window.reportError?.(error));
+    // After the page has loaded and the browser is idle: the animations are the same, they just never compete with the first paint.
+    const cancelIdle = whenIdle(() => {
+      void Promise.all([import('gsap'), import('../../motion/prototype-motion.js')])
+        .then(([{ gsap }, motion]) => {
+          if (cancelled) return;
+          const context = gsap.context(() => motion.initMotion());
+          revert = () => context.revert();
+        })
+        // A failed animation never hides content: the page is complete without it.
+        .catch((error: unknown) => window.reportError?.(error));
+    }, sceneIdleTimeoutMs);
     return () => {
       cancelled = true;
+      cancelIdle();
       revert();
     };
   }, [reduced]);
@@ -176,15 +182,18 @@ export function DetailMotion() {
     if (reduced) return undefined;
     let cancelled = false;
     let stop = () => {};
-    void import('../../motion/prototype-motion.js')
-      .then((motion) => {
-        if (cancelled) return;
-        motion.detailMotion();
-        stop = () => motion.killDetailMotion();
-      })
-      .catch((error: unknown) => window.reportError?.(error));
+    const cancelIdle = whenIdle(() => {
+      void import('../../motion/prototype-motion.js')
+        .then((motion) => {
+          if (cancelled) return;
+          motion.detailMotion();
+          stop = () => motion.killDetailMotion();
+        })
+        .catch((error: unknown) => window.reportError?.(error));
+    }, sceneIdleTimeoutMs);
     return () => {
       cancelled = true;
+      cancelIdle();
       stop();
     };
   }, [reduced]);

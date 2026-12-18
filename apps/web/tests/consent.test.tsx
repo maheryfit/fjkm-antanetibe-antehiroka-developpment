@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { loadMessages } from '@fjkm/i18n';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Analytics } from '../src/consent/Analytics';
 import { ConsentBanner } from '../src/consent/ConsentBanner';
@@ -47,6 +48,29 @@ afterEach(() => {
   delete win.dataLayer;
   delete win.gtag;
   document.head.querySelectorAll('script').forEach((script) => script.remove());
+});
+
+describe('choix lu par le serveur (LCP)', () => {
+  const html = (initialChoice?: 'unknown' | 'granted' | 'denied') => {
+    const { common, landing } = loadMessages('fr');
+    return renderToString(
+      <NextIntlClientProvider locale="fr" messages={{ common, landing }} timeZone="Indian/Antananarivo">
+        <ConsentProvider consentRequired cookie={COOKIE} enabled {...(initialChoice && { initialChoice })}>
+          <ConsentBanner />
+        </ConsentProvider>
+      </NextIntlClientProvider>,
+    );
+  };
+  it('sans choix mémorisé, le bandeau est déjà dans le HTML rendu par le serveur', () => {
+    expect(html('unknown')).toContain('role="dialog"');
+  });
+  it('avec un choix mémorisé, aucun bandeau n’est rendu', () => {
+    expect(html('granted')).not.toContain('role="dialog"');
+    expect(html('denied')).not.toContain('role="dialog"');
+  });
+  it('sans lecture du serveur, le bandeau attend le navigateur (comportement d’origine)', () => {
+    expect(html()).not.toContain('role="dialog"');
+  });
 });
 
 describe('avant tout choix', () => {

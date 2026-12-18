@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JubileeScene } from '../../src/motion/JubileeScene';
 import { TimelineScene, scrollProgress } from '../../src/motion/TimelineScene';
 
+// Le délai d'attente de l'inactivité est une configuration : les tests n'attendent pas.
+vi.mock('../../src/config/scenes', () => ({ sceneIdleTimeoutMs: 0 }));
+
 const calls: string[] = [];
 const api = (name: string) => ({
   resize: () => undefined,

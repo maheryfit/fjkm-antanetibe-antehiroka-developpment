@@ -23,19 +23,24 @@ interface Props {
   /** Faux ⇒ la mesure part sans bandeau (déploiement privé). */
   consentRequired: boolean;
   cookie: { name: string; days: number };
+  /**
+   * Choix déjà lu par le serveur dans le cookie de la requête : le bandeau est alors rendu dans le HTML, sans attendre
+   * l'hydratation (c'est lui, quand il s'affiche, qui détermine le LCP). Absent ⇒ le cookie est lu dans le navigateur.
+   */
+  initialChoice?: Choice;
   children: ReactNode;
 }
 
-export function ConsentProvider({ enabled, consentRequired, cookie, children }: Props) {
+export function ConsentProvider({ enabled, consentRequired, cookie, initialChoice, children }: Props) {
   const required = enabled && consentRequired;
-  const [choice, setChoice] = useState<Choice>(required ? 'unknown' : enabled ? 'granted' : 'denied');
-  const [ready, setReady] = useState(!required);
+  const [choice, setChoice] = useState<Choice>(required ? (initialChoice ?? 'unknown') : enabled ? 'granted' : 'denied');
+  const [ready, setReady] = useState(!required || initialChoice !== undefined);
 
   useEffect(() => {
-    if (!required) return;
+    if (!required || initialChoice !== undefined) return;
     setChoice(parseChoice(document.cookie, cookie.name));
     setReady(true);
-  }, [required, cookie.name]);
+  }, [required, initialChoice, cookie.name]);
 
   const decide = useCallback(
     (next: 'granted' | 'denied') => {

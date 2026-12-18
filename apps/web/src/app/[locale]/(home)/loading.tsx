@@ -1,12 +1,5 @@
-'use client';
-
-import { useTranslations } from 'next-intl';
+import { PageSkeleton } from '../../../components/PageSkeleton';
 
 export default function Loading() {
-  const t = useTranslations('common');
-  return (
-    <main aria-busy="true">
-      <p role="status">{t('loading')}</p>
-    </main>
-  );
+  return <PageSkeleton variant="home" />;
 }

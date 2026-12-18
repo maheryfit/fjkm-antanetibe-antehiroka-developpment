@@ -335,7 +335,8 @@ figure.dverse { gap: var(--space-2); }
 /* ---------- pages de détail d'un sampana ---------- */
 .detail { min-height: 100vh; padding: calc(var(--nav-h) + var(--space-5)) var(--space-6) var(--space-8); background: var(--background); }
 .detail:not([hidden]) .dwrap { animation: dIn .45s ease-out; }
-@keyframes dIn { from { opacity: 0; } to { opacity: 1; } }
+/* Entrée de la page : un léger déplacement, sans changer l'opacité (un fondu retardait le LCP de toute sa durée). */
+@keyframes dIn { from { transform: translateY(var(--space-3)); } to { transform: none; } }
 .dwrap { max-width: 1120px; margin: 0 auto; }
 .dback { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-size: 15px; font-weight: 600; color: var(--accent); text-decoration: none; }
 .dback:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -423,6 +424,22 @@ img[data-skel] {
 @keyframes skel { to { background-position: -120% 0; } }
 img.is-ready { animation: imgIn .6s ease-out; }
 @keyframes imgIn { from { opacity: .25; filter: saturate(.5); } to { opacity: 1; filter: none; } }
+/* attente de la page : blocs qui scintillent à la place du contenu (même dégradé que les images) */
+.sk { display: block; border-radius: var(--radius-sm); background: linear-gradient(100deg, var(--stone) 30%, var(--background) 50%, var(--stone) 70%) 0 0 / 220% 100%; animation: skel 1.4s ease-in-out infinite; }
+.skpage { display: grid; gap: var(--space-4); align-content: start; max-width: 1100px; min-height: 100svh; margin: 0 auto; padding: calc(var(--nav-h) + var(--space-7)) var(--space-4) var(--space-7); }
+.sk--kicker { height: 14px; width: min(160px, 40%); }
+.sk--title { height: 48px; width: min(560px, 90%); }
+.sk--line { height: 16px; width: 100%; }
+.sk--line:nth-of-type(3n) { width: 82%; }
+.sk--card { height: 180px; }
+.skgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.skpage--home .sk--title { height: 64px; }
+.skpage--home .sk--card { height: 240px; }
+/* scène 3D en attente de son chargement : le même scintillement derrière le canvas, retiré dès qu'elle démarre */
+.hero__scene[data-scene='pending']::before, .frise__scene[data-scene='pending']::before, .jub__scene[data-scene='pending']::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, var(--stone) 30%, var(--background) 50%, var(--stone) 70%) 0 0 / 220% 100%; opacity: .55; animation: skel 1.4s ease-in-out infinite;
+}
 .loader__count { min-height: 22px; margin-top: calc(var(--space-2) * -1); }
 @media (prefers-reduced-motion: reduce) {
   img[data-skel] { animation: none; }

@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeroScene } from '../../src/motion/HeroScene';
 import { C } from '../../src/motion/scenes/palette.js';
 
+// Le délai d'attente de l'inactivité est une configuration : les tests n'attendent pas.
+vi.mock('../../src/config/scenes', () => ({ sceneIdleTimeoutMs: 0 }));
+
 const scenes: { disposed: boolean; started: number }[] = [];
 const create = vi.fn(async () => {
   const scene = { disposed: false, started: 0 };
@@ -71,6 +74,22 @@ describe('scène d’ouverture', () => {
     expect(container.querySelector('canvas')?.closest('[aria-hidden="true"]')).toBeTruthy();
     unmount();
     expect(scenes[0]?.disposed).toBe(true);
+  });
+  it('marque le conteneur « en attente » (scintillement) jusqu’au démarrage de la scène, puis le retire', async () => {
+    motion(false);
+    webgl(true);
+    const { container } = view();
+    const host = container.querySelector<HTMLElement>('.hero__scene');
+    expect(host?.dataset.scene).toBe('pending');
+    await waitFor(() => expect(scenes[0]?.started).toBe(1));
+    expect(host?.dataset.scene).toBeUndefined();
+  });
+  it('avec le mouvement réduit, le conteneur n’est jamais marqué « en attente »', async () => {
+    motion(true);
+    webgl(true);
+    const { container } = view();
+    await settle();
+    expect(container.querySelector<HTMLElement>('.hero__scene')?.dataset.scene).toBeUndefined();
   });
   it('en double montage (mode strict), une seule scène reste vivante', async () => {
     motion(false);

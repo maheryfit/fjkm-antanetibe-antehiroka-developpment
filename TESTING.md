@@ -369,6 +369,8 @@ Environnement : API + landing + back office réels, base MySQL jetable (Testcont
 
 **Performance (landing)** : Lighthouse CI en mode mobile simulé 4G, **sur `/mg`, `/fr` et `/en`** — LCP ≤ 2,5 s, CLS ≤ 0,1, accessibilité ≥ 95, SEO ≥ 95 (hreflang valide) ; budget de JS initial vérifié.
 
+`npm run test:lighthouse` (`e2e/lighthouse.ts`, seuils dans `e2e/lighthouserc.json`) mesure 3 fois chaque page sur la pile jetable et juge la **médiane** ; les seuils font échouer la commande. Le SEO n'est exigé que sur les pages publiques (`/mg…`) : `/fr` et `/en` sont `noindex` et canoniques vers le malgache tant que ces langues ne sont pas publiées. `e2e/performance.spec.ts` vérifie le **JavaScript initial ≤ 200 kB gzip** (ce qui est chargé avant l'événement `load`) et qu'aucun gros script (three.js ≈ 148 kB) n'arrive avant. Ce que LP-16 a changé : la bannière de consentement est rendue dans le HTML par le serveur (c'était l'élément LCP, qui attendait l'hydratation) ; la 3D (three.js) et les animations gsap démarrent après le chargement et un moment d'inactivité (`NEXT_PUBLIC_SCENE_IDLE_TIMEOUT_MS`), sans rien perdre de leur rendu ; les pages ont un squelette d'attente (`loading.tsx`) et les scènes un scintillement tant qu'elles ne sont pas prêtes ; le fondu d'entrée des pages internes est devenu un simple déplacement (un fondu retardait le LCP) ; les métadonnées restent dans `<head>` malgré les squelettes (`htmlLimitedBots`). Ces mesures sont aussi à faire tourner en CI.
+
 ---
 
 ## 9. Données et environnements de test

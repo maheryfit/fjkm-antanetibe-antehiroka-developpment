@@ -45,7 +45,7 @@ Application `apps/web` (Next.js, rendu serveur + ISR). Données lues sur `/api/v
 | LP-13 | Revalidation à la demande | Publication/dépublication/suppression ⇒ webhook ⇒ pages mises à jour **< 60 s** | M | ✅ Fait | P3 | RF-3 (6), ADR ISR |
 | LP-14 | Consentement et mesure d'audience | Bandeau de consentement ; GA4 chargé **seulement après accord** ; événements « clic bouton » pour la performance des actions | M | ✅ Fait (P4) | P4 | RF-5, E15 |
 | LP-15 | Accessibilité et mouvement réduit | WCAG 2.2 AA, clavier, `prefers-reduced-motion`, `lang="mg"` | M | ✅ Fait (passe automatisée ; lecteur d'écran à faire à la main) | P6 | DESIGN §6 |
-| LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | 🔨 À faire | P6 | PRD §7 |
+| LP-16 | Performance | LCP ≤ 2,5 s, CLS ≤ 0,1 ; images optimisées (`next/image`) ; polices auto-hébergées ; budget JS | M | ✅ Fait (mesures locales ; Lighthouse pas encore en CI) | P6 | PRD §7 |
 | LP-17 | Pages d'erreur | 404 et 500 en malgache, utiles (liens vers l'accueil et les sections) | M | ✅ Fait | P3 | — |
 | LP-18 | Mesure des performances réelles (RUM) | Web Vitals de Next envoyés à GA4 après accord ; Sentry (front) | S | ✅ Fait | P5 | ADR monitoring |
 | LP-19 | Langues supplémentaires (au-delà de mg / fr / en) | Contenu et interface dans d'autres langues ; **l'architecture est prête** (ajout d'une langue = une ligne + un fichier d'interface), les contenus ne sont pas livrés | C | ⛔ Hors v1 | — | RF-12, PRD §11 (q. 15) |
