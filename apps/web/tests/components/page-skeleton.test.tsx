@@ -15,10 +15,12 @@ function page(variant: 'home' | 'detail') {
 }
 
 describe('squelette de la page en attente', () => {
-  it('garde la place du contenu et annonce le chargement aux lecteurs d’écran', () => {
+  it('garde la place du contenu et annonce le chargement aux lecteurs d’écran sans ajouter de « status »', () => {
     const { container } = page('detail');
     expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
-    expect(screen.getByRole('status').textContent).toBe(loadMessages('fr').common.loading);
+    // Pas de rôle « status » : l'écran de chargement du site l'est déjà, et deux « status » rendraient la page ambiguë.
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText(loadMessages('fr').common.loading).getAttribute('aria-live')).toBe('polite');
     expect(container.querySelectorAll('.sk').length).toBeGreaterThan(4);
   });
   it('cache les blocs décoratifs aux lecteurs d’écran', () => {

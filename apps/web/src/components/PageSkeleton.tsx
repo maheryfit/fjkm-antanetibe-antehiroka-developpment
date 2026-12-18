@@ -13,7 +13,8 @@ export function PageSkeleton({ variant }: { variant: 'home' | 'detail' }) {
   const t = useTranslations('common');
   return (
     <main className={`skpage skpage--${variant}`} aria-busy="true">
-      <p role="status" className="vh-current">
+      {/* `aria-live` plutôt que `role="status"` : l'écran de chargement (RouteLoader) est déjà le « status » de la page. */}
+      <p aria-live="polite" className="vh-current">
         {t('loading')}
       </p>
       <span className="sk sk--kicker" aria-hidden="true" />
