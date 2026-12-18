@@ -1,7 +1,7 @@
 import { formatMessage, isUiLocale, loadMessages, UI_LOCALES, type UiLocale } from '@fjkm/i18n';
 import type { Config } from '../../config/env.js';
 
-export type EmailKind = 'invite' | 'reset' | 'passwordChanged' | 'monitorAlert';
+export type EmailKind = 'invite' | 'reset' | 'passwordChanged' | 'monitorAlert' | 'securityRefreshReuse' | 'securityFailureSpike' | 'securityIpFailures';
 
 /** Langue du destinataire, sinon la langue par défaut. */
 export function emailLocale(config: Config, uiLocale: string | null): UiLocale {

@@ -17,6 +17,7 @@ import { createAnalyticsService } from './modules/analytics/service.js';
 import { connectRedis } from './lib/redis.js';
 import { createErrorRecorder } from './modules/logs/recorder.js';
 import { createMonitor } from './modules/monitoring/runner.js';
+import { createSecurityAlerts } from './modules/security/alerts.js';
 import { assertSourceLanguage, SourceLanguageMismatch } from './db/source-language.js';
 import { createLogger } from './lib/logger.js';
 
@@ -31,6 +32,7 @@ const analyticsCache = createAnalyticsCache({ config, clock: systemClock, logger
 const analytics = createAnalyticsService({ ...shared, logger, cache: analyticsCache });
 const definitions = createModules({ ...shared, ids: newId, logger, mailer, revalidator: httpRevalidator(config, logger), analytics });
 const monitor = createMonitor({ ...shared, logger, mailer });
+const securityAlerts = createSecurityAlerts({ ...shared, logger, mailer });
 
 const metrics = config.metrics.enabled ? createMetrics() : undefined;
 const record = createErrorRecorder({ db: database.db, clock: systemClock, logger });
@@ -59,7 +61,7 @@ const server = app.listen(config.http.port, config.http.host, (error) => {
 server.requestTimeout = config.http.requestTimeoutMs;
 
 if (config.jobs.enabled) {
-  const jobs = buildJobs({ ...shared, ids: newId, monitor, onAnalyticsSynced: analytics.afterSync });
+  const jobs = buildJobs({ ...shared, ids: newId, monitor, securityAlerts, onAnalyticsSynced: analytics.afterSync });
   const scheduler = createScheduler({ ...shared, logger, jobs });
   setInterval(() => void scheduler.tick(), config.jobs.tickSeconds * 1000).unref();
 }

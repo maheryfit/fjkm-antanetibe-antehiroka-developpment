@@ -25,6 +25,18 @@
     "monitorAlert": {
       "subject": "Monitoring: {name}",
       "body": "There is a problem with “{name}”: {reason}.\n\nOpen monitoring:\n{url}"
+    },
+    "securityRefreshReuse": {
+      "subject": "Security: session possibly stolen ({email})",
+      "body": "A session token that had already been used was presented again for the account {email} (address {ip}, country {country}, at {time}).\n\nThis may mean a session was stolen. All sessions of this sign-in were closed automatically.\n\nWhat to do: check the account and, if in doubt, have the password changed.\n\nSign-in log:\n{url}"
+    },
+    "securityFailureSpike": {
+      "subject": "Security: spike in failed sign-ins",
+      "body": "{count} failed sign-ins in {minutes} minutes across the whole site.\n\nMost active addresses:\n{ips}\n\nIf this is not expected, a brute-force attack is possible. Accounts lock automatically after several failures.\n\nSign-in log:\n{url}"
+    },
+    "securityIpFailures": {
+      "subject": "Security: repeated failed sign-ins from {ip}",
+      "body": "{count} failed sign-ins in {minutes} minutes from the address {ip} (country {country}).\n\nIf you do not recognise this address, a brute-force attack is possible. The targeted accounts lock automatically after several failures.\n\nSign-in log:\n{url}"
     }
   },
   "errorReference": "(reference: {id})",

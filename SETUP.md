@@ -182,6 +182,11 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `GA4_API_BASE_URL` · `GA4_TOKEN_URL` | adresses de Google | Ne se surchargent que pour les tests |
 | `MONITOR_ENABLED` | `true` | Vérifications lancées par l'API elle-même, toutes les `MONITOR_INTERVAL_SECONDS` (30 s au moins) |
 | `MONITOR_INTERVAL_SECONDS` · `MONITOR_TIMEOUT_MS` | `300` · `10000` | |
+| `SECURITY_ALERTS_ENABLED` | `true` | Alertes de sécurité (API-21) : e-mail aux destinataires des alertes de supervision quand un jeton de refresh est rejoué ou que les échecs de connexion explosent |
+| `SECURITY_ALERTS_INTERVAL_SECONDS` | `60` | Fréquence de la vérification (10 s au moins) |
+| `SECURITY_ALERTS_FAILURE_WINDOW_MINUTES` | `10` | Fenêtre glissante où les échecs de connexion sont comptés |
+| `SECURITY_ALERTS_FAILURE_THRESHOLD` · `SECURITY_ALERTS_IP_FAILURE_THRESHOLD` | `20` · `10` | Échecs dans la fenêtre, sur tout le site · depuis une seule adresse IP, qui déclenchent l'alerte |
+| `SECURITY_ALERTS_COOLDOWN_MINUTES` | `60` | Une même alerte (même compte ou même adresse) n'est pas renvoyée avant ce délai |
 | `MONITOR_TARGET_WEB_URL` · `MONITOR_TARGET_API_URL` · `MONITOR_TARGET_CDN_URL` · `MONITOR_TARGET_DNS_HOST` | | Cibles seedées dans `monitor_checks` |
 | `MONITOR_DEFAULT_SLOW_MS` · `MONITOR_DEFAULT_UPTIME_MIN` · `MONITOR_DEFAULT_SSL_DAYS` | `1000` · `99.5` · `14` | Valeurs initiales de `settings` |
 | `MONITOR_RETENTION_DAYS` | `400` | |

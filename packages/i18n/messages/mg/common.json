@@ -25,6 +25,18 @@
     "monitorAlert": {
       "subject": "Fanaraha-maso : {name}",
       "body": "Misy olana amin’ny « {name} » : {reason}.\n\nJereo ny fanaraha-maso :\n{url}"
+    },
+    "securityRefreshReuse": {
+      "subject": "Fiarovana : mety nangalarina ny session ({email})",
+      "body": "Nampiasaina indray ny jetona session efa nampiasaina ho an’ny kaonty {email} (adiresy {ip}, firenena {country}, {time}).\n\nMety hoe nisy nangalatra ny session izany. Nakatona ho azy ny session rehetra tamin’io fidirana io.\n\nZavatra atao : hamarino ny kaonty ary, raha misy ahiahy, ovay ny teny miafina.\n\nTantaran’ny fidirana :\n{url}"
+    },
+    "securityFailureSpike": {
+      "subject": "Fiarovana : niakatra be ny fidirana tsy nahomby",
+      "body": "Fidirana tsy nahomby {count} tao anatin’ny {minutes} minitra, amin’ny tranokala iray manontolo.\n\nAdiresy mavitrika indrindra :\n{ips}\n\nRaha tsy andrasana izany, mety misy fanafihana mitety ny teny miafina. Mihidy ho azy ny kaonty rehefa tsy nahomby imbetsaka.\n\nTantaran’ny fidirana :\n{url}"
+    },
+    "securityIpFailures": {
+      "subject": "Fiarovana : fidirana tsy nahomby miverimberina avy amin’ny {ip}",
+      "body": "Fidirana tsy nahomby {count} tao anatin’ny {minutes} minitra avy amin’ny adiresy {ip} (firenena {country}).\n\nRaha tsy fantatrao io adiresy io, mety misy fanafihana mitety ny teny miafina. Mihidy ho azy ny kaonty kasaina rehefa tsy nahomby imbetsaka.\n\nTantaran’ny fidirana :\n{url}"
     }
   },
   "errorReference": "(laharana : {id})",

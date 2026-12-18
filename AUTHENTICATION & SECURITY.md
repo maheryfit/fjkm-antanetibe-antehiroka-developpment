@@ -325,6 +325,18 @@ Les cibles du module de monitoring viennent de la configuration, pas d'une saisi
 | Applicatif | logs JSON (pino) | `requestId`, route, statut, durée ; **redaction** de `cookie`, `set-cookie`, `authorization`, `password*`, `token*` |
 | Erreurs | Sentry + `error_logs` | pile, contexte, `release` ; collecte de données personnelles coupée (`dataCollection` : le SDK collecte tout par défaut), puis nettoyage `beforeSend` des jetons d’URL, adresses, cookies, en-têtes et corps (`contracts/observability`) |
 
+### 11.1 Alertes de sécurité (API-21)
+
+Une tâche planifiée de l'API (`security-alerts`, toutes les `SECURITY_ALERTS_INTERVAL_SECONDS`) lit `connection_logs` et envoie un e-mail, dans la langue du destinataire, **aux destinataires des alertes de supervision** (`settings['monitor.alerts']`, réglés dans l'écran de supervision ; sans eux, l'alerte reste dans les logs applicatifs) :
+
+| Signal | Déclencheur | Alerte |
+|---|---|---|
+| **Rejeu d'un jeton de refresh** | évènement `refresh_reuse` (la famille de sessions est déjà révoquée par le service d'authentification) | une alerte par compte, avec l'adresse, le pays et l'heure |
+| **Pic d'échecs de connexion** | `SECURITY_ALERTS_FAILURE_THRESHOLD` échecs en `SECURITY_ALERTS_FAILURE_WINDOW_MINUTES` minutes, sur tout le site | une alerte avec les trois adresses les plus actives |
+| **Échecs depuis une adresse** | `SECURITY_ALERTS_IP_FAILURE_THRESHOLD` échecs dans la même fenêtre depuis une seule IP | une alerte par adresse |
+
+Règles : une même alerte (même compte, même adresse, ou « tout le site ») n'est pas renvoyée avant `SECURITY_ALERTS_COOLDOWN_MINUTES` ; au premier passage l'historique n'est pas rejoué ; un envoi qui échoue pour tous les destinataires est retenté au passage suivant ; les alertes ne contiennent ni mot de passe ni jeton, et les logs applicatifs ne citent que l'identifiant du compte et l'adresse IP. L'état (dernier rejeu traité, derniers envois) est dans `settings['security.alerts.state']`. Une seule instance de l'API fait tourner les tâches : avec plusieurs, un rejeu pourrait être signalé deux fois.
+
 Vie privée :
 - Landing : **bandeau de consentement** avant GA4 (Consent Mode v2, `analytics_storage` refusé par défaut), anonymisation d'IP, aucun cookie tiers hors GA4/Maps.
 - Rétention des logs bornée ([DATABASE.md](./DATABASE.md#6-rétention-tâche-purge)) ; accès aux logs réservé au module `logs`.
@@ -379,7 +391,7 @@ Ces tests existent dans la suite ([TESTING.md](./TESTING.md#7-sécurité)) et **
 - [ ] Premier administrateur créé par CLI ; comptes de démonstration absents (`SEED_DEMO=false`).
 - [ ] `/metrics` et `/docs` non exposés publiquement.
 - [ ] Sauvegarde + restauration testées ; compte MySQL applicatif sans droits DDL.
-- [ ] Alertes de monitoring reçues (test d'envoi).
+- [ ] Alertes de monitoring reçues (test d'envoi) ; destinataires renseignés : ce sont aussi ceux des alertes de sécurité (§11.1).
 - [ ] Revue de dépendances (`npm audit`) et dernière version de sécurité Next.js appliquée.
 - [ ] Consentement GA4 fonctionnel (aucun appel GA avant acceptation).
 

@@ -495,7 +495,8 @@ CREATE TABLE settings (              -- paramètres modifiables dans l'interface
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`key`)
 ) ENGINE=InnoDB;
--- Clés : monitor.thresholds {slowMs, uptimeMin, sslDays}, monitor.alerts {emails[], enabled}
+-- Clés : monitor.thresholds {slowMs, uptimeMin, sslDays}, monitor.alerts {emails[], enabled},
+--        security.alerts.state {cursor, sent{}} (alertes de sécurité : dernier rejeu traité, derniers envois ; voir AUTH §11.1)
 
 CREATE TABLE job_runs (              -- historique des tâches planifiées (analytics-sync, monitor-run, purge)
   id INT UNSIGNED NOT NULL,

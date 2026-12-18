@@ -25,6 +25,18 @@
     "monitorAlert": {
       "subject": "Supervision : {name}",
       "body": "Un problème touche « {name} » : {reason}.\n\nVoir la supervision :\n{url}"
+    },
+    "securityRefreshReuse": {
+      "subject": "Sécurité : session possiblement volée ({email})",
+      "body": "Un jeton de session déjà utilisé a été présenté de nouveau pour le compte {email} (adresse {ip}, pays {country}, le {time}).\n\nCela peut indiquer qu’une session a été volée. Toutes les sessions de cette connexion ont été fermées automatiquement.\n\nÀ faire : vérifier le compte et, au moindre doute, faire changer le mot de passe.\n\nJournal des connexions :\n{url}"
+    },
+    "securityFailureSpike": {
+      "subject": "Sécurité : pic d’échecs de connexion",
+      "body": "{count} échecs de connexion en {minutes} minutes sur l’ensemble du site.\n\nAdresses les plus actives :\n{ips}\n\nSi ce n’est pas attendu, une attaque par force brute est possible. Les comptes se verrouillent automatiquement après plusieurs échecs.\n\nJournal des connexions :\n{url}"
+    },
+    "securityIpFailures": {
+      "subject": "Sécurité : échecs de connexion répétés depuis {ip}",
+      "body": "{count} échecs de connexion en {minutes} minutes depuis l’adresse {ip} (pays {country}).\n\nSi cette adresse ne vous est pas connue, une attaque par force brute est possible. Les comptes visés se verrouillent automatiquement après plusieurs échecs.\n\nJournal des connexions :\n{url}"
     }
   },
   "errorReference": "(référence : {id})",

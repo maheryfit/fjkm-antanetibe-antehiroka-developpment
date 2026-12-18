@@ -4,10 +4,23 @@ import { describe, expect, it } from 'vitest';
 import { adminLink, emailLocale, renderEmail, type EmailKind } from '../../src/modules/auth/emails.js';
 import { testConfig } from '../helpers/config.js';
 
-const KINDS: EmailKind[] = ['invite', 'reset', 'passwordChanged', 'monitorAlert'];
+const KINDS: EmailKind[] = ['invite', 'reset', 'passwordChanged', 'monitorAlert', 'securityRefreshReuse', 'securityFailureSpike', 'securityIpFailures'];
 const variablesOf = (...texts: string[]) => [...new Set(texts.flatMap((text) => [...text.matchAll(/\{(\w+)/g)].map((found) => found[1] ?? '')))].sort();
 /** Une valeur reconnaissable pour chaque variable que les modèles peuvent demander. */
-const SAMPLE = { name: 'NOM-TEST', link: 'https://admin.test/#/reset?token=JETON-TEST', hours: 72, minutes: 30, reason: 'RAISON-TEST', url: 'https://admin.test' };
+const SAMPLE = {
+  name: 'NOM-TEST',
+  link: 'https://admin.test/#/reset?token=JETON-TEST',
+  hours: 72,
+  minutes: 30,
+  reason: 'RAISON-TEST',
+  url: 'https://admin.test',
+  email: 'compte@example.test',
+  ip: '198.51.100.9',
+  country: 'MG',
+  time: '2026-12-18T10:00:00.000Z',
+  count: 21,
+  ips: '198.51.100.9 (12)',
+};
 
 describe('e-mails : chaque modèle existe dans chaque langue, avec les mêmes variables', () => {
   for (const kind of KINDS) {
