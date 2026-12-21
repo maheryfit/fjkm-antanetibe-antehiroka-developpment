@@ -339,6 +339,7 @@ Règles : une même alerte (même compte, même adresse, ou « tout le site ») 
 
 Vie privée :
 - Landing : **bandeau de consentement** avant GA4 (Consent Mode v2, `analytics_storage` refusé par défaut), anonymisation d'IP, aucun cookie tiers hors GA4/Maps.
+- Google Tag Manager (`NEXT_PUBLIC_GTM_CONTAINER_ID`) : le conteneur n'est chargé qu'après l'accord, avec le nonce de la CSP, et le Consent Mode est posé avant lui (tout refusé, seule la mesure accordée) ; il remplace le chargement direct de GA4. **Son contenu se gère dans l'interface de Google, hors du dépôt** : qui peut l'éditer peut faire charger sur le site tout script servi par `*.googletagmanager.com` (les scripts en ligne restent bloqués par la CSP). Limiter les droits d'édition du conteneur, y exiger l'authentification forte, et vérifier que ses balises respectent le Consent Mode.
 - Rétention des logs bornée ([DATABASE.md](./DATABASE.md#6-rétention-tâche-purge)) ; accès aux logs réservé au module `logs`.
 - Aucune donnée de membre de l'église n'est collectée côté public.
 

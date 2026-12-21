@@ -19,6 +19,13 @@ describe('configuration de la mesure d’audience', () => {
   it('lit l’identifiant de mesure et le consentement', () => {
     expect(parseWebEnv({ ...valid, NEXT_PUBLIC_GA4_MEASUREMENT_ID: 'G-ABC123XYZ9', NEXT_PUBLIC_CONSENT_REQUIRED: 'false' }).analytics).toMatchObject({ measurementId: 'G-ABC123XYZ9', consentRequired: false });
   });
+  it('lit le conteneur Google Tag Manager', () => {
+    expect(parseWebEnv({ ...valid, NEXT_PUBLIC_GTM_CONTAINER_ID: 'GTM-NVTXL2NZ' }).analytics).toMatchObject({ gtmId: 'GTM-NVTXL2NZ' });
+    expect(parseWebEnv(valid).analytics.gtmId).toBeUndefined();
+  });
+  it.each(['G-ABC123XYZ9', 'gtm-nvtxl2nz', 'GTM-', 'GTM-AB', 'GTM-NVTXL2NZ99999', 'GTM-NV TX', 'https://x.test'])('refuse le conteneur « %s »', (id) => {
+    expect(() => parseWebEnv({ ...valid, NEXT_PUBLIC_GTM_CONTAINER_ID: id })).toThrow(/NEXT_PUBLIC_GTM_CONTAINER_ID/);
+  });
   it.each(['UA-12345-1', 'G-', 'g-abc123', 'G-abc 123', 'https://x.test'])('refuse l’identifiant « %s »', (id) => {
     expect(() => parseWebEnv({ ...valid, NEXT_PUBLIC_GA4_MEASUREMENT_ID: id })).toThrow(/NEXT_PUBLIC_GA4_MEASUREMENT_ID/);
   });
@@ -32,6 +39,13 @@ describe('configuration de la mesure d’audience', () => {
 });
 
 describe('politique de contenu et mesure', () => {
+  it('un conteneur GTM ouvre les mêmes hôtes de Google qu’un identifiant GA4, sans « unsafe-inline » pour les scripts', () => {
+    const policy = contentSecurityPolicy({ ...base, gtmId: 'GTM-NVTXL2NZ' });
+    expect(directive(policy, 'script-src')).toContain('https://*.googletagmanager.com');
+    expect(directive(policy, 'script-src')).toContain("'nonce-abc'");
+    expect(directive(policy, 'connect-src')).toContain('https://*.google-analytics.com');
+    expect(directive(policy, 'script-src')).not.toContain("'unsafe-inline'");
+  });
   it('n’ouvre aucun hôte de Google sans identifiant de mesure', () => {
     expect(contentSecurityPolicy(base)).not.toMatch(/google-analytics|googletagmanager|analytics.google/);
   });

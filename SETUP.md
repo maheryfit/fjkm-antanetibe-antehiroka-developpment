@@ -226,6 +226,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `NEXT_PUBLIC_SITE_URL` * | public | `http://localhost:3000` | URL canonique (sitemap, Open Graph) |
 | `NEXT_PUBLIC_API_MEDIA_HOST` | public | `localhost:4000` | Hôte des photos autorisé par la Content-Security-Policy (défaut : celui d'`API_INTERNAL_URL`) ; il doit être celui de `STORAGE_PUBLIC_BASE_URL` côté API |
 | `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | public | `G-XXXXXXXXXX` | Vide ⇒ aucun script, aucun bandeau, aucun hôte de Google dans la politique de contenu |
+| `NEXT_PUBLIC_GTM_CONTAINER_ID` | public | `GTM-XXXXXXX` | Conteneur Google Tag Manager : chargé seulement après l'accord du bandeau (Consent Mode : tout refusé sauf la mesure). Quand il est renseigné, GA4 n'est **pas** chargé en direct (pas de double comptage) : la balise GA4 vit dans le conteneur. Vide ⇒ GA4 direct si `NEXT_PUBLIC_GA4_MEASUREMENT_ID` est renseigné |
 | `NEXT_PUBLIC_CONSENT_REQUIRED` | public | `true` | Bandeau de consentement ; `false` ⇒ la mesure part sans demander (déploiement privé seulement) |
 | `NEXT_PUBLIC_CONSENT_COOKIE_NAME` · `NEXT_PUBLIC_CONSENT_COOKIE_DAYS` | public | `fjkm_consent` · `180` | Cookie qui mémorise le choix (« granted » ou « denied », rien de personnel) |
 | `NEXT_PUBLIC_SCENE_IDLE_TIMEOUT_MS` | public | `3000` | Attente maximale (ms) de l'inactivité du navigateur, après le chargement de la page, avant de charger les scènes 3D et les animations de défilement (LP-16) |

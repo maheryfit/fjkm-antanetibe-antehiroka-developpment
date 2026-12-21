@@ -156,6 +156,72 @@ describe('accord', () => {
   });
 });
 
+const GTM = 'GTM-TEST1234';
+const gtmScripts = () => [...document.querySelectorAll<HTMLScriptElement>('script[src*="googletagmanager.com/gtm.js"]')];
+/** Chargeur GA4 direct (`gtag/js`) : `gtagScripts` compte aussi `gtm.js`, qui vient du même hôte. */
+const ga4Scripts = () => document.querySelectorAll('script[src*="/gtag/js"]');
+const layer = () => (win.dataLayer ?? []) as unknown[];
+/** Site avec un conteneur Google Tag Manager, seul ou avec un identifiant GA4 (le conteneur l'emporte). */
+function GtmSite({ ga4 }: { ga4?: string }) {
+  const { common, landing } = loadMessages('fr');
+  return (
+    <NextIntlClientProvider locale="fr" messages={{ common, landing }} timeZone="Indian/Antananarivo">
+      <ConsentProvider consentRequired cookie={COOKIE} enabled>
+        <Analytics gtmId={GTM} measurementId={ga4} nonce="n0nce" buttonEvent="button_click" buttonParam="button_name" />
+        <ConsentBanner />
+        <ManageConsent />
+        <a href="/x" data-track="directions">Itinéraire</a>
+      </ConsentProvider>
+    </NextIntlClientProvider>
+  );
+}
+
+describe('conteneur Google Tag Manager', () => {
+  it('ne charge rien avant le choix', () => {
+    render(<GtmSite />);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(gtmScripts()).toHaveLength(0);
+    expect(gtagScripts()).toHaveLength(0);
+    expect(win.dataLayer).toBeUndefined();
+  });
+  it('après l’accord, charge le conteneur avec le nonce, Consent Mode posé avant le script', () => {
+    render(<GtmSite />);
+    accept();
+    const [script] = gtmScripts();
+    expect(gtmScripts()).toHaveLength(1);
+    expect(script?.src).toBe(`https://www.googletagmanager.com/gtm.js?id=${GTM}`);
+    expect(script?.nonce || script?.getAttribute('nonce')).toBe('n0nce');
+    const [first, second, third] = layer();
+    expect(Array.from(first as ArrayLike<unknown>)).toEqual(['consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' }]);
+    expect(Array.from(second as ArrayLike<unknown>)).toEqual(['consent', 'update', { analytics_storage: 'granted' }]);
+    expect(third).toMatchObject({ event: 'gtm.js' });
+    expect(layer()).toContainEqual(expect.objectContaining({ event: 'page_view', page_path: '/mg' }));
+  });
+  it('le conteneur remplace GA4 en direct : pas de double comptage', () => {
+    render(<GtmSite ga4={ID} />);
+    accept();
+    expect(gtmScripts()).toHaveLength(1);
+    expect(ga4Scripts()).toHaveLength(0);
+  });
+  it('envoie les clics marqués comme évènements nommés du conteneur', () => {
+    render(<GtmSite />);
+    accept();
+    fireEvent.click(screen.getByText('Itinéraire'));
+    expect(layer()).toContainEqual({ event: 'button_click', button_name: 'directions' });
+  });
+  it('au retrait de l’accord : refuse la mesure, retire le script et vide la file', () => {
+    render(<GtmSite />);
+    accept();
+    const queue = layer();
+    document.cookie = '_ga=GA1.1.1; path=/';
+    fireEvent.click(screen.getByRole('button', { name: /choix/i }));
+    expect(gtmScripts()).toHaveLength(0);
+    expect(win.dataLayer).toBeUndefined();
+    expect(document.cookie).not.toMatch(/_ga/);
+    expect(Array.from(queue.at(-1) as ArrayLike<unknown>)).toEqual(['consent', 'update', { analytics_storage: 'denied' }]);
+  });
+});
+
 describe('retrait de l’accord', () => {
   it('arrête l’envoi, retire le script et efface les cookies de mesure', () => {
     render(<Site />);

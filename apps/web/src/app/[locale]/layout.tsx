@@ -64,7 +64,7 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
   const { analytics } = webEnv();
   const requestHeaders = await headers();
   const nonce = requestHeaders.get('x-nonce') ?? undefined;
-  const measured = Boolean(analytics.measurementId);
+  const measured = Boolean(analytics.measurementId || analytics.gtmId);
   // Le choix de mesure est lu ici : le bandeau part dans le HTML et n'attend plus l'hydratation (LCP).
   const consentChoice = parseChoice(requestHeaders.get('cookie') ?? '', analytics.cookie.name);
 
@@ -73,9 +73,9 @@ export default async function LocaleLayout({ children, params }: LocaleProps & {
       <body>
         <NextIntlClientProvider>
           <ConsentProvider enabled={measured} consentRequired={analytics.consentRequired} cookie={analytics.cookie} initialChoice={consentChoice}>
-            {analytics.measurementId && (
+            {measured && (
               <>
-                <Analytics measurementId={analytics.measurementId} nonce={nonce} buttonEvent={analytics.buttonEvent} buttonParam={analytics.buttonParam} />
+                <Analytics measurementId={analytics.measurementId} gtmId={analytics.gtmId} nonce={nonce} buttonEvent={analytics.buttonEvent} buttonParam={analytics.buttonParam} />
                 <WebVitals />
               </>
             )}
