@@ -306,7 +306,6 @@
     "verseRef": "Référence du verset {n}",
     "addVerse": "Ajouter un verset",
     "addBlock": "Ajouter un bloc",
-    "yearHelp": "Quatre chiffres, par exemple 1873",
     "removeBlock": "Supprimer le bloc",
     "blockTitle": "Titre du bloc {n}",
     "blockParagraph": "Paragraphe du bloc {n}",

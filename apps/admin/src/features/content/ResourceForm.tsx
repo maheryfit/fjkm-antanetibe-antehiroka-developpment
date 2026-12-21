@@ -16,7 +16,8 @@ type ApiBlock = { h: string; p?: string; kv?: [string, string][]; ul?: string[];
 const MAX_BLOCKS = 30;
 
 const DEFAULT_MAX_ITEMS = 30;
-const YEAR_DIGITS = 4;
+/** Années proposées par les listes « année » : les bornes acceptées par l'API, une seule fois. */
+const YEAR_OPTIONS = Array.from({ length: YEAR_MAX - YEAR_MIN + 1 }, (_, index) => String(YEAR_MIN + index)).map((year) => ({ value: year, label: year }));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 const initialOf = (field: FieldSpec, dto: Dto | undefined): unknown => {
@@ -274,19 +275,14 @@ export function ResourceForm({
           />
         );
       case 'year':
-        // Champ numérique borné (flèches et contrôle du navigateur) ; la molette n'en change pas la valeur, et seuls les chiffres passent.
+        // Liste des années acceptées : une année invalide ou incomplète ne peut plus être saisie ; « Aucun » laisse le champ vide.
         return (
-          <Field
+          <Select
             key={field.key}
             label={label(field)}
-            type="number"
-            inputMode="numeric"
-            min={YEAR_MIN}
-            max={YEAR_MAX}
-            step={1}
-            help={t('yearHelp')}
             value={String(value)}
-            onChange={(next) => set(field.key)(next.replace(/\D/g, '').slice(0, YEAR_DIGITS))}
+            onChange={set(field.key)}
+            options={[{ value: '', label: t('noneChosen') }, ...YEAR_OPTIONS]}
             {...errorOf(field.key)}
           />
         );

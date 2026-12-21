@@ -115,24 +115,32 @@ describe('mpitandrina', () => {
     save();
     expect(await sentBody()).toEqual({ name: 'RAINIZAFIMANANA', startYear: 1873, isCurrent: true });
   });
-  it('une année est un champ numérique borné (1500 à 2100) : une année incomplète ou hors plage est refusée', async () => {
+  it('une année se choisit dans une liste de 1500 à 2100, avec « Aucun » pour la laisser vide', async () => {
+    accept('/pastors');
     openPage(PASTORS);
     await addNew();
     fill(c.field.name, 'A');
     for (const label of [c.field.startYear, c.field.endYear]) {
-      const input = screen.getByLabelText(label) as HTMLInputElement;
-      expect([input.type, input.min, input.max, input.step]).toEqual(['number', '1500', '2100', '1']);
+      const select = screen.getByLabelText(label) as HTMLSelectElement;
+      expect(select.tagName).toBe('SELECT');
+      const values = [...select.options].map((option) => option.value);
+      expect(values[0]).toBe('');
+      expect(values.slice(1, 3)).toEqual(['1500', '1501']);
+      expect(values.at(-1)).toBe('2100');
+      expect(values).toHaveLength(2100 - 1500 + 2);
     }
-    expect(screen.getAllByText(c.yearHelp)).toHaveLength(2); // année de début et année de fin
-    fill(c.field.endYear, '199');
+    fill(c.field.startYear, '1873');
+    fill(c.field.endYear, '1900');
     save();
-    expect(screen.getByText(fr.common.fieldErrors.invalid)).toBeDefined();
-    expect(sent).toEqual([]);
-    // Une année hors de la plage acceptée par l'API est refusée aussi.
-    fill(c.field.endYear, '1200');
+    expect(await sentBody()).toEqual({ name: 'A', startYear: 1873, endYear: 1900, isCurrent: false });
+  });
+  it('sans année choisie, rien n’est envoyé pour elle', async () => {
+    accept('/pastors');
+    openPage(PASTORS);
+    await addNew();
+    fill(c.field.name, 'A');
     save();
-    expect(screen.getByText(fr.common.fieldErrors.invalid)).toBeDefined();
-    expect(sent).toEqual([]);
+    expect(await sentBody()).toEqual({ name: 'A', isCurrent: false });
   });
 });
 
