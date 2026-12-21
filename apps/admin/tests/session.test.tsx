@@ -127,6 +127,9 @@ describe('session du back office', () => {
     vi.stubGlobal('BroadcastChannel', undefined);
     open('/users');
     await screen.findByRole('button', { name: 'Rasoa' });
+    // L'écouteur de focus est posé par un effet, qui peut passer après l'affichage : sans cette attente, sur une machine
+    // lente l'évènement part avant l'écouteur et se perd (échec intermittent en CI).
+    await act(async () => {});
     signedIn = false;
     act(() => void (event === 'focus' ? window : document).dispatchEvent(new Event(event)));
     const login = await screen.findByRole('button', { name: /login/ });
