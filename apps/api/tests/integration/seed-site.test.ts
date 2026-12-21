@@ -52,7 +52,8 @@ describe('profil et textes fixes du site', () => {
     expect(await setting('site.profile')).toMatchObject({
       name: 'FJKM Antanetibe Fitiavana',
       place: 'Antehiroka, Antananarivo',
-      years: '1873–2023',
+      // La fin de la période est l'année en cours au moment du seed (site-data.ts).
+      years: `1873–${new Date().getFullYear()}`,
       verse: { ref: 'II Tantara 7:16' },
       sendoff: { ref: 'Matio 28:20b' },
     });
