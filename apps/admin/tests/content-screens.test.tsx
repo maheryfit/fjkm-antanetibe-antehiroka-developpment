@@ -115,13 +115,16 @@ describe('mpitandrina', () => {
     save();
     expect(await sentBody()).toEqual({ name: 'RAINIZAFIMANANA', startYear: 1873, isCurrent: true });
   });
-  it('une année est un champ à quatre chiffres : les lettres sont ignorées, une année incomplète est refusée', async () => {
+  it('une année est un champ numérique borné (1500 à 2100) : une année incomplète ou hors plage est refusée', async () => {
     openPage(PASTORS);
     await addNew();
     fill(c.field.name, 'A');
-    fill(c.field.endYear, 'a1b9c9d');
-    expect((screen.getByLabelText(c.field.endYear) as HTMLInputElement).value).toBe('199');
+    for (const label of [c.field.startYear, c.field.endYear]) {
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      expect([input.type, input.min, input.max, input.step]).toEqual(['number', '1500', '2100', '1']);
+    }
     expect(screen.getAllByText(c.yearHelp)).toHaveLength(2); // année de début et année de fin
+    fill(c.field.endYear, '199');
     save();
     expect(screen.getByText(fr.common.fieldErrors.invalid)).toBeDefined();
     expect(sent).toEqual([]);

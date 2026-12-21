@@ -1,4 +1,4 @@
-import { yearSchema } from '@fjkm/contracts';
+import { YEAR_MAX, YEAR_MIN, yearSchema } from '@fjkm/contracts';
 import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
@@ -274,13 +274,16 @@ export function ResourceForm({
           />
         );
       case 'year':
-        // Un champ de saisie à quatre chiffres : pas de flèches ni de molette comme un champ numérique, et seuls les chiffres passent.
+        // Champ numérique borné (flèches et contrôle du navigateur) ; la molette n'en change pas la valeur, et seuls les chiffres passent.
         return (
           <Field
             key={field.key}
             label={label(field)}
+            type="number"
             inputMode="numeric"
-            maxLength={YEAR_DIGITS}
+            min={YEAR_MIN}
+            max={YEAR_MAX}
+            step={1}
             help={t('yearHelp')}
             value={String(value)}
             onChange={(next) => set(field.key)(next.replace(/\D/g, '').slice(0, YEAR_DIGITS))}

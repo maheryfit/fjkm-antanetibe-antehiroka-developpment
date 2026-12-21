@@ -34,7 +34,10 @@ export const contentListQuerySchema = z.strictObject({
     .optional(),
 });
 
-export const yearSchema = z.number().int().min(1500).max(2100);
+/** Années acceptées pour une personne, un pasteur, une période : le formulaire du back office en reprend les bornes. */
+export const YEAR_MIN = 1500;
+export const YEAR_MAX = 2100;
+export const yearSchema = z.number().int().min(YEAR_MIN).max(YEAR_MAX);
 
 export interface ContentMeta {
   id: string;

@@ -28,4 +28,19 @@ describe('Field', () => {
     expect(area.tagName).toBe('TEXTAREA');
     expect(onChange).toHaveBeenCalledWith('Tantara');
   });
+  it('un champ numérique porte ses bornes et ne change pas de valeur à la molette', () => {
+    render(<Field label="Taona" type="number" min={1500} max={2100} step={1} value="1873" onChange={() => {}} />);
+    const input = screen.getByLabelText('Taona') as HTMLInputElement;
+    expect([input.type, input.min, input.max, input.step]).toEqual(['number', '1500', '2100', '1']);
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    fireEvent.wheel(input);
+    expect(document.activeElement).not.toBe(input);
+  });
+  it('les bornes ne s’appliquent qu’aux champs numériques', () => {
+    render(<Field label="Anarana" min={1} max={2} step={3} value="" onChange={() => {}} />);
+    const input = screen.getByLabelText('Anarana');
+    expect(input.getAttribute('min')).toBeNull();
+    expect(input.getAttribute('max')).toBeNull();
+  });
 });
