@@ -5,7 +5,7 @@ export const site = {
   name: "FJKM Antanetibe Fitiavana",
   place: "Antehiroka, Antananarivo",
   jubilee: "Jobily faha 150 taona",
-  years: "1873–2023",
+  years: `1873-${new Date().getFullYear()}`,
   verse: {
     text: "Fa efa nofidiko sy nomahasiniko ity trano ity mba itoeran’ny anarako mandrakizay, ary ny masoko sy ny foko ho ao mandrakariva.",
     ref: "II Tantara 7:16",

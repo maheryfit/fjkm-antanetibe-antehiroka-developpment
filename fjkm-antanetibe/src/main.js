@@ -28,6 +28,9 @@ $("#hero-verse-ref").textContent = site.verse.ref;
 $("#foot-verse").textContent = `“${site.sendoff.text}”`;
 $("#foot-ref").textContent = site.sendoff.ref;
 $("#foot-thanks").textContent = jubilee.thanks;
+// Années du pied de page : toujours l'année en cours (le texte du HTML ne sert que sans JavaScript).
+$("#foot-years").textContent = site.years.replace("-", "–");
+$("#foot-year").textContent = new Date().getFullYear();
 
 $("#village-text").innerHTML = [village.intro, village.move, village.settle, village.faith].map((t) => `<p>${t}</p>`).join("");
 $("#village-facts").innerHTML = village.facts
