@@ -1,5 +1,6 @@
-# Production sur un VPS Linux unique (SETUP.md §6). SEUL le backend (l'API) tourne dans Docker : MySQL, Redis, le reverse
-# proxy et les deux frontends sont installés et gérés sur le serveur. À lancer depuis la racine du dépôt :
+# Production sur un VPS Linux unique (SETUP.md §6). L'API et Redis tournent dans Docker : MySQL, le reverse proxy (Nginx) et
+# les deux frontends sont installés et gérés sur le serveur. Le déploiement continu (.github/workflows/deploy.yml) charge
+# l'image de l'API construite par la CI et lance `up -d --no-build` ; à la main, depuis la racine du dépôt :
 #   docker compose --env-file infra/.env.production -f infra/docker-compose.prod.yml build
 #   docker compose --env-file infra/.env.production -f infra/docker-compose.prod.yml up -d
 #
@@ -7,8 +8,9 @@
 # et n'écoute QUE sur la boucle locale (API_HOST=127.0.0.1) : seul le reverse proxy du même serveur peut l'atteindre.
 # Ce mode n'existe que sur Linux (il ne marche pas avec Docker Desktop sous Windows ou macOS).
 #
-# Volume (ce qui doit survivre à une mise à jour ou à un redémarrage) :
+# Volumes (ce qui doit survivre à une mise à jour ou à un redémarrage) :
 #   api_media   les photos téléversées -> à sauvegarder avec la base (infra/backup/backup.sh)
+#   redis_data  le cache de Redis (les chiffres du tableau de bord) : se reconstruit depuis MySQL, pas de sauvegarde à prévoir
 name: fjkm
 
 services:
@@ -21,7 +23,9 @@ services:
     restart: unless-stopped
     init: true
     network_mode: host
-    env_file: ../apps/api/.env.production
+    # Configuration : PAS d'env_file. Le fichier `.env` de l'API est dans un dossier du serveur, monté ci-dessous ; l'entrée de
+    # l'image (infra/docker-entrypoint.sh) le charge à chaque démarrage. Pour le modifier : éditer ce fichier puis `docker compose
+    # restart api`. Ne sont fixées ici que les valeurs qui ne doivent pas changer par une erreur de saisie.
     environment:
       NODE_ENV: production
       API_HOST: 127.0.0.1
@@ -29,6 +33,13 @@ services:
       NODE_EXTRA_CA_CERTS: /etc/fjkm/mysql-ca.pem
     volumes:
       - api_media:/app/apps/api/var/media
+      # Dossier de configuration de l'API sur le serveur (contient `.env`). Lecture seule : l'API ne peut pas le modifier.
+      - type: bind
+        source: ${API_CONFIG_DIR:-/opt/fjkm/shared/api}
+        target: /app/config
+        read_only: true
+        bind:
+          create_host_path: false
       # `sudo cp /var/lib/mysql/ca.pem /etc/fjkm/mysql-ca.pem` sur le serveur. Le fichier doit exister : sinon Docker refuse de démarrer
       # le conteneur (au lieu de créer un dossier à sa place).
       - type: bind
@@ -43,13 +54,39 @@ services:
     security_opt: ['no-new-privileges:true']
     stop_grace_period: 30s
     healthcheck:
-      # Le port est lu dans l'environnement du conteneur (API_PORT, fixé par apps/api/.env.production).
-      test: ['CMD-SHELL', 'wget -q -O /dev/null "http://127.0.0.1:$${API_PORT:-4000}/api/v1/health/ready"']
+      # Le port est lu dans le .env monté (API_PORT) : voir infra/api-healthcheck.sh.
+      test: ['CMD', '/usr/local/bin/api-healthcheck.sh']
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # Cache du tableau de bord. Publié sur la boucle locale seulement : l'API (réseau « host ») l'atteint par 127.0.0.1:6379.
+  redis:
+    image: redis:8.10-alpine
+    restart: unless-stopped
+    init: true
+    ports: ['127.0.0.1:${REDIS_PORT:-6379}:6379']
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD manque dans infra/.env.production}
+      # Pour `redis-cli` du contrôle de santé : le mot de passe n'apparaît pas dans la ligne de commande.
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD" --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru']
+    volumes: [redis_data:/data]
+    read_only: true
+    tmpfs: ['/tmp']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   api_media:
     name: fjkm_api_media
+  redis_data:
+    name: fjkm_redis_data

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -15,6 +16,10 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // Paquet autonome (`.next/standalone`) : le déploiement copie ce dossier sur le serveur au lieu d'y installer les dépendances.
+  // La racine de traçage est celle du dépôt : les paquets `@fjkm/*` des workspaces y sont inclus.
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   transpilePackages: ['@fjkm/ui'],
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],

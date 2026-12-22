@@ -47,7 +47,11 @@ COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/src/db/migrations ./apps/api/src/db/migrations
 # Dossier des médias : un volume y est monté ; créé ici pour qu'il appartienne à l'utilisateur non root.
 RUN mkdir -p apps/api/var/media && chown -R node:node apps/api/var
+# Charge /app/config/.env (dossier du serveur monté en lecture seule) avant toute commande `node` : voir infra/docker-entrypoint.sh.
+COPY --chmod=755 infra/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY --chmod=755 infra/api-healthcheck.sh /usr/local/bin/api-healthcheck.sh
 USER node
 WORKDIR /app/apps/api
 EXPOSE 4000
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "--import", "./dist/instrument.js", "dist/server.js"]
