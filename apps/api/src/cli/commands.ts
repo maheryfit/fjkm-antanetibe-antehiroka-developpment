@@ -18,6 +18,12 @@ export interface CommandDependencies {
   clock: Clock;
 }
 
+/** Vrai dès qu'un compte existe : le déploiement ne crée le premier administrateur que sur une base sans compte. */
+export async function hasAnyUser(db: Database): Promise<boolean> {
+  const [row] = await db.select({ id: users.id }).from(users).limit(1);
+  return Boolean(row);
+}
+
 export async function createAdmin(
   { config, db, clock }: CommandDependencies,
   input: { email: string; name: string; password: string },

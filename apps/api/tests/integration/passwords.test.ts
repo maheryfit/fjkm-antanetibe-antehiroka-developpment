@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAdmin, revokeAllSessions, unlockUser } from '../../src/cli/commands.js';
+import { createAdmin, hasAnyUser, revokeAllSessions, unlockUser } from '../../src/cli/commands.js';
 import { sessions, users } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
 import { newId } from '../../src/lib/ids.js';
@@ -158,6 +158,7 @@ describe('commandes', () => {
   const deps = () => ({ config: api.config, db: t.db, ids: newId, clock: () => START });
   it('crée le premier administrateur', async () => {
     await createAdmin(deps(), { email: 'Admin@Example.test', name: 'Admin', password: NEW });
+    expect(await hasAnyUser(t.db)).toBe(true);
     expect((await signIn('admin@example.test', NEW)).body.data.user.role.key).toBe('admin');
     await expect(createAdmin(deps(), { email: 'admin@example.test', name: 'Autre', password: NEW })).rejects.toThrow(/existe/);
     await expect(createAdmin(deps(), { email: 'b@example.test', name: 'B', password: 'court' })).rejects.toThrow(/too short/);
