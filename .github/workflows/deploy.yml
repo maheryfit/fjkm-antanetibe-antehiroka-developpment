@@ -1,0 +1,183 @@
+name: deploy
+
+# Déploiement continu (SETUP.md §6.6) : après une CI verte sur `main`, ou à la demande depuis l'onglet Actions.
+# La construction se fait ICI (image de l'API, landing, back office) : le serveur de 2 Go ne compile rien, il reçoit une
+# version prête et lance infra/deploy/deploy.sh (sauvegarde, migrations, bascule, contrôle de santé, retour arrière).
+#
+# Environnement GitHub « production » (Settings > Environments) : y mettre les secrets, et si vous le voulez une
+# approbation manuelle avant chaque déploiement.
+#   secrets   VPS_HOST, VPS_USER, VPS_SSH_KEY (clé privée DÉDIÉE au déploiement), VPS_KNOWN_HOSTS (sortie de `ssh-keyscan`)
+#   variables DEPLOY_DOMAIN (obligatoire, domaine nu) ; facultatives : DB_NAME et DB_USER (des noms : le mot de passe de la base
+#             se saisit uniquement dans /opt/fjkm/shared/api/.env, sur le serveur), WWW_HOST, ADMIN_HOST, MEDIA_HOST, VPS_SSH_PORT,
+#             WEB_PUBLIC_ENV et ADMIN_PUBLIC_ENV (lignes `NEXT_PUBLIC_…=` / `VITE_…=` qui remplacent les valeurs par défaut :
+#             publiques, figées dans le code construit, JAMAIS de secret).
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit ou branche à déployer (par défaut, la tête de main)'
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+# Un seul déploiement à la fois ; un déploiement en cours n'est jamais interrompu.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Après une CI : seulement si elle a réussi, sur un push de ce dépôt vers main. Une pull request d'un fork (même d'une branche
+    # nommée « main ») déclenche aussi `workflow_run` : sans ces trois conditions, son code serait construit avec les secrets.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production
+    env:
+      DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+      WWW_HOST: ${{ vars.WWW_HOST }}
+      ADMIN_HOST: ${{ vars.ADMIN_HOST }}
+      MEDIA_HOST: ${{ vars.MEDIA_HOST }}
+      SSH_PORT: ${{ vars.VPS_SSH_PORT }}
+      DB_NAME: ${{ vars.DB_NAME }}
+      DB_USER: ${{ vars.DB_USER }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Le commit que la CI vient de valider (et non la tête de main, qui a pu avancer entre-temps).
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.ref }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+
+      - name: Paramètres
+        run: |
+          [ -n "$DOMAIN" ] || { echo "::error::la variable DEPLOY_DOMAIN manque (Settings > Environments > production)"; exit 1; }
+          for s in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
+            [ -n "${!s}" ] || { echo "::error::le secret $s manque"; exit 1; }
+          done
+          VERSION="$(git rev-parse --short=12 HEAD)"
+          {
+            echo "VERSION=$VERSION"
+            echo "WWW_HOST=${WWW_HOST:-www.$DOMAIN}"
+            echo "ADMIN_HOST=${ADMIN_HOST:-admin.$DOMAIN}"
+            echo "MEDIA_HOST=${MEDIA_HOST:-media.$DOMAIN}"
+            echo "SSH_PORT=${SSH_PORT:-22}"
+          } >> "$GITHUB_ENV"
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+
+      - run: npm ci
+
+      # --- Variables publiques : valeurs par défaut du dépôt (…example), domaine réel, puis remplacements de l'environnement. ---
+      - name: Variables publiques des frontends
+        env:
+          WEB_PUBLIC_ENV: ${{ vars.WEB_PUBLIC_ENV }}
+          ADMIN_PUBLIC_ENV: ${{ vars.ADMIN_PUBLIC_ENV }}
+        run: |
+          set -euo pipefail
+          retarget() { sed "s|www\.example\.org|$WWW_HOST|g; s|admin\.example\.org|$ADMIN_HOST|g; s|media\.example\.org|$MEDIA_HOST|g; s|example\.org|$DOMAIN|g"; }
+          # Seules les variables PUBLIQUES partent dans la construction ; les secrets du serveur restent sur le serveur.
+          { grep -E '^NEXT_PUBLIC_' apps/web/.env.production.example | retarget; printf '%s\n' "$WEB_PUBLIC_ENV" | grep -E '^NEXT_PUBLIC_' || true; } > apps/web/.env.production
+          { grep -E '^VITE_' apps/admin/.env.production.example | retarget; printf '%s\n' "$ADMIN_PUBLIC_ENV" | grep -E '^VITE_' || true; } > apps/admin/.env.production
+          # Valeurs imposées par le déploiement, en dernier : la dernière occurrence d'une clé l'emporte.
+          {
+            echo "NEXT_PUBLIC_RELEASE=$VERSION"
+            echo "NEXT_PUBLIC_API_MEDIA_HOST=$MEDIA_HOST"
+            echo "NEXT_PUBLIC_SITE_URL=https://$WWW_HOST"
+          } >> apps/web/.env.production
+          echo "VITE_RELEASE=$VERSION" >> apps/admin/.env.production
+
+      - name: Construire les paquets, la landing et le back office
+        run: |
+          set -euo pipefail
+          npm run build:packages
+          npm run build -w apps/web
+          npm run build -w apps/admin
+
+      - name: Assembler la version
+        run: |
+          set -euo pipefail
+          R="release/$VERSION"
+          mkdir -p "$R/web" "$R/admin" "$R/config-examples" "$R/infra"
+          # Landing : paquet autonome + fichiers statiques et publics à côté du serveur (exigé par Next).
+          cp -a apps/web/.next/standalone/. "$R/web/"
+          mkdir -p "$R/web/apps/web/.next"
+          cp -a apps/web/.next/static "$R/web/apps/web/.next/static"
+          if [ -d apps/web/public ]; then cp -a apps/web/public "$R/web/apps/web/public"; fi
+          # Variables publiques de l'exécution (le serveur Next les relit) : les mêmes que celles de la construction.
+          cp apps/web/.env.production "$R/web.public.env"
+          cp -a apps/admin/dist/. "$R/admin/"
+          cp -a infra/deploy infra/backup infra/docker-compose.prod.yml "$R/infra/"
+          cp infra/.env.production.example "$R/config-examples/infra.env.production.example"
+          cp apps/api/.env.production.example "$R/config-examples/api.env.production.example"
+          printf 'DOMAIN=%s\nWWW_HOST=%s\nADMIN_HOST=%s\nMEDIA_HOST=%s\nDB_NAME=%s\nDB_USER=%s\n' "$DOMAIN" "$WWW_HOST" "$ADMIN_HOST" "$MEDIA_HOST" "${DB_NAME:-}" "${DB_USER:-}" > "$R/release.env"
+          chmod +x "$R/infra/deploy/"*.sh "$R/infra/backup/"*.sh
+
+      - name: Construire l'image de l'API
+        run: |
+          set -euo pipefail
+          docker build -f infra/Dockerfile --target api -t "fjkm-api:$VERSION" .
+          docker save "fjkm-api:$VERSION" | gzip -6 > "release/$VERSION/api-image.tar.gz"
+          ls -lh "release/$VERSION/api-image.tar.gz"
+
+      # --- Livraison ---
+      - name: Clé SSH
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Empreinte du serveur fournie par vous (VPS_KNOWN_HOSTS) : pas de confiance au premier contact.
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+
+      - name: Envoyer la version et déployer
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $SSH_PORT -o BatchMode=yes -o StrictHostKeyChecking=yes"
+          TARGET="$VPS_USER@$VPS_HOST"
+          # Dossier que deploy.sh attend : /opt/fjkm/releases/<version>.
+          rsync -az --delete -e "$SSH" "release/$VERSION/" "$TARGET:/opt/fjkm/releases/$VERSION/"
+          $SSH "$TARGET" "/opt/fjkm/releases/$VERSION/infra/deploy/deploy.sh '$VERSION'"
+
+      - name: Services privés fermés depuis Internet
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          # MySQL, Redis, l'API et la landing (3000) ne doivent pas répondre depuis l'extérieur (seuls 80 et 443 le font).
+          fail=0
+          for port in 3306 33060 6379 4000 3000; do
+            if timeout 5 bash -c "exec 3<>/dev/tcp/$VPS_HOST/$port" 2>/dev/null; then echo "::error::le port $port est ouvert sur Internet"; fail=1; fi
+          done
+          exit $fail
+
+      - name: Contrôle depuis l'extérieur
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS -m 15 -o /dev/null "https://$WWW_HOST/mg" && curl -fsS -m 15 -o /dev/null "https://$ADMIN_HOST/"; then
+              echo "en ligne : https://$WWW_HOST · https://$ADMIN_HOST"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::le site ne répond pas par son adresse publique (DNS, certificat ou Nginx) ; la version reste installée sur le serveur"
+          exit 1

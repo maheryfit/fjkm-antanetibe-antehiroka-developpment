@@ -1,0 +1,42 @@
+# Landing (Next.js, paquet « standalone ») derrière Nginx. Installé par infra/deploy/bootstrap-vps.sh dans /etc/systemd/system.
+# Configuration : les NEXT_PUBLIC_* viennent de la version en ligne (figées à la construction), le reste de
+# /opt/fjkm/shared/web.env (secrets, port). Après modification de ce fichier : sudo systemctl restart fjkm-web
+[Unit]
+Description=FJKM Antanetibe - landing (Next.js)
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=fjkm
+Group=fjkm
+WorkingDirectory=/opt/fjkm/current/web
+EnvironmentFile=/opt/fjkm/current/web.public.env
+EnvironmentFile=/opt/fjkm/shared/web.env
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=NEXT_TELEMETRY_DISABLED=1
+# Le serveur « standalone » lit PORT ; la configuration du projet l'appelle WEB_PORT.
+ExecStart=/bin/sh -c 'PORT="$${WEB_PORT:-3000}" exec /opt/fjkm/node/bin/node apps/web/server.js'
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+# Le serveur de 2 Go d'un VPS ne doit pas être saturé par la landing.
+MemoryMax=700M
+
+# Durcissement : aucun droit nouveau, système en lecture seule, seul le cache de Next est inscriptible.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+ReadWritePaths=/opt/fjkm/shared/web-cache
+
+[Install]
+WantedBy=multi-user.target

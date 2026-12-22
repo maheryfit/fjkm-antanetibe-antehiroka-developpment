@@ -414,6 +414,34 @@ Le compte de restauration doit pouvoir écrire dans la base (celui de migration,
 
 ---
 
+### 6.6 Déploiement continu sur le VPS (`.github/workflows/deploy.yml`)
+
+**Principe.** Après une CI verte sur `main` (ou à la demande : onglet *Actions* > *deploy* > *Run workflow*), GitHub construit tout (image de l'API, landing Next.js « standalone », back office Vite), envoie la version par SSH dans `/opt/fjkm/releases/<sha>` et lance `infra/deploy/deploy.sh`. Le serveur de 2 Go ne compile rien.
+
+```
+Internet ──► Nginx (80/443, TLS Let's Encrypt)
+              ├─ www.<domaine>    → landing (Node, systemd « fjkm-web », 127.0.0.1:3000)
+              ├─ admin.<domaine>  → fichiers du back office  +  /api/v1/* → API   (/public et /health fermés)
+              └─ media.<domaine>  → /api/v1/public/media/ seulement
+Hôte                         Docker (réseau host, 127.0.0.1 seulement)
+  MySQL 127.0.0.1:3306         api (image fjkm-api:<sha>, .env monté depuis /opt/fjkm/shared/api)   redis (mot de passe)
+```
+**Le backend et la base ne sont pas en ligne.** MySQL, l'API et Redis n'écoutent que sur `127.0.0.1` (MySQL : `bind-address = 127.0.0.1` ; `bootstrap-vps.sh` le vérifie, `deploy.sh` refuse de terminer si un service privé écoute ailleurs, et le workflow teste depuis Internet que 3306, 6379, 4000 et 3000 sont fermés) : aucun port ni hôte public ne leur est dédié, et le pare-feu ne doit ouvrir que 22, 80 et 443 (ufw : les autres ports sont refusés explicitement). Le navigateur n'atteint l'API que par le chemin `/api/v1/` du back office (même origine, indispensable à son code), dont `/public` et `/health` sont fermés ; la landing lui parle côté serveur par la boucle locale. La santé se lit sur `http://127.0.0.1:4000/api/v1/health/ready`.
+
+**Ce que fait `deploy.sh`** (un seul à la fois, verrou) : crée la configuration manquante (secrets générés sur le serveur, jamais affichés), sauvegarde la base (`backup.sh --no-media`), charge l'image, **migre**, bascule le lien `current`, redémarre l'API (`up -d --no-build`) et la landing, recharge Nginx, attend que l'API soit saine et que la landing réponde ; en cas d'échec après la bascule, il remet la version précédente (les migrations, elles, ne reviennent pas en arrière : elles doivent rester compatibles avec la version précédente). Il garde les 5 dernières versions.
+
+**Mise en place (une fois).**
+1. **DNS** : enregistrements A de `<domaine>`, `www`, `admin` et `media` vers l'adresse du VPS.
+2. **Clé SSH dédiée** (sur votre poste, sans phrase secrète) : `ssh-keygen -t ed25519 -f fjkm-deploy -C fjkm-deploy`. La clé **publique** va sur le serveur (étape 3), la clé **privée** dans le secret `VPS_SSH_KEY`.
+3. **Serveur** (Debian/Ubuntu) : copier `infra/deploy/` puis, en root, `sudo DOMAIN=<domaine> LETSENCRYPT_EMAIL=<adresse> DEPLOY_PUBLIC_KEY="$(cat fjkm-deploy.pub)" bash ~/fjkm-deploy/bootstrap-vps.sh` (installe Nginx, Certbot, Docker, Node ; crée le service, le certificat et un `sudo` limité à 4 commandes ; **ne touche pas à MySQL**). Reconnectez-vous ensuite en SSH. Puis désactivez la connexion SSH par mot de passe (`PasswordAuthentication no`) et ne gardez que la clé.
+4. **MySQL** : base et compte applicatif (`DB_NAME`, `DB_USER`) avec TLS ; le certificat de MySQL est copié vers `/etc/fjkm/mysql-ca.pem` par le script. Pour la sauvegarde, `/etc/fjkm/backup.cnf` (§6.5).
+5. **GitHub** : *Settings > Environments > production* (restreignez-le à la branche `main` — *Deployment branches* — et, en option, ajoutez « Required reviewers » pour valider chaque déploiement ; le workflow refuse déjà tout ce qui ne vient pas d'un push de ce dépôt sur `main`). Secrets : `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` (sortie de `ssh-keyscan -t ed25519 <ip>`, à comparer avec l'empreinte donnée par votre hébergeur). Variable : `DEPLOY_DOMAIN` ; facultatives : `WWW_HOST`, `ADMIN_HOST`, `MEDIA_HOST`, `VPS_SSH_PORT`, `WEB_PUBLIC_ENV` et `ADMIN_PUBLIC_ENV` (lignes `NEXT_PUBLIC_…=` / `VITE_…=`, publiques : identifiant GTM, clé de carte, etc.).
+6. **Premier déploiement** : lancez le workflow. Il s'arrête de lui-même (code 3) en listant les clés `CHANGE_ME` à renseigner dans `/opt/fjkm/shared/api/.env` (`DB_*`, `SMTP_*`…) ; remplissez-les, puis relancez. Le premier administrateur et le contenu historique se créent comme en §6.3 (étapes 4 et 5), avec `docker compose --env-file /opt/fjkm/shared/infra.env -f /opt/fjkm/current/infra/docker-compose.prod.yml run --rm api …`.
+
+**Modifier la configuration de l'API à votre guise.** Le fichier est `/opt/fjkm/shared/api/.env` (dossier monté en lecture seule dans le conteneur, lu à chaque démarrage). Après modification : `docker compose --env-file /opt/fjkm/shared/infra.env -f /opt/fjkm/current/infra/docker-compose.prod.yml restart api`. Les valeurs déjà présentes dans l'environnement du conteneur priment sur le fichier. Landing : `/opt/fjkm/shared/web.env` puis `sudo systemctl restart fjkm-web` ; les `NEXT_PUBLIC_*` sont figées à la construction (variable `WEB_PUBLIC_ENV`, puis nouveau déploiement).
+
+**Retour arrière à la main** : `ln -sfn /opt/fjkm/releases/<ancienne> /opt/fjkm/current`, `APP_VERSION=<ancienne> docker compose … up -d --no-build`, `sudo systemctl restart fjkm-web`.
+
 ## 7. Premier jour : checklist développeur
 - [ ] `npm run check` passe sur une copie propre.
 - [ ] Les trois applications démarrent, la connexion fonctionne, un contenu se crée, se publie et apparaît sur la landing.
