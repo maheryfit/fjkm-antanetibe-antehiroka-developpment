@@ -175,7 +175,11 @@ log "attente de la santé de l'API (${HEALTH_WAIT}s au plus)"
 api_container="$(compose "$RELEASE" "$VERSION" ps -q api)"
 deadline=$((SECONDS + HEALTH_WAIT))
 until [ "$(docker inspect -f '{{.State.Health.Status}}' "$api_container" 2>/dev/null)" = "healthy" ]; do
-  [ "$SECONDS" -lt "$deadline" ] || { docker logs --tail 40 "$api_container" || true; die "l'API n'est pas devenue saine"; }
+  # Les journaux de l'API vont dans un fichier du serveur (droits 600), jamais dans la sortie SSH que GitHub enregistre.
+  [ "$SECONDS" -lt "$deadline" ] || {
+    (umask 077; docker logs --tail 80 "$api_container" > "$ROOT/deploy-failure.log" 2>&1) || true
+    die "l'API n'est pas devenue saine : journaux dans $ROOT/deploy-failure.log (sur le serveur)"
+  }
   sleep 3
 done
 
