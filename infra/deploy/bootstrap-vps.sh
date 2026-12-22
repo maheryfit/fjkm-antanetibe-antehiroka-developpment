@@ -43,7 +43,7 @@ export DEBIAN_FRONTEND=noninteractive
 # Pas d'`apt-get update` ici : un dépôt tiers invalide (ex. clé de signature de MySQL expirée) le fait échouer et arrêterait le
 # script. Les paquets ci-dessous viennent des dépôts de la distribution ; mettez l'index à jour vous-même avant si besoin.
 
-apt install -y -qq nginx certbot python3-certbot-nginx curl ca-certificates gettext-base openssl xz-utils sudo rsync >/dev/null
+apt install -y -qq libatomic1 nginx certbot python3-certbot-nginx curl ca-certificates gettext-base openssl xz-utils sudo rsync >/dev/null
 
 docker compose version >/dev/null 2>&1 || die "le plugin « docker compose » manque : installez docker-compose-v2 (Ubuntu) ou docker-compose-plugin (dépôt Docker)"
 systemctl enable --now docker >/dev/null 2>&1 || true
