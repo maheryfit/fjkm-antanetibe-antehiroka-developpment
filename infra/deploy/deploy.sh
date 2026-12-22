@@ -154,6 +154,29 @@ docker image inspect "fjkm-api:$VERSION" >/dev/null
 log "migrations de la base"
 compose "$RELEASE" "$VERSION" run --rm --no-deps api node dist/db/migrate-run.js
 
+# Contenu historique : une seule fois PAR BASE (repère `seed.content.done` dans la table settings). Sur un nouveau serveur avec une
+# base restaurée, le repère est déjà là et rien n'est rechargé ; sur une base vide, tout est chargé (référentiel, contenu, photos).
+if [ -d "$RELEASE/seed-images" ]; then
+  log "contenu historique (une seule fois par base)"
+  compose "$RELEASE" "$VERSION" run --rm --no-deps -T -e SEED_CONTENT=true -e SEED_IMAGES_DIR=/seed-images \
+    -v "$RELEASE/seed-images:/seed-images:ro" api node dist/db/seed/run.js --once
+fi
+
+# Premier administrateur : seulement si ADMIN_EMAIL est défini ET que la base n'a aucun compte. Le mot de passe est généré ici, passé
+# par l'entrée standard (jamais en argument ni dans les journaux) et écrit dans un fichier à droits 600 : à lire, puis à changer.
+if [ -n "${ADMIN_EMAIL:-}" ]; then
+  admin_pw="$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)"
+  admin_out="$(printf '%s\n' "$admin_pw" | compose "$RELEASE" "$VERSION" run --rm --no-deps -T api node dist/cli/create-admin.js \
+    --if-none --email "$ADMIN_EMAIL" --name "${ADMIN_NAME:-Administrateur}" 2>&1)" || { log "création de l'administrateur refusée : $admin_out"; exit 1; }
+  case "$admin_out" in
+    *"Administrateur créé"*)
+      (umask 077; printf 'e-mail : %s\nmot de passe : %s\n' "$ADMIN_EMAIL" "$admin_pw" > "$SHARED/first-admin-login.txt")
+      log "premier administrateur créé : identifiants dans $SHARED/first-admin-login.txt (à lire puis supprimer ; changez le mot de passe à la première connexion)" ;;
+    *) log "administrateur : base déjà pourvue de comptes, rien à faire" ;;
+  esac
+  unset admin_pw
+fi
+
 # ---------------------------------------------------------------------------------------------------------------------------
 # 4. Bascule : back office et landing (lien `current`), puis l'API.
 # ---------------------------------------------------------------------------------------------------------------------------

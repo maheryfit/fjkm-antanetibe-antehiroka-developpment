@@ -7,7 +7,8 @@ name: deploy
 # Environnement GitHub « production » (Settings > Environments) : y mettre les secrets, et si vous le voulez une
 # approbation manuelle avant chaque déploiement.
 #   secrets   VPS_HOST, VPS_USER, VPS_SSH_KEY (clé privée DÉDIÉE au déploiement), VPS_KNOWN_HOSTS (sortie de `ssh-keyscan`)
-#   variables DEPLOY_DOMAIN (obligatoire, domaine nu) ; facultatives : DB_NAME et DB_USER (des noms : le mot de passe de la base
+#   variables DEPLOY_DOMAIN (obligatoire, domaine nu) ; ADMIN_EMAIL et ADMIN_NAME (premier administrateur, créé seulement si la base
+#             n'a aucun compte : son mot de passe est généré sur le serveur, jamais ici) ; facultatives : DB_NAME et DB_USER (des noms : le mot de passe de la base
 #             se saisit uniquement dans /opt/fjkm/shared/api/.env, sur le serveur), WWW_HOST, ADMIN_HOST, MEDIA_HOST, VPS_SSH_PORT,
 #             WEB_PUBLIC_ENV et ADMIN_PUBLIC_ENV (lignes `NEXT_PUBLIC_…=` / `VITE_…=` qui remplacent les valeurs par défaut :
 #             publiques, figées dans le code construit, JAMAIS de secret).
@@ -52,6 +53,8 @@ jobs:
       SSH_PORT: ${{ vars.VPS_SSH_PORT }}
       DB_NAME: ${{ vars.DB_NAME }}
       DB_USER: ${{ vars.DB_USER }}
+      ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+      ADMIN_NAME: ${{ vars.ADMIN_NAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,7 +127,14 @@ jobs:
           cp -a infra/deploy infra/backup infra/docker-compose.prod.yml "$R/infra/"
           cp infra/.env.production.example "$R/config-examples/infra.env.production.example"
           cp apps/api/.env.production.example "$R/config-examples/api.env.production.example"
-          printf 'DOMAIN=%s\nWWW_HOST=%s\nADMIN_HOST=%s\nMEDIA_HOST=%s\nDB_NAME=%s\nDB_USER=%s\n' "$DOMAIN" "$WWW_HOST" "$ADMIN_HOST" "$MEDIA_HOST" "${DB_NAME:-}" "${DB_USER:-}" > "$R/release.env"
+          # Photos du contenu historique : lues une seule fois par le seed (deploy.sh --once) sur une base vide.
+          cp -a fjkm-antanetibe/public "$R/seed-images"
+          # Valeurs entre guillemets : le fichier est lu par le shell du serveur (un nom peut contenir des espaces).
+          {
+            printf 'DOMAIN=%q\nWWW_HOST=%q\nADMIN_HOST=%q\nMEDIA_HOST=%q\n' "$DOMAIN" "$WWW_HOST" "$ADMIN_HOST" "$MEDIA_HOST"
+            printf 'DB_NAME=%q\nDB_USER=%q\n' "${DB_NAME:-}" "${DB_USER:-}"
+            printf 'ADMIN_EMAIL=%q\nADMIN_NAME=%q\n' "${ADMIN_EMAIL:-}" "${ADMIN_NAME:-}"
+          } > "$R/release.env"
           chmod +x "$R/infra/deploy/"*.sh "$R/infra/backup/"*.sh
 
       - name: Construire l'image de l'API
