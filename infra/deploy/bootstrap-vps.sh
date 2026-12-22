@@ -124,17 +124,58 @@ systemctl daemon-reload
 systemctl enable fjkm-web >/dev/null 2>&1 # démarré par le premier déploiement
 
 # --- 6. Nginx et certificat ----------------------------------------------------------------------------------------------------
+# Organisation de Debian/Ubuntu, comme sur ce serveur : sites-available + lien dans sites-enabled. Le lien porte le préfixe « 00- » :
+# notre fichier est lu AVANT « default », donc pour www et le domaine nu c'est lui qui répond. Le fichier « default » (et tout autre
+# fichier Nginx existant) n'est jamais modifié. Nginx signale « conflicting server name » pour www : c'est attendu, le premier gagne.
 CERT_DIR="/etc/letsencrypt/live/$DOMAIN"
 export DOMAIN WWW_HOST ADMIN_HOST MEDIA_HOST WEB_PORT API_PORT CERT_DIR ADMIN_ROOT="$ROOT/current/admin"
 VARS='${DOMAIN} ${WWW_HOST} ${ADMIN_HOST} ${MEDIA_HOST} ${WEB_PORT} ${API_PORT} ${ADMIN_ROOT} ${CERT_DIR}'
 
-if [ ! -f "$CERT_DIR/fullchain.pem" ]; then
+if [ -d /etc/nginx/sites-available ] && [ -d /etc/nginx/sites-enabled ]; then
+  SITE_FILE=/etc/nginx/sites-available/fjkm
+  SITE_LINK=/etc/nginx/sites-enabled/00-fjkm
+else
+  SITE_FILE=/etc/nginx/conf.d/00-fjkm.conf
+  SITE_LINK=
+fi
+activate_site() { if [ -n "$SITE_LINK" ]; then ln -sfn "$SITE_FILE" "$SITE_LINK"; fi; }
+
+# Fichier d'une exécution précédente de ce script (conf.d/fjkm.conf) : mis de côté, jamais supprimé.
+if [ -f /etc/nginx/conf.d/fjkm.conf ]; then
+  mv /etc/nginx/conf.d/fjkm.conf /etc/nginx/conf.d/fjkm.conf.bootstrap-old
+  log "ancien /etc/nginx/conf.d/fjkm.conf mis de côté (fjkm.conf.bootstrap-old, ignoré par Nginx)"
+fi
+
+# Réglages TLS de nos hôtes : ceux de Certbot quand ils existent (comme dans « default »), sinon un minimum sûr. Ils écartent TLS 1.0/1.1,
+# que le nginx.conf d'Ubuntu autorise par défaut.
+install -d /etc/nginx/snippets
+if [ -f /etc/letsencrypt/options-ssl-nginx.conf ] && [ -f /etc/letsencrypt/ssl-dhparams.pem ]; then
+  printf '%s\n' 'include /etc/letsencrypt/options-ssl-nginx.conf;' 'ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;' > /etc/nginx/snippets/fjkm-ssl.conf
+else
+  printf '%s\n' 'ssl_protocols TLSv1.2 TLSv1.3;' 'ssl_session_cache shared:fjkm_tls:10m;' 'ssl_session_timeout 1d;' 'ssl_session_tickets off;' > /etc/nginx/snippets/fjkm-ssl.conf
+fi
+
+# Le certificat existant (ex. obtenu pour www seulement) doit couvrir nos quatre noms.
+cert_covers_all() {
+  [ -f "$CERT_DIR/fullchain.pem" ] || return 1
+  local sans h
+  sans="$(openssl x509 -in "$CERT_DIR/fullchain.pem" -noout -ext subjectAltName 2>/dev/null | tr ',' '\n' | sed 's/^[[:space:]]*DNS://')"
+  for h in "$DOMAIN" "$WWW_HOST" "$ADMIN_HOST" "$MEDIA_HOST"; do
+    printf '%s\n' "$sans" | grep -qxF "$h" || return 1
+  done
+}
+
+if ! cert_covers_all; then
   if [ "${SKIP_CERTBOT:-0}" = 1 ]; then
-    log "SKIP_CERTBOT=1 : pas de certificat, Nginx non configuré. Relancez ce script quand le DNS pointe vers ce serveur."
-    exit 0
-  fi
-  log "Nginx provisoire (défi ACME) puis certificat Let's Encrypt"
-  cat > /etc/nginx/conf.d/fjkm.conf <<ACME
+    if [ -f "$CERT_DIR/fullchain.pem" ]; then
+      log "ATTENTION : le certificat existant ne couvre pas $ADMIN_HOST et $MEDIA_HOST (SKIP_CERTBOT=1) : leur HTTPS affichera une erreur de certificat. Relancez sans SKIP_CERTBOT quand leur DNS est prêt."
+    else
+      log "SKIP_CERTBOT=1 : pas de certificat, Nginx non configuré. Relancez ce script quand le DNS pointe vers ce serveur."
+      exit 0
+    fi
+  else
+    log "Nginx provisoire (HTTP, défi ACME) puis certificat Let's Encrypt étendu aux quatre noms"
+    cat > "$SITE_FILE" <<ACME
 server {
   listen 80;
   listen [::]:80;
@@ -143,21 +184,34 @@ server {
   location / { return 404; }
 }
 ACME
-  nginx -t && systemctl reload nginx
-  mail_args=(--register-unsafely-without-email)
-  [ -n "${LETSENCRYPT_EMAIL:-}" ] && mail_args=(--email "$LETSENCRYPT_EMAIL")
-  # Plugin Nginx de Certbot. `certonly` : il obtient le certificat sans réécrire votre configuration Nginx (le fichier complet est
-  # écrit plus bas depuis notre modèle, qui gère déjà HTTPS et la redirection). Les quatre noms sont demandés : admin et media
-  # sont servis avec ce même certificat.
-  certbot certonly --nginx --cert-name "$DOMAIN" \
-    -d "$DOMAIN" -d "$WWW_HOST" -d "$ADMIN_HOST" -d "$MEDIA_HOST" \
-    --non-interactive --agree-tos "${mail_args[@]}" \
-    || die "certificat refusé : vérifiez que $DOMAIN, $WWW_HOST, $ADMIN_HOST et $MEDIA_HOST pointent (enregistrement A) vers ce serveur et que le port 80 est ouvert"
+    activate_site
+    nginx -t && systemctl reload nginx
+    mail_args=(--register-unsafely-without-email)
+    [ -n "${LETSENCRYPT_EMAIL:-}" ] && mail_args=(--email "$LETSENCRYPT_EMAIL")
+    # Plugin Nginx de Certbot. `certonly` : il obtient (ou étend, --expand) le certificat sans réécrire votre configuration Nginx ;
+    # le fichier complet est écrit plus bas depuis notre modèle, qui gère déjà HTTPS et la redirection.
+    if ! certbot certonly --nginx --cert-name "$DOMAIN" --expand \
+      -d "$DOMAIN" -d "$WWW_HOST" -d "$ADMIN_HOST" -d "$MEDIA_HOST" \
+      --non-interactive --agree-tos "${mail_args[@]}"; then
+      if [ -f "$CERT_DIR/fullchain.pem" ]; then
+        log "ATTENTION : certificat non étendu (DNS de $ADMIN_HOST / $MEDIA_HOST ? port 80 ?). Le certificat actuel est conservé ; $ADMIN_HOST et $MEDIA_HOST auront une erreur de certificat jusqu'à une nouvelle exécution."
+      else
+        die "certificat refusé : vérifiez que $DOMAIN, $WWW_HOST, $ADMIN_HOST et $MEDIA_HOST pointent (enregistrement A) vers ce serveur et que le port 80 est ouvert"
+      fi
+    fi
+  fi
 fi
 
-log "configuration Nginx complète"
-envsubst "$VARS" < "$HERE/nginx/fjkm.conf.template" > /etc/nginx/conf.d/fjkm.conf
-nginx -t
+log "configuration Nginx complète ($SITE_FILE)"
+[ -f "$SITE_FILE" ] && cp -a "$SITE_FILE" "$SITE_FILE.prev"
+envsubst "$VARS" < "$HERE/nginx/fjkm.conf.template" > "$SITE_FILE"
+activate_site
+if ! nginx -t; then
+  # Jamais de configuration invalide laissée en place : on remet la précédente (ou on retire la nôtre) et on s'arrête.
+  if [ -f "$SITE_FILE.prev" ]; then mv "$SITE_FILE.prev" "$SITE_FILE"; else rm -f "$SITE_FILE" "$SITE_LINK"; fi
+  die "nginx -t a refusé la configuration : la précédente a été rétablie, Nginx n'a pas été rechargé"
+fi
+rm -f "$SITE_FILE.prev"
 systemctl reload nginx
 
 # Renouvellement automatique (timer de certbot) : Nginx relit le certificat après chaque renouvellement.
