@@ -40,16 +40,11 @@ case "${ID:-}" in debian | ubuntu) ;; *) die "système non pris en charge (${ID:
 
 log "paquets (nginx, certbot, outils)"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq nginx certbot curl ca-certificates gettext-base openssl xz-utils sudo rsync >/dev/null
+# Pas d'`apt-get update` ici : un dépôt tiers invalide (ex. clé de signature de MySQL expirée) le fait échouer et arrêterait le
+# script. Les paquets ci-dessous viennent des dépôts de la distribution ; mettez l'index à jour vous-même avant si besoin.
 
-if ! command -v docker >/dev/null 2>&1; then
-  log "Docker (paquets de la distribution)"
-  apt-get install -y -qq docker.io >/dev/null
-fi
-if ! docker compose version >/dev/null 2>&1; then
-  apt-get install -y -qq docker-compose-v2 >/dev/null 2>&1 || apt-get install -y -qq docker-compose-plugin >/dev/null 2>&1 || true
-fi
+apt install -y -qq nginx certbot python3-certbot-nginx curl ca-certificates gettext-base openssl xz-utils sudo rsync >/dev/null
+
 docker compose version >/dev/null 2>&1 || die "le plugin « docker compose » manque : installez docker-compose-v2 (Ubuntu) ou docker-compose-plugin (dépôt Docker)"
 systemctl enable --now docker >/dev/null 2>&1 || true
 
@@ -151,7 +146,10 @@ ACME
   nginx -t && systemctl reload nginx
   mail_args=(--register-unsafely-without-email)
   [ -n "${LETSENCRYPT_EMAIL:-}" ] && mail_args=(--email "$LETSENCRYPT_EMAIL")
-  certbot certonly --webroot -w /var/www/certbot --cert-name "$DOMAIN" \
+  # Plugin Nginx de Certbot. `certonly` : il obtient le certificat sans réécrire votre configuration Nginx (le fichier complet est
+  # écrit plus bas depuis notre modèle, qui gère déjà HTTPS et la redirection). Les quatre noms sont demandés : admin et media
+  # sont servis avec ce même certificat.
+  certbot certonly --nginx --cert-name "$DOMAIN" \
     -d "$DOMAIN" -d "$WWW_HOST" -d "$ADMIN_HOST" -d "$MEDIA_HOST" \
     --non-interactive --agree-tos "${mail_args[@]}" \
     || die "certificat refusé : vérifiez que $DOMAIN, $WWW_HOST, $ADMIN_HOST et $MEDIA_HOST pointent (enregistrement A) vers ce serveur et que le port 80 est ouvert"
