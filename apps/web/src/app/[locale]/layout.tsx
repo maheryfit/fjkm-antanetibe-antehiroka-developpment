@@ -36,7 +36,8 @@ export async function generateMetadata({ params }: LocaleProps): Promise<Metadat
   const { locale } = await params;
   if (!(await siteLocales()).languages.some(({ code }) => code === locale)) return {};
   const t = await getTranslations({ locale, namespace: 'common' });
-  return { title: { default: t('appName'), template: `%s · ${t('appName')}` }, metadataBase: new URL(webEnv().siteUrl) };
+  const { siteUrl, siteVerification } = webEnv();
+  return { title: { default: t('appName'), template: `%s · ${t('appName')}` }, metadataBase: new URL(siteUrl), ...(siteVerification && { verification: { google: siteVerification } }) };
 }
 
 /** Verset d'envoi du pied de page ; le site reste affichable quand l'API ne répond pas. */

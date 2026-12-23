@@ -36,6 +36,8 @@ const schema = z.object({
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: z.string().regex(/^G-[A-Z0-9]{4,20}$/, 'identifiant de mesure GA4 attendu (G-XXXXXXXX)').optional(),
   // Conteneur Google Tag Manager : il porte alors les balises (GA4 compris) et remplace le chargement direct de GA4.
   NEXT_PUBLIC_GTM_CONTAINER_ID: z.string().regex(/^GTM-[A-Z0-9]{4,12}$/, 'identifiant de conteneur GTM attendu (GTM-XXXXXXX)').optional(),
+  // Jeton de vérification de la Search Console (balise HTML) : public, posé en <meta> sur les pages ; vide ⇒ aucune balise.
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/, 'jeton de vérification Google attendu').optional(),
   NEXT_PUBLIC_CONSENT_REQUIRED: flag('true'),
   NEXT_PUBLIC_CONSENT_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).default(DEFAULT_CONSENT_COOKIE_NAME),
   NEXT_PUBLIC_CONSENT_COOKIE_DAYS: positive(DEFAULT_CONSENT_COOKIE_DAYS).pipe(z.number().max(MAX_COOKIE_DAYS)),
@@ -65,6 +67,7 @@ export function parseWebEnv(env: Record<string, string | undefined>) {
     revalidateSeconds: e.ISR_REVALIDATE_SECONDS,
     languagesRevalidateSeconds: e.LANGUAGES_REVALIDATE_SECONDS,
     siteUrl: e.NEXT_PUBLIC_SITE_URL,
+    siteVerification: e.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
     defaultLocale: e.NEXT_PUBLIC_DEFAULT_LOCALE,
     localeDetection: e.NEXT_PUBLIC_LOCALE_DETECTION,
     localeCookie: { name: e.NEXT_PUBLIC_LOCALE_COOKIE_NAME, days: e.NEXT_PUBLIC_LOCALE_COOKIE_DAYS },

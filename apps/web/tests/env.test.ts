@@ -13,6 +13,11 @@ describe('configuration de la landing', () => {
   it('lit un environnement complet', () => {
     expect(parseWebEnv(valid)).toMatchObject({ apiInternalUrl: valid.API_INTERNAL_URL, port: 3000, defaultLocale: 'mg' });
   });
+  it('lit le jeton de vérification de la Search Console, et refuse une valeur mal formée', () => {
+    expect(parseWebEnv(valid).siteVerification).toBeUndefined();
+    expect(parseWebEnv({ ...valid, NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: 'abcdefghij0123456789_-ABCDEFG' }).siteVerification).toBe('abcdefghij0123456789_-ABCDEFG');
+    expect(() => parseWebEnv({ ...valid, NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: 'trop court' })).toThrow(/NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION/);
+  });
   it('exige le secret de revalidation', () => {
     expect(() => parseWebEnv({ ...valid, REVALIDATE_SECRET: '' })).toThrow(/REVALIDATE_SECRET/);
   });
