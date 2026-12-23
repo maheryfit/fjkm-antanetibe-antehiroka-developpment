@@ -108,6 +108,7 @@ const ICONS: Record<Section['label'], ReactNode> = {
 const GROUPS = [
   { title: null, labels: ['home'] },
   { title: 'groupContent', labels: ['persons', 'pastors', 'fiainana', 'fiangonana', 'departments', 'jubilees'] },
+  { title: 'groupLanguages', labels: ['translations', 'languages', 'glossary'] },
   { title: 'groupSystem', labels: ['places', 'logs', 'users', 'roles', 'monitor'] },
 ] as const;
 

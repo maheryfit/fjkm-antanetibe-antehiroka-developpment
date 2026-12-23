@@ -161,6 +161,19 @@ describe('coquille', () => {
     expect(within(menu).getByRole('link', { name: fr.admin.nav.home })).toBeDefined();
     expect(within(menu).queryByRole('link', { name: fr.admin.nav.users })).toBeNull();
   });
+  it('range Traductions, Langues et Glossaire dans leur groupe du menu quand le rôle y a droit', async () => {
+    session = { permissions: { dashboard: { view: true }, fiteny: { view: true } }, uiLocale: null };
+    open('/users');
+    const menu = await screen.findByRole('navigation', { name: fr.admin.nav.label });
+    expect(within(menu).getAllByText(fr.admin.shell.groupLanguages).length).toBeGreaterThan(1);
+    for (const name of [fr.admin.nav.translations, fr.admin.nav.languages, fr.admin.nav.glossary]) expect(within(menu).getByRole('link', { name })).toBeDefined();
+  });
+  it('ne montre pas ce groupe à un rôle sans le droit « fiteny »', async () => {
+    session = { permissions: { dashboard: { view: true } }, uiLocale: null };
+    open('/users');
+    const menu = await screen.findByRole('navigation', { name: fr.admin.nav.label });
+    expect(within(menu).queryAllByText(fr.admin.shell.groupLanguages)).toHaveLength(0);
+  });
   it('ne montre pas les fiches d’une section dans une autre, le temps de la charger', async () => {
     session = { permissions: { dashboard: { view: true }, olona: { view: true }, mpitandrina: { view: true } }, uiLocale: null };
     const meta = { page: 1, pageSize: 20, total: 1, totalPages: 1 };
