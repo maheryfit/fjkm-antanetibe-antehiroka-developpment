@@ -444,7 +444,7 @@ CREATE TABLE glossary_translations (   -- équivalents d'un terme, par langue (v
 - **Repli à la lecture** : `locale` demandée → `languages.fallback_code` → langue source. Une traduction n'est utilisée que si `review_status = 'approved'` **et** `languages.public_enabled = 1` **et** la fiche source est `published` et non supprimée. Le service de lecture publique prend la valeur traduite champ par champ **uniquement si** la traduction est approuvée ; il ne mélange jamais deux langues dans une même fiche.
 - **Péremption** : à chaque modification des champs source traduisibles d'une fiche, le service recalcule `source_hash` et, dans la **même transaction**, met `is_outdated = 1` sur les traductions dont l'empreinte diffère. Une traduction périmée **reste servie** si `TRANSLATION_SERVE_OUTDATED=true`, sinon elle est traitée comme absente.
 - **Approbation** : refusée si un champ non vide de la source n'a pas de valeur non vide dans `fields` ; fixe `approved_by`, `approved_at` ; recalcule `source_hash` et remet `is_outdated = 0`.
-- **Longueurs** : une valeur traduite peut dépasser sa limite source de `TRANSLATION_LENGTH_TOLERANCE` (1,25 par défaut) ; au-delà, `422`.
+- **Longueurs** : par défaut aucune limite (`TRANSLATION_LENGTH_TOLERANCE=0`). Avec un facteur de 1 à 10, une valeur traduite peut dépasser sa limite source de ce facteur (1,25 = 25 %) ; au-delà, `422`.
 - **Calcul de l'empreinte** : SHA-256 du JSON canonique (clés triées, texte normalisé NFC) des seules valeurs source traduisibles de la fiche.
 - **Aucune ligne** pour la langue source (`languages.is_source = 1`) : le service refuse, un test d'intégrité le vérifie.
 

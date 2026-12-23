@@ -83,7 +83,7 @@ export function createTranslationService(
     const tooLong = Object.entries(fields).flatMap(([field, value]): FieldError[] => {
       const original = source.fields[field];
       if (typeof value !== 'string' || typeof original !== 'string' || original === '') return [];
-      return value.length > Math.ceil(original.length * tolerance) ? [{ field, code: 'too_long', message: 'Longer than the source allows.' }] : [];
+      return tolerance > 0 && value.length > Math.ceil(original.length * tolerance) ? [{ field, code: 'too_long', message: 'Longer than the source allows.' }] : [];
     });
     if (tooLong.length > 0) throw new AppError('VALIDATION_ERROR', { errors: tooLong });
   }

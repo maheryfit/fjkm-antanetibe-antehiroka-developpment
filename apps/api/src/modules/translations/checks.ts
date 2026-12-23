@@ -10,6 +10,6 @@ export function checkTranslation(field: string, source: string, result: string, 
   const warnings: TranslationWarning[] = lost.map((term) => ({ code: 'GLOSSARY_TERM_ALTERED', field, term }));
   if (source.trim() && !result.trim()) return [...warnings, { code: 'EMPTY_RESULT', field }];
   if (digits(source) !== digits(result)) warnings.push({ code: 'NUMBERS_CHANGED', field });
-  if (result.length > Math.ceil(source.length * tolerance)) warnings.push({ code: 'LENGTH_EXCEEDED', field });
+  if (tolerance > 0 && result.length > Math.ceil(source.length * tolerance)) warnings.push({ code: 'LENGTH_EXCEEDED', field });
   return warnings;
 }

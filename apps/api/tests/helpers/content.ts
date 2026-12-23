@@ -7,10 +7,10 @@ import type { TestDb } from './mysql.js';
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /** Base vidée, référentiel chargé, API neuve. */
-export async function freshApi(t: TestDb): Promise<ApiServer> {
+export async function freshApi(t: TestDb, env: Record<string, string> = {}): Promise<ApiServer> {
   await t.reset();
   await seedReference(t.db, testConfig());
-  return apiServer(t);
+  return apiServer(t, env);
 }
 
 /** Personne connectée avec un rôle par défaut ; `call` ajoute origine, cookie, jeton CSRF et version. */

@@ -113,7 +113,7 @@ describe('fournisseur indisponible ou limité', () => {
     const refused = await suggest(id, 'fr');
     expect(refused.status).toBe(409);
     expect(refused.body.code).toBe('TRANSLATION_PROVIDER_DISABLED');
-    expect((await admin.call('get', '/translations/provider')).body.data).toMatchObject({ provider: 'none', enabled: false, lengthTolerance: 1.25 });
+    expect((await admin.call('get', '/translations/provider')).body.data).toMatchObject({ provider: 'none', enabled: false, lengthTolerance: 0 });
   });
 
   it('un refus de Google (429) met le fournisseur en pause : plus aucune requête, avec un délai d’attente indiqué', async () => {

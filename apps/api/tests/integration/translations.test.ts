@@ -14,7 +14,8 @@ beforeAll(async () => {
 });
 afterAll(async () => t?.stop());
 beforeEach(async () => {
-  api = await freshApi(t);
+  // Le plafond de longueur est désactivé par défaut : cette suite exerce le cas avec limite.
+  api = await freshApi(t, { TRANSLATION_LENGTH_TOLERANCE: '1.25' });
   admin = await actorWith(t, api, 'admin');
   translator = await actorWith(t, api, 'translator');
   group = await rows(t).group();
@@ -56,6 +57,17 @@ describe('traduction d’une fiche', () => {
     expect((await save(id, FR, 'fr', 5)).status).toBe(412);
     const replaced = await save(id, { ...FR, note: 'Une autre histoire.' }, 'fr', 1);
     expect(replaced.body.data).toMatchObject({ version: 2, fields: { note: 'Une autre histoire.' } });
+  });
+
+  it('sans limite de longueur (tolérance 0, le défaut), un texte plus long que la source est accepté', async () => {
+    api = await freshApi(t, { TRANSLATION_LENGTH_TOLERANCE: '0' });
+    admin = await actorWith(t, api, 'admin');
+    translator = await actorWith(t, api, 'translator');
+    group = await rows(t).group();
+    const id = await publishedPerson();
+    const long = await save(id, { roleLabel: 'x'.repeat(SOURCE.roleLabel.length * 5) });
+    expect(long.status).toBe(200);
+    expect((await admin.call('get', '/translations/provider')).body.data).toMatchObject({ lengthTolerance: 0 });
   });
 
   it('refuse un champ hors registre, un texte trop long, la langue source et une langue inconnue', async () => {

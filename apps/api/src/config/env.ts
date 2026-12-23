@@ -159,7 +159,8 @@ const schema = z.object({
   RATE_LIMIT_PUBLIC_MAX: positive(defaults.RATE_LIMIT_PUBLIC_MAX),
   RATE_LIMIT_PUBLIC_WINDOW_SECONDS: positive(defaults.RATE_LIMIT_PUBLIC_WINDOW_SECONDS),
   TRANSLATION_SERVE_OUTDATED: flag('true'),
-  TRANSLATION_LENGTH_TOLERANCE: z.coerce.number().min(1).max(10).default(defaults.TRANSLATION_LENGTH_TOLERANCE),
+  // 0 : aucune limite de longueur ; sinon un facteur de 1 à 10 (1,25 = 25 % de plus que la source).
+  TRANSLATION_LENGTH_TOLERANCE: z.coerce.number().refine((value) => value === 0 || (value >= 1 && value <= 10), 'La tolérance vaut 0 (aucune limite) ou de 1 à 10').default(defaults.TRANSLATION_LENGTH_TOLERANCE),
   TRANSLATION_PROVIDER: z.enum(['none', 'google-web']).default('none'),
   TRANSLATION_ENDPOINT: z.url({ protocol: /^https?$/ }).default(defaults.TRANSLATION_ENDPOINT),
   TRANSLATION_TIMEOUT_MS: positive(defaults.TRANSLATION_TIMEOUT_MS),

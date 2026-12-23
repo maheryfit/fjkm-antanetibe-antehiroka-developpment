@@ -94,7 +94,8 @@ export function TranslationEditor({ entityType, entityId, title, locale, onClose
   const fields = useMemo(() => (source ? editableFields(entityType, source) : []), [entityType, source]);
   const initial = useMemo(() => (source ? draftOf(fields, source, entry) : {}), [fields, source, entry]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
-  const tolerance = provider.data?.data.lengthTolerance ?? 1;
+  // 0 : aucune limite de longueur (ni plafond de saisie, ni compteur).
+  const tolerance = provider.data?.data.lengthTolerance ?? 0;
   const may = (action: ActionId) => MODULES[entityType].some((module) => canDo(me?.permissions, module, action));
 
   // Le formulaire repart de la traduction enregistrée à chaque lecture (ouverture, langue, après chaque action).
@@ -170,7 +171,7 @@ export function TranslationEditor({ entityType, entityId, title, locale, onClose
       if (index === undefined || !Array.isArray(existing)) return { ...current, [field]: value };
       return { ...current, [field]: existing.map((item, at) => (at === index ? value : item)) };
     });
-  const limit = (original: string) => Math.max(1, Math.ceil(original.length * tolerance));
+  const limit = (original: string) => (tolerance > 0 ? Math.max(1, Math.ceil(original.length * tolerance)) : undefined);
 
   return (
     <section className={styles.editor} aria-label={title}>
@@ -214,8 +215,7 @@ export function TranslationEditor({ entityType, entityId, title, locale, onClose
                 value={current}
                 onChange={(next) => set(field, next, isList(original) ? index : undefined)}
                 multiline
-                maxLength={max}
-                help={t('counter', { count: current.length, max })}
+                {...(max !== undefined && { maxLength: max, help: t('counter', { count: current.length, max }) })}
               />
             </div>
           );

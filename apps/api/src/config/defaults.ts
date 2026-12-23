@@ -99,8 +99,8 @@ export const defaults = {
   REDIS_KEY_PREFIX: 'fjkm',
   /** Court : Redis en panne ne doit pas ralentir le tableau de bord (repli sur MySQL). */
   REDIS_CONNECT_TIMEOUT_MS: 2000,
-  /** Dépassement admis des longueurs de la source pour une traduction (1,25 = 25 % de plus). */
-  TRANSLATION_LENGTH_TOLERANCE: 1.25,
+  /** Dépassement admis des longueurs de la source pour une traduction (1,25 = 25 % de plus) ; 0 = aucune limite. */
+  TRANSLATION_LENGTH_TOLERANCE: 0,
   /** Hôte du fournisseur `google-web` (point d'accès gratuit de Google Traduction, sans clé). */
   TRANSLATION_ENDPOINT: 'https://translate.googleapis.com',
   TRANSLATION_TIMEOUT_MS: 30_000,

@@ -28,6 +28,7 @@ let entry: Record<string, unknown>;
 let permissions: Record<string, Record<string, boolean>>;
 let suggestion: { fields: Record<string, unknown>; warnings: unknown[]; skipped: string[] };
 let providerEnabled: boolean;
+let lengthTolerance: number;
 let batch: Record<string, unknown>;
 let batchStarted: unknown[];
 const idle = { running: false, locale: null, total: 0, done: 0, skipped: 0, failed: 0, stoppedBecause: null, startedAt: null, finishedAt: null };
@@ -35,6 +36,7 @@ const idle = { running: false, locale: null, total: 0, done: 0, skipped: 0, fail
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
   providerEnabled = true;
+  lengthTolerance = 1.25;
   batch = idle;
   batchStarted = [];
   queue = [];
@@ -48,7 +50,7 @@ beforeEach(() => {
     http.get(`${BASE}/translations/coverage`, () =>
       HttpResponse.json({ data: [{ locale: 'fr', entityType: 'person', total: 2, approved: 1, machine: 0, draft: 1, missing: 0, outdated: 1 }, { locale: 'en', entityType: 'person', total: 2, approved: 0, machine: 0, draft: 0, missing: 2, outdated: 0 }] }),
     ),
-    http.get(`${BASE}/translations/provider`, () => HttpResponse.json({ data: { provider: 'google-web', enabled: providerEnabled, dailyCharLimit: 100000, usedToday: 0, lengthTolerance: 1.25 } })),
+    http.get(`${BASE}/translations/provider`, () => HttpResponse.json({ data: { provider: 'google-web', enabled: providerEnabled, dailyCharLimit: 100000, usedToday: 0, lengthTolerance } })),
     http.get(`${BASE}/translations/batch-suggest`, () => HttpResponse.json({ data: batch })),
     http.post(`${BASE}/translations/batch-suggest`, async ({ request }) => {
       batchStarted.push(await request.json());
@@ -157,6 +159,15 @@ describe('éditeur côte à côte', () => {
     expect(screen.getByText(SOURCE.roleLabel)).toBeTruthy();
     expect(role.getAttribute('maxlength')).toBe(String(Math.ceil(SOURCE.roleLabel.length * 1.25)));
     expect(screen.getByText(`0 caractères sur ${Math.ceil(SOURCE.roleLabel.length * 1.25)} au plus`)).toBeTruthy();
+  });
+
+  it('sans limite de longueur (tolérance 0), le champ n’a ni plafond ni compteur', async () => {
+    lengthTolerance = 0;
+    open();
+    await openRecord('RAKOTO I');
+    const role = await target('Rôle');
+    expect(role.getAttribute('maxlength')).toBeNull();
+    expect(screen.queryByText(/au plus/)).toBeNull();
   });
 
   it('enregistre la saisie sans If-Match pour une première traduction', async () => {
