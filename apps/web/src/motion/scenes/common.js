@@ -1,4 +1,4 @@
-/* global window, requestAnimationFrame, cancelAnimationFrame, performance */
+/* global window, requestAnimationFrame, cancelAnimationFrame, performance, setTimeout, clearTimeout */
 // Reprise du prototype (fjkm-antanetibe/src/scenes/common.js).
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -6,9 +6,10 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 export const std = (color, rough = 0.85, metal = 0, opts = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, flatShading: true, ...opts });
 
-export function makeRenderer(canvas, { alpha = true, shadows = false } = {}) {
+// `dpr` : rapport de pixels imposé (dans un worker il n'y a pas de `window`, la page le transmet) ; sinon celui de la fenêtre.
+export function makeRenderer(canvas, { alpha = true, shadows = false, dpr } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(dpr ?? (typeof window === "undefined" ? 1 : window.devicePixelRatio) ?? 1, 2));
   renderer.setClearColor(0x000000, alpha ? 0 : 1);
   renderer.toneMapping = THREE.NoToneMapping; // garde les couleurs exactes du design system
   if (shadows) {
@@ -32,8 +33,12 @@ export function applyEnvironment(scene, renderer, intensity = 0.35) {
 export function makeLoop(tick, { reduced }) {
   let raf = 0;
   let last = 0;
+  // Un worker n'a pas toujours requestAnimationFrame (anciens navigateurs) : repli sur une temporisation d'une image à 60 Hz.
+  const hasRaf = typeof requestAnimationFrame === "function";
+  const request = hasRaf ? requestAnimationFrame : (cb) => setTimeout(() => cb(performance.now()), 16);
+  const cancel = hasRaf ? cancelAnimationFrame : clearTimeout;
   const frame = (t) => {
-    raf = requestAnimationFrame(frame);
+    raf = request(frame);
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
     last = t;
     tick(dt, t / 1000);
@@ -42,10 +47,10 @@ export function makeLoop(tick, { reduced }) {
     start() {
       if (reduced || raf) return;
       last = performance.now();
-      raf = requestAnimationFrame(frame);
+      raf = request(frame);
     },
     stop() {
-      cancelAnimationFrame(raf);
+      cancel(raf);
       raf = 0;
     },
     get running() {

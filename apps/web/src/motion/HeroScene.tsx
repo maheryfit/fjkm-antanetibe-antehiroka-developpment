@@ -3,11 +3,15 @@
 import type { ReactNode } from 'react';
 import { useScene } from './useScene';
 
-const load = () => import('./scenes/hero.js');
+/**
+ * Three.js tourne dans un Web Worker quand le navigateur le permet (OffscreenCanvas) : ni son chargement ni son animation ne
+ * bloquent la page. Sinon, ou si le worker échoue, la même scène tourne sur la page, comme avant (voir heroWorker.ts).
+ */
+const load = () => import('./heroWorker');
 
 /** Ouverture de l'accueil : le texte (`children`) est rendu par le serveur ; la scène 3D n'est qu'un décor. */
 export function HeroScene({ children }: { children: ReactNode }) {
-  const { host, canvas } = useScene({ load });
+  const { host, canvas } = useScene({ load, probe: false });
   return (
     <section className="hero">
       <div ref={host} className="hero__scene" aria-hidden="true">

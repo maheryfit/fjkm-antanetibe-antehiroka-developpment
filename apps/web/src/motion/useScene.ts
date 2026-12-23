@@ -16,6 +16,11 @@ interface Options<S extends SceneApi> {
   onVisible?: (scene: S) => void;
   /** La scène est prête ; rend de quoi défaire ses branchements. */
   onReady?: (scene: S) => () => void;
+  /**
+   * Vérifier WebGL sur la page avant de charger la scène (par défaut). Faux : la fabrique de la scène s'en charge elle-même (le héro,
+   * dans un worker) : le test sur la page bloquerait le fil principal pour rien.
+   */
+  probe?: boolean;
 }
 
 /**
@@ -23,7 +28,7 @@ interface Options<S extends SceneApi> {
  * première fois qu'elle arrive à l'écran, en pause hors écran, libérée au démontage. Les options doivent être
  * stables (définies au niveau du module).
  */
-export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Options<S>) {
+export function useScene<S extends SceneApi>({ load, onVisible, onReady, probe = true }: Options<S>) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
@@ -31,7 +36,7 @@ export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Optio
   useEffect(() => {
     const hostElement = host.current;
     const canvasElement = canvas.current;
-    if (reduced || !hostElement || !canvasElement || !hasWebGL()) return undefined;
+    if (reduced || !hostElement || !canvasElement) return undefined;
     // Le conteneur scintille (site.css) tant que la scène n'a pas démarré ; sans scène (mouvement réduit, pas de WebGL) rien ne s'affiche.
     hostElement.dataset.scene = 'pending';
     let cancelled = false;
@@ -50,7 +55,7 @@ export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Optio
       ready.start();
       onVisible?.(ready);
     };
-    const mount = () =>
+    const start = () =>
       void load()
         .then(async ({ create }) => {
           if (cancelled) return;
@@ -72,6 +77,15 @@ export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Optio
           window.reportError?.(error);
         });
 
+    const mount = () => {
+      // WebGL n'est vérifié qu'ici, après le chargement et l'inactivité du navigateur, et jamais pour une scène hors écran.
+      if (probe && !hasWebGL()) {
+        delete hostElement.dataset.scene;
+        return;
+      }
+      start();
+    };
+
     const visibility = new IntersectionObserver((entries) => {
       onScreen = entries.some((entry) => entry.isIntersecting);
       if (scene) run(scene);
@@ -92,7 +106,7 @@ export function useScene<S extends SceneApi>({ load, onVisible, onReady }: Optio
       detach();
       scene?.dispose();
     };
-  }, [reduced, load, onVisible, onReady]);
+  }, [reduced, load, onVisible, onReady, probe]);
 
   return { host, canvas };
 }

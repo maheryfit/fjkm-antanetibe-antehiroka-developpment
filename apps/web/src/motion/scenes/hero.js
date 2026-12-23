@@ -1,14 +1,16 @@
-/* global AbortController, addEventListener, innerWidth, innerHeight, scrollY */
-// Reprise du prototype (fjkm-antanetibe/src/scenes/hero.js). Seuls changements : palette lue dans les jetons et
-// écouteurs retirés à la libération de la scène.
+/* global AbortController, addEventListener, innerWidth, innerHeight, scrollY, window */
+// Reprise du prototype (fjkm-antanetibe/src/scenes/hero.js). Seuls changements : palette lue dans les jetons, écouteurs
+// retirés à la libération de la scène, et la page (taille, défilement, souris) passe par `env` pour que la scène puisse
+// tourner aussi dans un Web Worker (hero.worker.js) sans changer ce qu'elle dessine.
 import * as THREE from "three";
 import { C } from "./palette.js";
 import { std, makeRenderer, applyEnvironment, makeLoop, disposeScene, easeOutBack, easeOutCubic, softPointsMaterial } from "./common.js";
 
 // Scène A : la tour se lève, la cloche sonne, la lumière dorée balaie la nef, la poussière monte.
-export async function create(canvas, host, { reduced }) {
+export async function create(canvas, host, { reduced, env: given }) {
   const listeners = new AbortController();
-  const renderer = makeRenderer(canvas, { shadows: true });
+  const env = given ?? domEnv(canvas, host, listeners.signal);
+  const renderer = makeRenderer(canvas, { shadows: true, dpr: env.dpr() });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   applyEnvironment(scene, renderer, 0.3);
@@ -206,23 +208,22 @@ export async function create(canvas, host, { reduced }) {
     pulse(Math.min(1, power / 3.4));
     if (reduced) renderOnce();
   };
-  host.parentElement.addEventListener("pointerdown", (e) => {
-    const r = canvas.getBoundingClientRect();
-    mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  // Clic sur la cloche : coordonnées normalisées (-1 à 1) fournies par l'environnement.
+  env.onPointerDown((nx, ny) => {
+    mouse.set(nx, ny);
     ray.setFromCamera(mouse, camera);
     if (ray.intersectObject(bell).length) ring(3.4);
-  }, { signal: listeners.signal });
+  });
 
   let mx = 0, my = 0, tx = 0, ty = 0;
-  addEventListener("pointermove", (e) => {
-    tx = (e.clientX / innerWidth - 0.5) * 2;
-    ty = (e.clientY / innerHeight - 0.5) * 2;
-  }, { signal: listeners.signal });
+  env.onPointerMove((x, y) => {
+    tx = x;
+    ty = y;
+  });
 
   let baseX = 4, baseY = -2.5, baseS = 0.72, baseZ = 12;
   function layout() {
-    const w = host.clientWidth || 1;
-    const h = host.clientHeight || 1;
+    const [w, h] = env.size();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const narrow = camera.aspect < 0.9;
@@ -237,7 +238,7 @@ export async function create(canvas, host, { reduced }) {
     const e = easeOutBack(Math.min(1, intro / 0.6)); // la tour se lève avec un petit rebond
     const up = Math.max(0.001, e);
     church.scale.set(baseS, baseS * up, baseS);
-    const sy = Math.min(1, scrollY / Math.max(1, innerHeight));
+    const sy = Math.min(1, env.scrollY() / Math.max(1, env.viewportHeight()));
     church.position.set(baseX, baseY - sy * 0.9, 0);
     church.rotation.y = -0.38 + mx * 0.05 + sy * 0.25;
     church.rotation.x = my * 0.02;
@@ -309,6 +310,25 @@ export async function create(canvas, host, { reduced }) {
       listeners.abort();
       loop.stop();
       disposeScene(scene, renderer);
+    },
+  };
+}
+
+// Environnement de la page : tailles, défilement et souris lus dans le DOM. Dans un worker, la page envoie ces valeurs par messages.
+function domEnv(canvas, host, signal) {
+  return {
+    size: () => [host.clientWidth || 1, host.clientHeight || 1],
+    dpr: () => window.devicePixelRatio || 1,
+    scrollY: () => scrollY,
+    viewportHeight: () => innerHeight,
+    onPointerDown(callback) {
+      host.parentElement.addEventListener("pointerdown", (e) => {
+        const r = canvas.getBoundingClientRect();
+        callback(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      }, { signal });
+    },
+    onPointerMove(callback) {
+      addEventListener("pointermove", (e) => callback((e.clientX / innerWidth - 0.5) * 2, (e.clientY / innerHeight - 0.5) * 2), { signal });
     },
   };
 }
