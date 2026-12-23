@@ -6,10 +6,10 @@ name: deploy
 #
 # Environnement GitHub « production » (Settings > Environments) : y mettre les secrets, et si vous le voulez une
 # approbation manuelle avant chaque déploiement.
-#   secrets   VPS_HOST, VPS_USER, VPS_SSH_KEY (clé privée DÉDIÉE au déploiement), VPS_KNOWN_HOSTS (sortie de `ssh-keyscan`)
+#   secrets   VPS_HOST, VPS_USER, VPS_SSH_KEY (clé privée DÉDIÉE au déploiement), VPS_KNOWN_HOSTS (sortie de `ssh-keyscan`),
+#             VPS_SSH_PORT, DB_NAME et DB_USER (facultatifs ; des secrets, pas des variables : une variable se lit en clair, un secret est masqué dans les journaux)
 #   variables DEPLOY_DOMAIN (obligatoire, domaine nu) ; ADMIN_EMAIL et ADMIN_NAME (premier administrateur, créé seulement si la base
-#             n'a aucun compte : son mot de passe est généré sur le serveur, jamais ici) ; facultatives : DB_NAME et DB_USER (des noms : le mot de passe de la base
-#             se saisit uniquement dans /opt/fjkm/shared/api/.env, sur le serveur), WWW_HOST, ADMIN_HOST, MEDIA_HOST, VPS_SSH_PORT,
+#             n'a aucun compte : son mot de passe est généré sur le serveur, jamais ici) ; facultatives : WWW_HOST, ADMIN_HOST, MEDIA_HOST,
 #             WEB_PUBLIC_ENV et ADMIN_PUBLIC_ENV (lignes `NEXT_PUBLIC_…=` / `VITE_…=` qui remplacent les valeurs par défaut :
 #             publiques, figées dans le code construit, JAMAIS de secret).
 on:
@@ -50,9 +50,9 @@ jobs:
       WWW_HOST: ${{ vars.WWW_HOST }}
       ADMIN_HOST: ${{ vars.ADMIN_HOST }}
       MEDIA_HOST: ${{ vars.MEDIA_HOST }}
-      SSH_PORT: ${{ vars.VPS_SSH_PORT }}
-      DB_NAME: ${{ vars.DB_NAME }}
-      DB_USER: ${{ vars.DB_USER }}
+      SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_USER: ${{ secrets.DB_USER }}
       ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
       ADMIN_NAME: ${{ vars.ADMIN_NAME }}
     steps:
