@@ -112,7 +112,8 @@ test('E18 : une fiche sans traduction s’affiche en malgache, signalée et non 
   await expect(main(page).getByRole('status')).toContainText('n’est pas encore disponible en français');
   await expect(robots(page)).toHaveAttribute('content', /noindex/);
   expect(await canonical(page)).toBe(`${LANDING_URL}/mg${other}`);
-  expect(await hreflangs(page)).toEqual(['mg', 'x-default']);
+  // Noindex : aucun hreflang (sinon la canonique vers /mg pointerait vers une autre langue de la même liste).
+  expect(await hreflangs(page)).toEqual([]);
 
   const sitemap = await (await request.get(`${LANDING_URL}/sitemap.xml`)).text();
   expect(sitemap).toContain(`<loc>${LANDING_URL}/fr${TRANSLATED}</loc>`);
