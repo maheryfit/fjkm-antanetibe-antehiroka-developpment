@@ -10,7 +10,7 @@ export const BOOK = {
       'Andeha atao dian-tana ny fiainana, todihana ny lasa, atrehina ny ankehitriny, banjinina ny ho avy.',
     ],
     verses: [
-      { text: 'Misaora an’i Jehovah ry fanahiko; ary izay rehetra ato anatiko, misaora ny anarany masina', ref: 'Salamo 1:1' },
+      { text: 'Misaora an’i Jehovah ry fanahiko; ary izay rehetra ato anatiko, misaora ny anarany masina', ref: 'Salamo 103:1' },
       { text: 'Ary indro Izaho momba anareo mandrakariva ambarapahatongan’ny fahataperan’izao tontolo izao.', ref: 'Matio 28:20b' },
     ],
     by: 'RAZAFIARIZAKA Roland',
@@ -26,7 +26,7 @@ export const BOOK = {
       'RAKOTOMANGA I : 1886-1964 (Dadabe)',
       'RATOVELO: 1879 – 1975 (Dadabe)',
       'RAZAFINDRAKOTO Alphonse: 1915- 1986 (Mpitandrina)',
-      'RAZANAJANDRY Victoire: 1922 – 20002 (Mama)',
+      'RAZANAJANDRY Victoire: 1922 – 2000 (Mama)',
     ],
     closing: [
       'Tsy ny tonga lafatra, na ny tsy misy tomika satria tsy izay rehetra niseho, no voatantara; ary tsy izay rehetra voatantara no voasoratra.',

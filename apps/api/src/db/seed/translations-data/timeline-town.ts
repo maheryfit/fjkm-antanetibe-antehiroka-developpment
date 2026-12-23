@@ -39,11 +39,11 @@ export const TOWN_CHURCH: TranslationSet = {
   },
   'town-church#3': {
     fr: {
-      label: '1829',
+      label: '1869',
       body: 'Cela arriva sous le règne de Ranavalona II. La religion chrétienne fut libérée. Le peuple fut emporté par la construction d’églises : c’était l’édifice qui s’élevait qui le charmait, plus que la foi. Cela atteignit « Rebikondry », car construire une église était interprété comme une marque d’obéissance à la reine.',
     },
     en: {
-      label: '1829',
+      label: '1869',
       body: 'This happened under the reign of Ranavalona II. The Christian religion was freed. The people were swept up in building churches: it was the rising of the church building that delighted them, more than faith. It reached “Rebikondry”, because building a church was taken as obedience to the queen.',
     },
   },

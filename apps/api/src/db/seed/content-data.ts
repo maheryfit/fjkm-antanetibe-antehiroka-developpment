@@ -401,7 +401,7 @@ export const CONTENT: SeedContent = {
       "updatedAt": "2026-11-10T12:44:12.328Z"
     },
     {
-      "label": "1829",
+      "label": "1869",
       "categorySlug": "finoana",
       "text": "Tonga teo amin’ny fanjakan’i Ranavalona II. Nalalaka ny fivavahana Kristiana. Revo tamin’ny fanorenana fiangonana ny vahoaka: ny hijoron’ny trano fiangonana no naha-dodona azy, mihoatra noho ny finoana. Tonga tamin’ny “Rebikondry” fa satria nadika ho fankatoavana ny mpanjaka ny fanorenana fiangonana.",
       "personSlugs": [],

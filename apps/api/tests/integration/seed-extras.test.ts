@@ -73,7 +73,7 @@ describe('compléments du prototype', () => {
   it('ajoute les passages du livre absents des prototypes : avant-propos, mot de l’auteur, orgue', async () => {
     const { book } = (await request(api.app).get('/api/v1/public/site')).body.data;
     expect(book.foreword.paragraphs[0].startsWith('Fifaliana ho ahy RAZAFIARIZAKA Roland')).toBe(true);
-    expect(book.foreword.verses.map((v: { ref: string }) => v.ref)).toEqual(['Salamo 1:1', 'Matio 28:20b']);
+    expect(book.foreword.verses.map((v: { ref: string }) => v.ref)).toEqual(['Salamo 103:1', 'Matio 28:20b']);
     expect(book.foreword.by).toBe('RAZAFIARIZAKA Roland');
     expect(book.authorNote.elders).toHaveLength(4);
     expect(book.authorNote.by).toBe('RAZAFINDRAKOTO Jean Robert');
