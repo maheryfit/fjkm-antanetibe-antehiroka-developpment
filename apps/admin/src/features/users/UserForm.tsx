@@ -1,11 +1,11 @@
 import type { RoleDto, UserDto } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
-import { Button, ConfirmDialog, Field, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
+import { Button, ConfirmDialog, Field, Select, Sheet, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../../api/client';
-import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
+import { FormFailure, SaveActions } from '../FormParts';
 import styles from '../manage.module.css';
 
 type Values = { name: string; email: string; roleId: string; status: string; uiLocale: string };
@@ -22,7 +22,6 @@ export function UserForm({ user, roles, onClose, onChanged }: { user?: UserDto |
   const t = useTranslations('admin.users');
   const form = useTranslations('admin.form');
   const fields = useTranslations('common.fieldErrors');
-  const errorText = useErrorText();
   const toast = useToast();
   const { api } = useAuth();
   // Version de départ : sert à n'envoyer que les différences et à détecter un conflit.
@@ -89,16 +88,7 @@ export function UserForm({ user, roles, onClose, onChanged }: { user?: UserDto |
   return (
     <>
       <Sheet title={base ? t('editTitle') : t('createTitle')} closeLabel={form('close')} onClose={() => (changed.length > 0 ? setDiscarding(true) : onClose())}>
-        {failure !== undefined && (
-          <div className={styles.alert} role="alert">
-            <span>{errorText(failure)}</span>
-            {conflict && (
-              <Button variant="secondary" size="sm" onClick={() => void reload()}>
-                {form('reload')}
-              </Button>
-            )}
-          </div>
-        )}
+        <FormFailure failure={failure} conflict={conflict} onReload={() => void reload()} />
         <form className={styles.form} noValidate onSubmit={submit}>
           <Field label={t('name')} maxLength={80} value={values.name} onChange={set('name')} {...errorOf('name')} />
           <Field label={t('email')} type="email" autoComplete="off" value={values.email} onChange={set('email')} {...errorOf('email')} />
@@ -130,11 +120,7 @@ export function UserForm({ user, roles, onClose, onChanged }: { user?: UserDto |
               ]}
             />
           )}
-          <SheetActions>
-            <Button type="submit" loading={busy}>
-              {form('save')}
-            </Button>
-          </SheetActions>
+          <SaveActions busy={busy} />
         </form>
         {base && (
           <div className={styles.actions}>

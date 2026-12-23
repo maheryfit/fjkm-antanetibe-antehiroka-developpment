@@ -9,6 +9,8 @@ import { adminEnv } from '../../config/env';
 import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
 import styles from '../manage.module.css';
 import { Pagination } from '../Pagination';
+import { QueryStatus } from '../QueryStatus';
+import { usePagedFilters } from '../usePagedFilters';
 import { BatchPanel } from './BatchPanel';
 import { StateBadges } from './StateBadges';
 import { TranslationEditor } from './TranslationEditor';
@@ -26,9 +28,8 @@ export function TranslationsPage() {
   const errorText = useErrorText();
   const { api } = useAuth();
   const [picked, setPicked] = useState('');
-  const [filters, setFilters] = useState({ status: '', entityType: '', outdated: false, q: '', page: 1, pageSize: DEFAULT_PAGE_SIZE });
+  const { filters, change, paging } = usePagedFilters({ status: '', entityType: '', outdated: false, q: '', page: 1, pageSize: DEFAULT_PAGE_SIZE });
   const [open, setOpen] = useState<Open>();
-  const change = (patch: Partial<typeof filters>) => setFilters((current) => ({ ...current, page: 1, ...patch }));
 
   const coverage = useQuery({
     queryKey: ['translations', 'coverage'],
@@ -52,7 +53,6 @@ export function TranslationsPage() {
     queryFn: ({ signal }) => api.get<TranslationQueueRow[]>(`/translations?${query}`, { signal }),
     enabled: locale !== '',
   });
-  const meta = queue.data?.meta as { total: number; totalPages: number } | undefined;
 
   const columns: Column<TranslationQueueRow>[] = [
     { key: 'title', header: t('column.title'), cell: (row) => <strong>{row.title}</strong> },
@@ -95,29 +95,14 @@ export function TranslationsPage() {
       </div>
       <p className={styles.hint}>{t('coverage', totals)}</p>
       {adminEnv().translation.suggestEnabled && <BatchPanel locale={locale} entityType={filters.entityType} />}
-      {queue.error && (
-        <div className={styles.alert} role="alert">
-          <span>{errorText(queue.error)}</span>
-          <Button variant="secondary" size="sm" onClick={() => void queue.refetch()}>
-            {common('error.retry')}
-          </Button>
-        </div>
-      )}
-      {queue.isPending && <p role="status">{common('loading')}</p>}
+      <QueryStatus error={queue.error} pending={queue.isPending} onRetry={() => void queue.refetch()} />
       {queue.data &&
         (queue.data.data.length === 0 ? (
           <p className={styles.hint}>{t('empty')}</p>
         ) : (
           <ResponsiveTable caption={t('queue')} columns={columns} rows={queue.data.data} rowKey={(row) => `${row.entityType}-${row.entityId}`} />
         ))}
-      <Pagination
-        page={filters.page}
-        totalPages={meta?.totalPages ?? 1}
-        total={meta?.total ?? 0}
-        pageSize={filters.pageSize}
-        onPage={(page) => setFilters({ ...filters, page })}
-        onPageSize={(pageSize) => change({ pageSize })}
-      />
+      <Pagination {...paging(queue.data?.meta)} />
     </>
   );
 }

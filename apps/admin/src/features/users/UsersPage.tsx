@@ -3,12 +3,14 @@ import { Button, ConfirmDialog, Field, ResponsiveTable, Select, useToast, type C
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
-import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
 import { ColumnFilters, filled, type FilterSpec, type FilterValues } from '../ColumnFilters';
 import styles from '../manage.module.css';
 import { Pagination } from '../Pagination';
+import { QueryStatus } from '../QueryStatus';
+import { useAttempt } from '../useAttempt';
+import { usePagedFilters } from '../usePagedFilters';
 import { useRoles } from '../roles/useRoles';
 import { UserForm } from './UserForm';
 
@@ -19,19 +21,15 @@ export function UsersPage() {
   const t = useTranslations('admin.users');
   const form = useTranslations('admin.form');
   const bounds = useTranslations('admin.filters');
-  const common = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorText();
   const toast = useToast();
   const queries = useQueryClient();
   const { api, me } = useAuth();
   const may = (action: ActionId) => canDo(me?.permissions, 'mpampiasa', action);
-  const [filters, setFilters] = useState({ q: '', role: '', status: '', sort: 'name', page: 1, pageSize: DEFAULT_PAGE_SIZE, columns: {} as FilterValues });
+  const { filters, change, paging } = usePagedFilters({ q: '', role: '', status: '', sort: 'name', page: 1, pageSize: DEFAULT_PAGE_SIZE, columns: {} as FilterValues });
   const [editing, setEditing] = useState<UserDto | 'new'>();
   const [removing, setRemoving] = useState<UserDto>();
-  const [failure, setFailure] = useState<unknown>();
   const roles = useRoles();
-  const change = (patch: Partial<typeof filters>) => setFilters((current) => ({ ...current, page: 1, ...patch }));
 
   const specs: FilterSpec[] = [
     { param: 'filter[name]', label: t('name') },
@@ -53,19 +51,9 @@ export function UsersPage() {
     queryFn: ({ signal }) => api.get<UserDto[]>(`/users?${search}`, { signal }),
     placeholderData: keepPreviousData,
   });
-  const totalPages = (users.data?.meta as { totalPages: number } | undefined)?.totalPages ?? 1;
   const refresh = () => void queries.invalidateQueries({ queryKey: ['users'] });
 
-  async function attempt(work: () => Promise<unknown>) {
-    setFailure(undefined);
-    try {
-      await work();
-    } catch (error) {
-      setFailure(error);
-    } finally {
-      refresh();
-    }
-  }
+  const { failure, attempt } = useAttempt(refresh);
 
   async function remove(user: UserDto) {
     setRemoving(undefined);
@@ -151,29 +139,14 @@ export function UsersPage() {
         onChange={(param, value) => change({ columns: { ...filters.columns, [param]: value } })}
         onReset={() => change({ columns: {} })}
       />
-      {problem !== null && problem !== undefined && (
-        <div className={styles.alert} role="alert">
-          <span>{errorText(problem)}</span>
-          <Button variant="secondary" size="sm" onClick={() => void users.refetch()}>
-            {common('error.retry')}
-          </Button>
-        </div>
-      )}
-      {users.isPending && <p role="status">{common('loading')}</p>}
+      <QueryStatus error={problem} pending={users.isPending} onRetry={() => void users.refetch()} />
       {users.data &&
         (users.data.data.length === 0 ? (
           <p className={styles.hint}>{t('empty')}</p>
         ) : (
           <ResponsiveTable caption={t('search')} columns={columns} rows={users.data.data} rowKey={(user) => user.id} sort={filters.sort} onSort={(sort) => change({ sort })} />
         ))}
-      <Pagination
-        page={filters.page}
-        totalPages={totalPages}
-        total={(users.data?.meta as { total: number } | undefined)?.total ?? 0}
-        pageSize={filters.pageSize}
-        onPage={(page) => setFilters({ ...filters, page })}
-        onPageSize={(pageSize) => change({ pageSize })}
-      />
+      <Pagination {...paging(users.data?.meta)} />
       {editing && (
         <UserForm user={editing === 'new' ? undefined : editing} roles={roles.data ?? []} onClose={() => setEditing(undefined)} onChanged={refresh} />
       )}

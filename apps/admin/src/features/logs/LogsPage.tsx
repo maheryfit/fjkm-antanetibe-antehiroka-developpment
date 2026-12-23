@@ -11,6 +11,8 @@ import { ChangeList } from '../content/ChangeList';
 import { ColumnFilters, filled, type FilterSpec, type FilterValues } from '../ColumnFilters';
 import styles from '../manage.module.css';
 import { Pagination } from '../Pagination';
+import { QueryStatus } from '../QueryStatus';
+import { usePagedFilters } from '../usePagedFilters';
 
 type Tab = 'connections' | 'errors' | 'audit';
 const TABS: readonly Tab[] = ['connections', 'errors', 'audit'];
@@ -31,15 +33,13 @@ export function LogsPage() {
   const t = useTranslations('admin.logs');
   const history = useTranslations('admin.content.history');
   const bounds = useTranslations('admin.filters');
-  const common = useTranslations('common');
   const format = useFormatter();
   const errorText = useErrorText();
   const toast = useToast();
   const queries = useQueryClient();
   const { api, me } = useAuth();
   const [tab, setTab] = useState<Tab>('connections');
-  const [filters, setFilters] = useState({ range: '30', q: '', kind: '', page: 1, pageSize: DEFAULT_PAGE_SIZE, columns: {} as FilterValues });
-  const change = (patch: Partial<typeof filters>) => setFilters((current) => ({ ...current, page: 1, ...patch }));
+  const { filters, change, paging } = usePagedFilters({ range: '30', q: '', kind: '', page: 1, pageSize: DEFAULT_PAGE_SIZE, columns: {} as FilterValues });
   const choose = (next: Tab) => {
     setTab(next);
     change({ kind: '', columns: {}, q: '' });
@@ -78,7 +78,6 @@ export function LogsPage() {
     // Les lignes d'un onglet ne se lisent pas avec les colonnes de l'autre.
     placeholderData: (previous, query) => (query?.queryKey[1] === tab ? previous : undefined),
   });
-  const totalPages = (list.data?.meta as { totalPages: number } | undefined)?.totalPages ?? 1;
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
 
   async function resolve(row: ErrorLogDto, resolved: boolean) {
@@ -180,15 +179,7 @@ export function LogsPage() {
         )}
       </div>
       {tab !== 'audit' && <ColumnFilters specs={specs} values={filters.columns} onChange={filterColumn} onReset={() => change({ columns: {} })} />}
-      {list.error && (
-        <div className={styles.alert} role="alert">
-          <span>{errorText(list.error)}</span>
-          <Button variant="secondary" size="sm" onClick={() => void list.refetch()}>
-            {common('error.retry')}
-          </Button>
-        </div>
-      )}
-      {list.isPending && <p role="status">{common('loading')}</p>}
+      <QueryStatus error={list.error} pending={list.isPending} onRetry={() => void list.refetch()} />
       {list.data &&
         (list.data.data.length === 0 ? (
           <p className={styles.hint}>{t('empty')}</p>
@@ -199,14 +190,7 @@ export function LogsPage() {
         ) : (
           <ResponsiveTable caption={t('errors')} columns={errorColumns} rows={list.data.data as ErrorLogDto[]} rowKey={(row) => row.id} />
         ))}
-      <Pagination
-        page={filters.page}
-        totalPages={totalPages}
-        total={(list.data?.meta as { total: number } | undefined)?.total ?? 0}
-        pageSize={filters.pageSize}
-        onPage={(page) => setFilters({ ...filters, page })}
-        onPageSize={(pageSize) => change({ pageSize })}
-      />
+      <Pagination {...paging(list.data?.meta)} />
     </>
   );
 }

@@ -3,12 +3,14 @@ import { Button, ConfirmDialog, Field, ResponsiveTable, Select, useToast, type C
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_PAGE_SIZE } from '../../config/pagination';
 import { ColumnFilters, filled, type FilterSpec, type FilterValues } from '../ColumnFilters';
 import styles from '../manage.module.css';
 import { Pagination } from '../Pagination';
+import { QueryStatus } from '../QueryStatus';
+import { useAttempt } from '../useAttempt';
+import { usePagedFilters } from '../usePagedFilters';
 import type { Dto, Option, ResourceConfig } from './config';
 import { ResourceForm } from './ResourceForm';
 
@@ -38,18 +40,14 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
   const t = useTranslations('admin.content');
   const form = useTranslations('admin.form');
   const bounds = useTranslations('admin.filters');
-  const common = useTranslations('common');
-  const errorText = useErrorText();
   const toast = useToast();
   const queries = useQueryClient();
   const { api, me } = useAuth();
   const may = (action: ActionId) =>
     canDo(me?.permissions, config.module, action === 'create' || action === 'delete' ? (config.actions?.[action] ?? action) : action);
-  const [filters, setFilters] = useState({ q: '', status: '', sort: config.defaultSort, page: 1, pageSize: DEFAULT_PAGE_SIZE, trash: false, columns: {} as FilterValues });
+  const { filters, change, paging } = usePagedFilters({ q: '', status: '', sort: config.defaultSort, page: 1, pageSize: DEFAULT_PAGE_SIZE, trash: false, columns: {} as FilterValues });
   const [editing, setEditing] = useState<Dto | 'new'>();
   const [removing, setRemoving] = useState<Dto>();
-  const [failure, setFailure] = useState<unknown>();
-  const change = (patch: Partial<typeof filters>) => setFilters((current) => ({ ...current, page: 1, ...patch }));
 
   const sources = config.fields.flatMap((field) => (field.options ? [field.options] : []));
   const loaded = useQueries({ queries: sources.map((source) => ({ queryKey: ['options', source.key], queryFn: () => source.load(api), staleTime: Infinity })) });
@@ -75,19 +73,9 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
     queryFn: ({ signal }) => api.get<Dto[]>(`${config.path}?${search}`, { signal }),
     placeholderData: keepPreviousData,
   });
-  const totalPages = (list.data?.meta as { totalPages: number } | undefined)?.totalPages ?? 1;
   const refresh = () => void queries.invalidateQueries({ queryKey: ['content', config.path] });
 
-  async function attempt(work: () => Promise<unknown>) {
-    setFailure(undefined);
-    try {
-      await work();
-    } catch (error) {
-      setFailure(error);
-    } finally {
-      refresh();
-    }
-  }
+  const { failure, attempt } = useAttempt(refresh);
 
   const post = (dto: Dto, action: 'restore' | 'publish' | 'unpublish', done: string) =>
     attempt(async () => {
@@ -179,29 +167,14 @@ export function ResourcePage({ config }: { config: ResourceConfig }) {
           onReset={() => change({ columns: {} })}
         />
       )}
-      {problem !== null && problem !== undefined && (
-        <div className={styles.alert} role="alert">
-          <span>{errorText(problem)}</span>
-          <Button variant="secondary" size="sm" onClick={() => void list.refetch()}>
-            {common('error.retry')}
-          </Button>
-        </div>
-      )}
-      {list.isPending && <p role="status">{common('loading')}</p>}
+      <QueryStatus error={problem} pending={list.isPending} onRetry={() => void list.refetch()} />
       {list.data &&
         (list.data.data.length === 0 ? (
           <p className={styles.hint}>{filters.trash ? t('emptyTrash') : t('empty')}</p>
         ) : (
           <ResponsiveTable caption={t('search')} columns={columns} rows={list.data.data} rowKey={(dto) => dto.id} sort={filters.sort} onSort={(sort) => change({ sort })} />
         ))}
-      <Pagination
-        page={filters.page}
-        totalPages={totalPages}
-        total={(list.data?.meta as { total: number } | undefined)?.total ?? 0}
-        pageSize={filters.pageSize}
-        onPage={(page) => setFilters({ ...filters, page })}
-        onPageSize={(pageSize) => change({ pageSize })}
-      />
+      <Pagination {...paging(list.data?.meta)} />
       {editing && <ResourceForm config={config} dto={editing === 'new' ? undefined : editing} options={options} canEdit={may('edit')} onClose={() => setEditing(undefined)} onChanged={refresh} />}
       {removing && (
         <ConfirmDialog

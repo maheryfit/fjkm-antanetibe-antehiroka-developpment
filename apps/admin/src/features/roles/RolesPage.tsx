@@ -3,9 +3,10 @@ import { Button, ConfirmDialog, ResponsiveTable, Select, useToast, type Column }
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import styles from '../manage.module.css';
+import { QueryStatus } from '../QueryStatus';
+import { useAttempt } from '../useAttempt';
 import { RoleForm } from './RoleForm';
 import { ROLES_KEY, useRoles } from './useRoles';
 
@@ -14,8 +15,6 @@ export function RolesPage() {
   const form = useTranslations('admin.form');
   const modules = useTranslations('admin.modules');
   const actions = useTranslations('admin.actions');
-  const common = useTranslations('common');
-  const errorText = useErrorText();
   const toast = useToast();
   const queries = useQueryClient();
   const { api, me } = useAuth();
@@ -25,19 +24,14 @@ export function RolesPage() {
   const [draft, setDraft] = useState<{ roleId: string; matrix: PermissionMatrix }>();
   const [naming, setNaming] = useState<'new' | 'rename'>();
   const [removing, setRemoving] = useState(false);
-  const [failure, setFailure] = useState<unknown>();
+  const { failure, setFailure, attempt: run } = useAttempt();
 
   const role = roles.data?.find((item) => item.id === chosen) ?? roles.data?.[0];
   const problem = failure ?? roles.error;
   const refresh = () => queries.invalidateQueries({ queryKey: ROLES_KEY });
 
   async function attempt(work: () => Promise<unknown>) {
-    setFailure(undefined);
-    try {
-      await work();
-    } catch (error) {
-      setFailure(error);
-    }
+    await run(work);
     await refresh();
   }
 
@@ -116,12 +110,7 @@ export function RolesPage() {
         />
         {may('create') && <Button onClick={() => setNaming('new')}>{t('add')}</Button>}
       </div>
-      {problem !== null && problem !== undefined && (
-        <div className={styles.alert} role="alert">
-          <span>{errorText(problem)}</span>
-        </div>
-      )}
-      {roles.isPending && <p role="status">{common('loading')}</p>}
+      <QueryStatus error={problem} pending={roles.isPending} />
       {role && view(role, draft?.roleId === role.id ? draft.matrix : role.permissions)}
       {naming && (
         <RoleForm

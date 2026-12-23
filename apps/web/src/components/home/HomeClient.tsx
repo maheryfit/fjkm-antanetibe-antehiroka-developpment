@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicPhoto } from '@fjkm/contracts';
 import { sceneIdleTimeoutMs } from '../../config/scenes';
 import { Link } from '../../i18n/navigation';
+import { PhotoImage } from '../PhotoFigure';
 import { whenIdle } from '../../motion/idle';
 import type { TimelineApi } from '../../motion/scenes/timeline.js';
 import { useReducedMotion } from '../../motion/useReducedMotion';
@@ -213,16 +214,7 @@ export function Gallery({ photos, label, zoom, sizes }: { photos: readonly Publi
       {photos.map((photo) => (
         <figure className="dphoto" key={photo.url}>
           <button type="button" className="dphoto__btn" aria-label={`${zoom} ${photo.alt ?? photo.caption ?? ''}`.trim()} onClick={() => setOpen(photo)}>
-            <img
-              src={photo.url}
-              srcSet={[...photo.variants.map((variant) => `${variant.url} ${variant.width}w`), `${photo.url} ${photo.width}w`].join(', ')}
-              sizes={sizes}
-              width={photo.width}
-              height={photo.height}
-              alt={photo.alt ?? ''}
-              loading="lazy"
-              decoding="async"
-            />
+            <PhotoImage photo={photo} sizes={sizes} />
           </button>
           {photo.caption && <figcaption className="cap">{photo.caption}</figcaption>}
         </figure>

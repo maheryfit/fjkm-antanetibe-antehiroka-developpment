@@ -1,10 +1,11 @@
 import type { RoleDto } from '@fjkm/contracts';
-import { Button, Field, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
+import { Field, Select, Sheet, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../../api/client';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
+import { SaveActions } from '../FormParts';
 import styles from '../manage.module.css';
 
 /** Sans `role` : création, éventuellement copiée ; avec `role` : renommage. */
@@ -60,11 +61,7 @@ export function RoleForm({ role, roles, onClose, onSaved }: { role?: RoleDto | u
             options={[{ value: '', label: t('none') }, ...roles.map((item) => ({ value: item.id, label: item.name }))]}
           />
         )}
-        <SheetActions>
-          <Button type="submit" loading={busy}>
-            {form('save')}
-          </Button>
-        </SheetActions>
+        <SaveActions busy={busy} />
       </form>
     </Sheet>
   );

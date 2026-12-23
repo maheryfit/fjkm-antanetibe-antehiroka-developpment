@@ -6,12 +6,12 @@ import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import styles from '../manage.module.css';
+import { QueryStatus } from '../QueryStatus';
 
 /** Langues du contenu (BO-100) : ouvrir une langue à la traduction ou au public, choisir sa langue de repli. */
 export function LanguagesPage() {
   const t = useTranslations('admin.languages');
   const form = useTranslations('admin.form');
-  const common = useTranslations('common');
   const errorText = useErrorText();
   const toast = useToast();
   const queries = useQueryClient();
@@ -96,15 +96,7 @@ export function LanguagesPage() {
 
   return (
     <>
-      {list.error && (
-        <div className={styles.alert} role="alert">
-          <span>{errorText(list.error)}</span>
-          <Button variant="secondary" size="sm" onClick={() => void list.refetch()}>
-            {common('error.retry')}
-          </Button>
-        </div>
-      )}
-      {list.isPending && <p role="status">{common('loading')}</p>}
+      <QueryStatus error={list.error} pending={list.isPending} onRetry={() => void list.refetch()} />
       {list.data && (languages.length === 0 ? <p className={styles.hint}>{t('empty')}</p> : <ResponsiveTable caption={t('column.name')} columns={columns} rows={languages} rowKey={(row) => row.code} />)}
       {confirming && (
         <ConfirmDialog

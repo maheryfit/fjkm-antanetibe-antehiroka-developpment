@@ -7,6 +7,7 @@ import { ApiError } from '../../api/client';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import styles from '../manage.module.css';
+import { QueryStatus } from '../QueryStatus';
 
 type Kind = '' | 'kept' | 'translated';
 interface Draft {
@@ -21,7 +22,6 @@ const blank: Draft = { term: '', doNotTranslate: false, notes: '', translations:
 export function GlossaryPage() {
   const t = useTranslations('admin.glossary');
   const form = useTranslations('admin.form');
-  const common = useTranslations('common');
   const fieldErrors = useTranslations('common.fieldErrors');
   const errorText = useErrorText();
   const toast = useToast();
@@ -139,15 +139,7 @@ export function GlossaryPage() {
         />
         {may && <Button onClick={() => open('new')}>{t('add')}</Button>}
       </div>
-      {terms.error && (
-        <div className={styles.alert} role="alert">
-          <span>{errorText(terms.error)}</span>
-          <Button variant="secondary" size="sm" onClick={() => void terms.refetch()}>
-            {common('error.retry')}
-          </Button>
-        </div>
-      )}
-      {terms.isPending && <p role="status">{common('loading')}</p>}
+      <QueryStatus error={terms.error} pending={terms.isPending} onRetry={() => void terms.refetch()} />
       {terms.data && (terms.data.data.length === 0 ? <p className={styles.hint}>{t('empty')}</p> : <ResponsiveTable caption={t('column.term')} columns={columns} rows={terms.data.data} rowKey={(row) => row.id} />)}
 
       {editing && (

@@ -1,20 +1,20 @@
 import type { TimelineDto, TimelineKey } from '@fjkm/contracts';
-import { Button, ConfirmDialog, Field, useToast } from '@fjkm/ui';
+import { Button, Field } from '@fjkm/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
 import styles from '../manage.module.css';
+import { useNotifiedRun } from '../useNotifiedRun';
+import { RemoveDialog } from './RemoveDialog';
 
 type Category = TimelineDto['categories'][number];
 
 /** Titre de la frise, nom de ses catégories et liste des catégories : ce qui encadre les événements de la page. */
 export function TimelinePanel({ timeline, canEdit }: { timeline: TimelineKey; canEdit: boolean }) {
   const t = useTranslations('admin.timeline');
-  const form = useTranslations('admin.form');
   const errorText = useErrorText();
-  const toast = useToast();
   const queries = useQueryClient();
   const { api } = useAuth();
   // Brouillons de saisie : absents tant que la personne n'a rien tapé, la valeur enregistrée s'affiche alors.
@@ -28,18 +28,18 @@ export function TimelinePanel({ timeline, canEdit }: { timeline: TimelineKey; ca
   });
   const current = data.data?.data.find((candidate) => candidate.key === timeline);
 
-  async function run(work: () => Promise<void>, done: string) {
-    try {
-      await work();
-      toast({ text: done });
-    } catch (error) {
-      toast({ text: errorText(error) });
-    } finally {
-      void queries.invalidateQueries({ queryKey: ['timeline', timeline] });
-      // Le formulaire des événements propose ces catégories : sa liste doit suivre.
-      void queries.invalidateQueries({ queryKey: ['options', `categories-${timeline}`] });
-    }
-  }
+  const run = useNotifiedRun(() => {
+    void queries.invalidateQueries({ queryKey: ['timeline', timeline] });
+    // Le formulaire des événements propose ces catégories : sa liste doit suivre.
+    void queries.invalidateQueries({ queryKey: ['options', `categories-${timeline}`] });
+  });
+
+  const remove = (target: NonNullable<typeof removing>) => {
+    setRemoving(undefined);
+    void run(async () => {
+      await api.del(`/timelines/${timeline}/categories/${target.id}`);
+    }, t('removed'));
+  };
 
   const draft = (key: string, saved: string) => drafts[key] ?? saved;
   const edit = (key: string) => (value: string) => setDrafts((all) => ({ ...all, [key]: value }));
@@ -141,18 +141,11 @@ export function TimelinePanel({ timeline, canEdit }: { timeline: TimelineKey; ca
         </fieldset>
       </div>
       {removing && (
-        <ConfirmDialog
+        <RemoveDialog
           title={t('removeTitle', { name: removing.label })}
           text={t('removeText')}
           confirmLabel={t('remove')}
-          cancelLabel={form('cancel')}
-          onConfirm={() => {
-            const target = removing;
-            setRemoving(undefined);
-            void run(async () => {
-              await api.del(`/timelines/${timeline}/categories/${target.id}`);
-            }, t('removed'));
-          }}
+          onConfirm={() => remove(removing)}
           onCancel={() => setRemoving(undefined)}
         />
       )}

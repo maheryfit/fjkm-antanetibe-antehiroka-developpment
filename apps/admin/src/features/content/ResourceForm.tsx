@@ -1,10 +1,10 @@
 import { YEAR_MAX, YEAR_MIN, yearSchema } from '@fjkm/contracts';
-import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, SheetActions, useToast } from '@fjkm/ui';
+import { Button, Checkbox, ConfirmDialog, Field, ListEditor, MultiSelect, Select, Sheet, useToast } from '@fjkm/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../../api/client';
-import { useErrorText } from '../../api/error-text';
 import { useAuth } from '../../auth/AuthProvider';
+import { FormFailure, SaveActions } from '../FormParts';
 import styles from '../manage.module.css';
 import type { Dto, FieldSpec, FormValues, Option, ResourceConfig } from './config';
 import { HistoryPanel } from './HistoryPanel';
@@ -166,7 +166,6 @@ export function ResourceForm({
   const t = useTranslations('admin.content');
   const form = useTranslations('admin.form');
   const fields = useTranslations('common.fieldErrors');
-  const errorText = useErrorText();
   const toast = useToast();
   const { api } = useAuth();
   const [base, setBase] = useState(dto);
@@ -300,24 +299,11 @@ export function ResourceForm({
   return (
     <>
       <Sheet title={base ? t('editTitle') : t('createTitle')} closeLabel={form('close')} onClose={() => (changed.length > 0 ? setDiscarding(true) : onClose())}>
-        {failure !== undefined && (
-          <div className={styles.alert} role="alert">
-            <span>{errorText(failure)}</span>
-            {conflict && (
-              <Button variant="secondary" size="sm" onClick={() => void reload()}>
-                {form('reload')}
-              </Button>
-            )}
-          </div>
-        )}
+        <FormFailure failure={failure} conflict={conflict} onReload={() => void reload()} />
         <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
           {config.preview?.(values, (key, value) => set(key)(value))}
           {config.fields.map(control)}
-          <SheetActions>
-            <Button type="submit" loading={busy}>
-              {form('save')}
-            </Button>
-          </SheetActions>
+          <SaveActions busy={busy} />
         </form>
         {base && config.extras?.(base, canEdit, () => void reload())}
         {base && <HistoryPanel entity={config.path.slice(1)} entityId={base.id} version={base.version} />}
