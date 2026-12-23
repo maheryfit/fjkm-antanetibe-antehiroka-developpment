@@ -34,7 +34,8 @@ test('E15 : toutes les rubriques se parcourent, sans aucun script d’analyse', 
   page.on('pageerror', (error) => failures.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/mg');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('FJKM Antanetibe Fitiavana');
+  // Le nom d'abord, puis le complément local lu par les moteurs de recherche (Antehiroka).
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^FJKM Antanetibe Fitiavana — .*Antehiroka/);
   const menu = page.getByRole('navigation', { name: 'Fitetezana' });
   for (const name of ['Fiainana', 'Tantara']) {
     await menu.getByRole('link', { name, exact: true }).click();
@@ -200,7 +201,9 @@ test('la politique de contenu à nonce ne bloque rien de ce que le site utilise'
   await page.exposeFunction('reportViolation', (text: string) => violations.push(text));
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
-      void (window as unknown as { reportViolation: (text: string) => void }).reportViolation(`${event.violatedDirective} ${event.blockedURI}`);
+      void (window as unknown as { reportViolation: (text: string) => void }).reportViolation(
+        `${event.violatedDirective} ${event.blockedURI}`,
+      );
     });
   });
   const first = await page.goto('/mg');
@@ -215,7 +218,9 @@ test('la politique de contenu à nonce ne bloque rien de ce que le site utilise'
   const photo = main(page).locator('img').first();
   // Les photos se chargent à l'approche de l'écran : on la fait venir, puis on attend que la politique l'ait laissée passer.
   await photo.scrollIntoViewIfNeeded();
-  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect
+    .poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
+    .toBe(true);
   await page.goto('/mg/toerana');
   await main(page).getByRole('button', { name: 'Aseho ny sarintany' }).click();
   await expect(page.locator('iframe')).toHaveCount(1);
