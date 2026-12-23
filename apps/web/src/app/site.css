@@ -456,6 +456,8 @@ img.is-ready { animation: imgIn .6s ease-out; }
 .chip:active { transform: scale(.97); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--background); }
 .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hist__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--space-7); align-items: start; }
+@media (max-width: 767px) { .hist__layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); } }
 .hist__list { --draw: 1; position: relative; display: grid; border-inline-start: 2px solid var(--line); margin-inline-start: 7px; }
 .hist__list::before { content: ""; position: absolute; inset-inline-start: -2px; top: 0; bottom: 0; width: 2px; background: var(--accent); transform-origin: top; transform: scaleY(var(--draw)); }
 .hs { position: relative; display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: var(--space-6); padding: var(--space-5) 0 var(--space-5) var(--space-6); }

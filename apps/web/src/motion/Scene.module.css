@@ -9,10 +9,27 @@
 
 .sticky {
   position: sticky;
-  inset-block-start: 0;
+  /* Sous le menu fixe (--nav-h) : jamais caché derrière lui, comme dans le prototype. */
+  inset-block-start: calc(var(--nav-h) + var(--space-4));
   z-index: 0;
-  block-size: 40svh;
-  background: var(--color-background);
+  block-size: min(70svh, 38rem);
+  background: var(--stone);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+/* Une colonne (mobile) : la scène passe au-dessus de la liste, épinglée sous le menu, opaque et au-dessus du texte. */
+@media (max-width: 767px) {
+  .sticky {
+    order: -1;
+    inset-block-start: var(--nav-h);
+    z-index: 5;
+    block-size: 45svh;
+    margin-inline: calc(var(--space-4) * -1);
+    border-inline: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
 }
 
 .banner canvas,

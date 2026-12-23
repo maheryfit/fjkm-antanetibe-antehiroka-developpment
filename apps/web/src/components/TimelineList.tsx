@@ -18,26 +18,36 @@ interface Props {
 export function TimelineList({ timeline, meta, base, locale }: Props) {
   const t = useTranslations('landing.timeline');
   const labels = new Map(timeline.categories.map((category) => [category.slug, category.label]));
+  const list = (
+    <ol id="frise-liste" className="hist__list">
+      {timeline.entries.map((entry) => {
+        const category = entry.categorySlug ? labels.get(entry.categorySlug) : undefined;
+        return (
+          <li key={entry.id} className="hs" lang={entry.locale === locale ? undefined : entry.locale}>
+            <h2 className="hs__year">{entry.label}</h2>
+            <div>
+              {category && <p className="hs__tag">{t('category', { label: timeline.categoryLabel, value: category })}</p>}
+              <p className="hs__text">{paragraphs(entry.text)[0]}</p>
+              <Link className="hs__more" href={`${base}/${entry.id}`} data-loader-title={entry.label}>
+                {t('view')}
+              </Link>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
   return (
     <DetailPage title={timeline.title} notice={meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}>
-      {timeline.key === 'building' && <TimelineScene target="frise-liste" />}
-      <ol id="frise-liste" className="hist__list">
-        {timeline.entries.map((entry) => {
-          const category = entry.categorySlug ? labels.get(entry.categorySlug) : undefined;
-          return (
-            <li key={entry.id} className="hs" lang={entry.locale === locale ? undefined : entry.locale}>
-              <h2 className="hs__year">{entry.label}</h2>
-              <div>
-                {category && <p className="hs__tag">{t('category', { label: timeline.categoryLabel, value: category })}</p>}
-                <p className="hs__text">{paragraphs(entry.text)[0]}</p>
-                <Link className="hs__more" href={`${base}/${entry.id}`} data-loader-title={entry.label}>
-                  {t('view')}
-                </Link>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      {timeline.key === 'building' ? (
+        // Le temple qui se construit accompagne la liste : à côté sur grand écran, épinglé sous le menu sur mobile.
+        <div className="hist__layout">
+          {list}
+          <TimelineScene target="frise-liste" />
+        </div>
+      ) : (
+        list
+      )}
     </DetailPage>
   );
 }
