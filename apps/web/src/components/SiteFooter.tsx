@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { AUTHOR_URL } from '../config/credit';
 
 interface Props {
   name: string;
@@ -39,7 +40,16 @@ export function SiteFooter({ name, sendoff, sendoffLang, about, thanks, children
       </div>
       <p className="foot__end">{t('thanksYou')}</p>
       <div className="foot__credit">
-        <p>{t('credit', { year: new Date().getFullYear() })}</p>
+        <p>
+          {t.rich('credit', {
+            year: new Date().getFullYear(),
+            author: (name) => (
+              <a href={AUTHOR_URL} target="_blank" rel="noopener">
+                {name}
+              </a>
+            ),
+          })}
+        </p>
         {children}
       </div>
     </footer>

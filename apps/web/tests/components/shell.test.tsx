@@ -3,6 +3,7 @@ import { PUBLIC_PATHS } from '@fjkm/contracts';
 import { UI_LOCALES } from '@fjkm/i18n';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { AUTHOR_URL } from '../../src/config/credit';
 import { FallbackNotice } from '../../src/components/FallbackNotice';
 import { LanguageSwitcher } from '../../src/components/LanguageSwitcher';
 import { SiteFooter } from '../../src/components/SiteFooter';
@@ -24,7 +25,9 @@ describe('sélecteur de langue', () => {
     const links = within(screen.getByRole('navigation', { name: 'Langue' })).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('lang'))).toEqual(['mg', 'fr', 'en']);
     expect(links.map((link) => link.textContent)).toEqual(['MG Malagasy', 'FR Français', 'EN English']);
-    expect(links.filter((link) => link.getAttribute('aria-current') === 'true').map((link) => link.getAttribute('lang'))).toEqual(['fr']);
+    expect(
+      links.filter((link) => link.getAttribute('aria-current') === 'true').map((link) => link.getAttribute('lang')),
+    ).toEqual(['fr']);
   });
   it('prend chaque nom dans la table des langues, même quand le navigateur ne connaît pas la langue', () => {
     // Chromium n'a pas les noms en malgache : Intl répondrait dans la langue du navigateur.
@@ -32,7 +35,11 @@ describe('sélecteur de langue', () => {
       return { of: () => 'Malgache' } as unknown as Intl.DisplayNames;
     });
     renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/" />);
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['MG Malagasy', 'FR Français', 'EN English']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'MG Malagasy',
+      'FR Français',
+      'EN English',
+    ]);
     vi.restoreAllMocks();
   });
   it('se ferme avec Échap et montre la langue courante : drapeau et code', () => {
@@ -47,7 +54,11 @@ describe('sélecteur de langue', () => {
   });
   it('garde la page courante dans chaque lien', () => {
     renderIn('fr', <LanguageSwitcher current="fr" languages={languages} path="/olona/rakotomanga-i" />);
-    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/mg/olona/rakotomanga-i', '/fr/olona/rakotomanga-i', '/en/olona/rakotomanga-i']);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/mg/olona/rakotomanga-i',
+      '/fr/olona/rakotomanga-i',
+      '/en/olona/rakotomanga-i',
+    ]);
   });
   it('mène à l’accueil de chaque langue depuis l’accueil', () => {
     renderIn('mg', <LanguageSwitcher current="mg" languages={languages} path="/" />);
@@ -70,7 +81,9 @@ describe('sélecteur de langue', () => {
 describe('bandeau de repli', () => {
   it('nomme les deux langues dans la langue de l’interface, avec role=status', () => {
     renderIn('fr', <FallbackNotice requested="fr" shown="mg" />);
-    expect(screen.getByRole('status').textContent).toBe('Ce contenu n’est pas encore disponible en français ; il s’affiche en malgache.');
+    expect(screen.getByRole('status').textContent).toBe(
+      'Ce contenu n’est pas encore disponible en français ; il s’affiche en malgache.',
+    );
   });
   it('n’apparaît pas sans repli', () => {
     renderIn('fr', <FallbackNotice requested="fr" shown="fr" />);
@@ -83,8 +96,21 @@ describe('entête, pied de page, lien d’évitement', () => {
     const { container } = renderIn(locale, <SiteHeader languages={languages} />);
     const menu = within(container.querySelector('header') as HTMLElement).getAllByRole('navigation');
     expect(menu.length).toBe(2);
-    const hrefs = within(menu[0] as HTMLElement).getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/#tanana', PUBLIC_PATHS.timelines.building, PUBLIC_PATHS.timelines['town-church'], PUBLIC_PATHS.persons, PUBLIC_PATHS.pastors, PUBLIC_PATHS.departments, PUBLIC_PATHS.jubilees, PUBLIC_PATHS.place].map((path) => `/${locale}${path.startsWith('/#') ? path.slice(1) : path}`));
+    const hrefs = within(menu[0] as HTMLElement)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(hrefs).toEqual(
+      [
+        '/#tanana',
+        PUBLIC_PATHS.timelines.building,
+        PUBLIC_PATHS.timelines['town-church'],
+        PUBLIC_PATHS.persons,
+        PUBLIC_PATHS.pastors,
+        PUBLIC_PATHS.departments,
+        PUBLIC_PATHS.jubilees,
+        PUBLIC_PATHS.place,
+      ].map((path) => `/${locale}${path.startsWith('/#') ? path.slice(1) : path}`),
+    );
     expect(screen.getByRole('link', { name: 'FJKM Antanetibe Fitiavana' }).getAttribute('href')).toBe(`/${locale}`);
   });
   it('le lien d’évitement mène au contenu', () => {
@@ -93,7 +119,14 @@ describe('entête, pied de page, lien d’évitement', () => {
     expect(link.getAttribute('href')).toBe('#contenu');
   });
   it('le pied de page montre le verset d’envoi dans sa langue, ou rien sans verset', () => {
-    renderIn('fr', <SiteFooter name="FJKM Antanetibe Fitiavana" sendoff={{ text: 'Texte du verset', ref: 'Réf 1:1' }} sendoffLang="mg" />);
+    renderIn(
+      'fr',
+      <SiteFooter
+        name="FJKM Antanetibe Fitiavana"
+        sendoff={{ text: 'Texte du verset', ref: 'Réf 1:1' }}
+        sendoffLang="mg"
+      />,
+    );
     expect(screen.getByText('Texte du verset').closest('blockquote')?.getAttribute('lang')).toBe('mg');
     expect(screen.getByText('Réf 1:1')).toBeTruthy();
     expect(screen.getByRole('contentinfo').textContent).toContain('FJKM Antanetibe Fitiavana');
@@ -116,7 +149,9 @@ describe('pages 404 et erreur', () => {
     const main = screen.getByRole('main');
     expect(main.getAttribute('id')).toBe('contenu');
     expect(within(main).getByRole('heading', { level: 1 }).textContent).not.toBe('');
-    const links = within(main).getAllByRole('link').map((link) => link.getAttribute('href'));
+    const links = within(main)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
     expect(links).toContain(`/${locale}`);
     expect(links.filter((href) => href !== `/${locale}`)).toHaveLength(8);
   });
@@ -126,5 +161,16 @@ describe('pages 404 et erreur', () => {
     const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(links).toContain(`/${locale}`);
     expect(links).toHaveLength(9);
+  });
+});
+
+describe('crédit du pied de page', () => {
+  it.each(['mg', 'fr', 'en'] as const)('%s : le nom de l’auteur est un lien externe vers son profil, transmettant l’autorité (ni nofollow ni noreferrer)', (locale) => {
+    renderIn(locale, <SiteFooter name="FJKM" />);
+    const link = screen.getByRole('link', { name: 'Fitahiana Mahery' });
+    expect(link.getAttribute('href')).toBe(AUTHOR_URL);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener');
+    expect(link.closest('p')?.textContent).toMatch(/^© [0-9]{4} · Fitahiana Mahery$/);
   });
 });
