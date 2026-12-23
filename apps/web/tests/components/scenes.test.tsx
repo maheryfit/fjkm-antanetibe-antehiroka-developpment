@@ -15,7 +15,7 @@ const api = (name: string) => ({
   dispose: () => calls.push(`${name}:dispose`),
 });
 vi.mock('../../src/motion/scenes/jubilee.js', () => ({ create: vi.fn(async () => ({ ...api('jubilee'), converge: () => calls.push('jubilee:converge') })) }));
-vi.mock('../../src/motion/scenes/timeline.js', () => ({ create: vi.fn(async () => ({ ...api('timeline'), setStage: () => undefined, setProgress: (p: number) => calls.push(`timeline:${p}`) })) }));
+vi.mock('../../src/motion/scenes/timeline.js', () => ({ create: vi.fn(async () => ({ ...api('timeline'), setStage: (stage: number) => calls.push(`timeline:stage:${stage}`), setProgress: (p: number) => calls.push(`timeline:${p}`) })) }));
 
 const motion = (reduce: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: reduce, addEventListener: () => undefined, removeEventListener: () => undefined }));
 
@@ -71,6 +71,25 @@ describe('construction du temple', () => {
     expect(scrollProgress({ top: -100, height: 1000 }, 800)).toBe(0.5);
     expect(scrollProgress({ top: -2000, height: 1000 }, 800)).toBe(1);
     expect(scrollProgress({ top: 0, height: 0 }, 800)).toBe(0);
+  });
+  it('prend l’étape du jalon qui passe au milieu de l’écran, comme sur l’accueil', async () => {
+    motion(false);
+    // Chaque ligne observée passe au milieu : la dernière observée décide.
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(private readonly callback: (entries: { isIntersecting: boolean; target: Element }[]) => void) {}
+      observe(target: Element) {
+        this.callback([{ isIntersecting: true, target }]);
+      }
+      disconnect() {}
+    });
+    const list = document.createElement('ol');
+    list.id = 'frise-liste';
+    list.innerHTML = '<li></li><li></li><li></li>';
+    document.body.append(list);
+    render(<TimelineScene target="frise-liste" stages={[-1, 0, 2]} />);
+    await waitFor(() => expect(calls).toContain('timeline:stage:2'));
+    expect(calls).toContain('timeline:stage:-1');
+    list.remove();
   });
   it('suit le défilement de la liste et se libère au démontage', async () => {
     motion(false);

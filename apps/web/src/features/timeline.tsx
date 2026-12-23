@@ -13,6 +13,7 @@ import { TimelineList } from '../components/TimelineList';
 import { publicGet } from '../lib/api';
 import { load } from '../lib/load';
 import { tagsOf } from '../lib/tags';
+import { readSite } from './site';
 
 export type TimelineKey = keyof typeof PUBLIC_PATHS.timelines;
 const SECTION = { 'town-church': 'fiainana', building: 'fiangonana' } as const;
@@ -31,7 +32,9 @@ export const readEntry = cache((locale: string, key: TimelineKey, id: string) =>
 
 export async function TimelineView({ locale, timeline }: { locale: string; timeline: TimelineKey }) {
   const { data, meta } = await readTimeline(locale, timeline);
-  return <TimelineList timeline={data as PublicTimelineWithEntries} meta={meta} base={PUBLIC_PATHS.timelines[timeline]} locale={locale} />;
+  // Les étapes du temple (années) viennent du récit du site ; sans elles la frise reste lisible, la maquette seulement vide.
+  const stages = timeline === 'building' ? await readSite(locale).then((site) => site.data.narrative.stages, () => []) : [];
+  return <TimelineList timeline={data as PublicTimelineWithEntries} meta={meta} base={PUBLIC_PATHS.timelines[timeline]} locale={locale} stages={stages} />;
 }
 
 export async function EntryView({ locale, timeline, id }: { locale: string; timeline: TimelineKey; id: string }) {
