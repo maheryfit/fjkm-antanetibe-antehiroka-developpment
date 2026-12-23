@@ -94,6 +94,8 @@ export function Frise({ items, stages, base, more, noChurch }: FriseProps) {
             <p className="ms__text">{item.text}</p>
             <Link className="ms__more" href={`${base}/${item.id}`} data-loader-title={item.label}>
               {more}
+              {/* Le lien dit de quoi il parle (année du jalon) : « Read more » seul n'a pas de sens hors contexte. */}
+              <span className="vh"> {item.label}</span>
             </Link>
           </li>
         ))}

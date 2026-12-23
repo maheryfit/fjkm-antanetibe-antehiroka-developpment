@@ -55,7 +55,8 @@ describe('métadonnées d’une page', () => {
     const meta = metadataFor({ ...base, available: ['mg'], fallback: true });
     expect(meta.robots).toEqual({ index: false, follow: true });
     expect(meta.alternates?.canonical).toBe('http://web.test/mg/olona/x');
-    expect(Object.keys(meta.alternates?.languages ?? {})).toEqual(['mg', 'x-default']);
+    // Noindex : pas de hreflang, sinon la canonique pointerait vers une autre langue de la même liste.
+    expect(meta.alternates?.languages).toBeUndefined();
   });
   it('résume un texte long sans couper un mot', () => {
     const long = `${'mot '.repeat(80)}fin`;

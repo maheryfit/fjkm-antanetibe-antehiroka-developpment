@@ -33,6 +33,7 @@ export function TimelineList({ timeline, meta, base, locale, stages = [] }: Prop
               <p className="hs__text">{paragraphs(entry.text)[0]}</p>
               <Link className="hs__more" href={`${base}/${entry.id}`} data-loader-title={entry.label}>
                 {t('view')}
+                <span className="vh"> {entry.label}</span>
               </Link>
             </div>
           </li>

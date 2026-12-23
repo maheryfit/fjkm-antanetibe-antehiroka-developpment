@@ -38,7 +38,9 @@ export function metadataFor({ title, description, locale, path, available, sourc
   return {
     title,
     description,
-    alternates: { canonical, languages: alternates(path, available, source) },
+    // Une page en repli (contenu de la langue source) est en noindex avec sa canonique vers la source : lui donner des hreflang
+    // ferait pointer la canonique vers « une autre langue » de la même liste, ce que les moteurs lisent comme une erreur.
+    alternates: fallback ? { canonical } : { canonical, languages: alternates(path, available, source) },
     openGraph: {
       type: 'website',
       title,
