@@ -205,7 +205,6 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `TRANSLATION_PROVIDER` | `none` | `none` (saisie manuelle) · `google-web` (point d'accès gratuit de Google Traduction, **non officiel**, sans clé : pour pilote et petit volume, il peut être limité ou cesser de répondre sans préavis) · `anthropic` · `google` · `deepl` · `nllb` (service HTTP auto-hébergé) — seuls les adaptateurs **livrés** sont acceptés ; choix après le pilote ([PRD.md](./PRD.md#83-traduction-assistée--ce-que-lon-sait-vérifié-le-3-décembre-2026)) |
 | `TRANSLATION_API_KEY` | | **Secret** du fournisseur choisi (vide avec `none`) ; refusé s'il vaut `CHANGE_ME` hors local |
 | `TRANSLATION_ENDPOINT` | `https://translate.googleapis.com` | Hôte du fournisseur (obligatoire pour `nllb`) ; seul hôte autorisé en sortie |
-| `TRANSLATION_LENGTH_TOLERANCE` | `0` | Longueur maximale d'une traduction : `0` = aucune limite ; sinon un facteur de 1 à 10 (`1.25` = 25 % de plus que la source), au-delà de quoi l'enregistrement est refusé (422) |
 | `TRANSLATION_MIN_INTERVAL_MS` | `500` | Pause minimale entre deux requêtes au fournisseur (`google-web`) : un trafic espacé évite le refus par Google. Après un refus (429, 403), plus aucune requête pendant 15 minutes |
 | `TRANSLATION_MODEL` | | Modèle ou variante du fournisseur (ex. modèle de LLM) |
 | `TRANSLATION_TIMEOUT_MS` | `30000` | Délai par suggestion |
@@ -213,7 +212,7 @@ Chaque variable est documentée ici **et** dans `.env.example` (CI : un test vé
 | `TRANSLATION_BATCH_MAX` | `50` | Fiches maximum par lot « suggérer les manquantes » |
 | `RATE_LIMIT_TRANSLATE_MAX` · `RATE_LIMIT_TRANSLATE_WINDOW_SECONDS` | `20` · `60` | Limite par utilisateur sur les suggestions |
 | `TRANSLATION_SERVE_OUTDATED` | `true` | Sert une traduction approuvée mais périmée (sinon traitée comme absente) |
-| `TRANSLATION_LENGTH_TOLERANCE` | `1.25` | Dépassement admis des limites de longueur de la source pour une traduction |
+| `TRANSLATION_LENGTH_TOLERANCE` | `0` | Longueur maximale d'une traduction : `0` = aucune limite ; sinon un facteur de 1 à 10 (`1.25` = 25 % de plus que la source), au-delà de quoi l'enregistrement est refusé (422) |
 | `TRANSLATION_REQUIRE_SECOND_APPROVER` | `false` | Si `true`, l'approbateur doit être différent de l'auteur de la traduction |
 
 ### 4.2 `apps/web/.env.local`
