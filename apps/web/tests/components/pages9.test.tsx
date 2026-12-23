@@ -120,7 +120,8 @@ describe('accueil', () => {
 
   it('montre toutes les sections, lisibles sans animation', () => {
     view();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('FJKM Antanetibe Fitiavana');
+    // Le nom d'abord, puis le complément qui dit ce qu'est le site et où (mot-clé « Antehiroka »).
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('FJKM Antanetibe Fitiavana — Église protestante FJKM à Antehiroka, Antananarivo');
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Antanetibe et ses habitants',
       'L’histoire du temple',

@@ -13,9 +13,10 @@ export function ConsentBanner() {
   if (!required || !ready || choice !== 'unknown') return null;
   return (
     <section role="dialog" aria-modal="false" aria-labelledby={titleId} className={styles.banner}>
-      <h2 id={titleId} className={styles.title}>
+      {/* Un paragraphe, pas un titre : une bannière n'est pas une section du plan de la page (elle passerait avant le H1). */}
+      <p id={titleId} className={styles.title}>
         {t('title')}
-      </h2>
+      </p>
       <p className={styles.text}>{t('text')}</p>
       <div className={styles.actions}>
         <button type="button" className={styles.button} onClick={grant}>

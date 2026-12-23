@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UI_LOCALES } from '@fjkm/contracts/translations';
 import { loadMessages } from '@fjkm/i18n';
-import { alternates, excerpt, jsonLdText, metadataFor } from '../src/lib/seo';
+import { readFileSync } from 'node:fs';
+import { LOGO_PATH, SHARE_IMAGE } from '../src/config/seo';
+import { alternates, assetUrl, excerpt, jsonLdText, metadataFor } from '../src/lib/seo';
 import robots from '../src/app/robots';
 import sitemap from '../src/app/sitemap';
 import { resetLocalesCache } from '../src/lib/locales';
@@ -43,6 +45,12 @@ describe('métadonnées d’une page', () => {
     expect(meta.robots).toBeUndefined();
     expect(meta.openGraph).toMatchObject({ title: 'Titre', description: 'Texte', url: 'http://web.test/fr/olona/x', locale: 'fr_FR', alternateLocale: ['mg_MG'] });
   });
+  it('aperçu de partage : image 1200×630 absolue, nom du site et carte Twitter grande image', () => {
+    const meta = metadataFor({ ...base, siteName: 'FJKM Antanetibe Fitiavana' });
+    const image = { url: 'http://web.test/og.png', width: 1200, height: 630, alt: 'FJKM Antanetibe Fitiavana' };
+    expect(meta.openGraph).toMatchObject({ siteName: 'FJKM Antanetibe Fitiavana', images: [image] });
+    expect(meta.twitter).toMatchObject({ card: 'summary_large_image', title: 'Titre', images: [image.url] });
+  });
   it('page en repli : noindex et canonique vers la langue source', () => {
     const meta = metadataFor({ ...base, available: ['mg'], fallback: true });
     expect(meta.robots).toEqual({ index: false, follow: true });
@@ -72,6 +80,24 @@ describe('titres et descriptions de chaque langue', () => {
     expect(new Set(Object.values(seo.pages)).size).toBe(SECTIONS.length);
     expect(seo.homeTitle.length).toBeGreaterThan(loadMessages(locale).common.appName.length);
     expect(seo.homeTitle.length).toBeLessThanOrEqual(60);
+    // Le complément du H1 dit ce qu'est le site et où : le mot-clé « Antehiroka » y figure dans chaque langue.
+    expect(seo.homeHeading).toContain('Antehiroka');
+  });
+});
+
+describe('logo et image de partage', () => {
+  const pngSize = (path: string) => {
+    const file = readFileSync(new URL(`../public${path}`, import.meta.url));
+    return { width: file.readUInt32BE(16), height: file.readUInt32BE(20) };
+  };
+  it('le logo est carré (112 px au moins) et l’image de partage fait 1200×630', () => {
+    const logo = pngSize(LOGO_PATH);
+    expect(logo.width).toBe(logo.height);
+    expect(logo.width).toBeGreaterThanOrEqual(112);
+    expect(pngSize(SHARE_IMAGE.path)).toEqual({ width: SHARE_IMAGE.width, height: SHARE_IMAGE.height });
+  });
+  it('les adresses sont absolues', () => {
+    expect(assetUrl(LOGO_PATH)).toBe('http://web.test/logo.png');
   });
 });
 
@@ -99,5 +125,14 @@ describe('sitemap.xml et robots.txt', () => {
   });
   it('robots.txt autorise le site, écarte les routes techniques et donne le sitemap', () => {
     expect(robots()).toEqual({ rules: [{ userAgent: '*', allow: '/', disallow: ['/api/'] }], sitemap: 'http://web.test/sitemap.xml' });
+  });
+});
+
+describe('identité de la paroisse dans les données structurées', () => {
+  it('l’Église FJKM et la commune pointent vers des fiches Wikidata et un site en https', async () => {
+    const { AREA, PARENT_CHURCH } = await import('../src/config/seo');
+    expect(PARENT_CHURCH.url).toMatch(/^https:/);
+    expect(PARENT_CHURCH.sameAs).toMatch(/^https:\/\/www\.wikidata\.org\/entity\/Q[0-9]+$/);
+    expect(AREA.sameAs).toMatch(/^https:\/\/www\.wikidata\.org\/entity\/Q[0-9]+$/);
   });
 });

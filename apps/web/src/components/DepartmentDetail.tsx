@@ -36,6 +36,7 @@ export function DepartmentDetail({ department, meta, locale, verseLang, around }
   return (
     <DetailPage
       back={{ href: PUBLIC_PATHS.departments, label: t('back', { section: nav('sampana') }) }}
+      crumbs={[{ name: nav('sampana'), path: PUBLIC_PATHS.departments }, { name: department.title, path: `${PUBLIC_PATHS.departments}/${department.slug}` }]}
       when={[department.code, department.foundedYear].filter(Boolean).join(' · ')}
       title={department.title}
       lang={lang}

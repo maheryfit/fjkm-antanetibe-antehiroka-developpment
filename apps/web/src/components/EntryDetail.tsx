@@ -25,6 +25,7 @@ export function EntryDetail({ entry, meta, base, section, locale }: Props) {
   return (
     <DetailPage
       back={{ href: base, label: t('back', { section: nav(section) }) }}
+      crumbs={[{ name: nav(section), path: base }, { name: entry.label, path: `${base}/${entry.id}` }]}
       when={nav(section)}
       title={entry.label}
       lang={lang}

@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { googleMapsUrl, osmPageUrl } from '../config/maps';
 import { Link } from '../i18n/navigation';
 import { untilNow } from '../lib/period';
+import { stageAt } from '../lib/stage';
 import { paragraphs } from '../lib/text';
 import { HeroScene } from '../motion/HeroScene';
 import { JubileeScene } from '../motion/JubileeScene';
@@ -37,10 +38,6 @@ const Head = ({ id, title, when, children }: { id: string; title: string; when?:
   </header>
 );
 
-/** Index of the last church built at that year; -1 before the first one. */
-const stageAt = (stages: readonly { year: string }[], year: number | null) =>
-  year === null ? -1 : stages.reduce((found, stage, index) => (Number.parseInt(stage.year, 10) <= year ? index : found), -1);
-
 interface Props {
   site: PublicSite;
   meta: PublicMeta;
@@ -60,6 +57,7 @@ interface Props {
 export function HomeSections({ site, meta, locale, place, building, life, pastors, departments, jubilee: latest }: Props) {
   const t = useTranslations('landing.home');
   const map = useTranslations('landing.map');
+  const seo = useTranslations('landing.seo');
   const current = useLocale();
   const lang = meta.locale === locale ? undefined : meta.locale;
   const { profile, narrative } = site;
@@ -83,6 +81,8 @@ export function HomeSections({ site, meta, locale, place, building, life, pastor
           <span className="ln">
             <span>{profile.name.slice(split + 1)}</span>
           </span>
+          {/* Complément lu par les moteurs et les lecteurs d'écran : ce qu'est le site, et où. Hors des lignes animées. */}
+          <span className="vh"> — {seo('homeHeading')}</span>
         </h1>
         <p className="hero__years in in-3">
           <span className="display">{/\d+/.exec(profile.jubilee)?.[0]}</span>
@@ -116,7 +116,7 @@ export function HomeSections({ site, meta, locale, place, building, life, pastor
               ))}
             </div>
             <figure className="village__fig">
-              <img src="/images/sketch-zozoro-full.jpg" alt="" loading="lazy" width="1239" height="879" />
+              <img src="/images/sketch-zozoro-full.jpg" alt={t('villageSketchAlt')} loading="lazy" width="1239" height="879" />
             </figure>
           </div>
           <ul className="facts" lang={lang}>

@@ -17,6 +17,10 @@ export function SiteHeader({ languages }: { languages: readonly SwitcherLanguage
   return (
     <header className="nav">
       <Link href="/" className="nav__brand">
+        <svg className="nav__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <path d="M4 30V14a12 12 0 0 1 24 0v16z" />
+          <path className="nav__mark-door" d="M11 30V16a5 5 0 0 1 10 0v14z" />
+        </svg>
         {common('appName')}
       </Link>
       <button type="button" className="nav__burger" aria-expanded={open} aria-controls={MENU} aria-label={nav('menu')} onClick={() => setOpen(!open)}>

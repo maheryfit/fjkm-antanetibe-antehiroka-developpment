@@ -3,11 +3,11 @@ import { z } from 'zod';
 import { HomeSections } from '../components/HomeSections';
 import { JsonLd } from '../components/JsonLd';
 import { LegacyHashRedirect } from '../components/LegacyHashRedirect';
-import { SCHEMA_CONTEXT } from '../config/seo';
+import { AREA, LOGO_PATH, PARENT_CHURCH, SCHEMA_CONTEXT, SHARE_IMAGE } from '../config/seo';
 import { publicGet } from '../lib/api';
 import { load } from '../lib/load';
 import { siteLocales } from '../lib/locales';
-import { pageUrl } from '../lib/seo';
+import { assetUrl, pageUrl } from '../lib/seo';
 import { tagsOf } from '../lib/tags';
 import { readJubilees } from './jubilees';
 import { readPastors } from './people';
@@ -34,13 +34,23 @@ export async function HomeView({ locale }: { locale: string }) {
     '@context': SCHEMA_CONTEXT,
     '@type': ['Church', 'Organization'],
     name: data.profile.name,
+    // Forme longue (nom + région) : la paroisse voisine d'Ambatolampy partage « Fitiavana » et « Antehiroka », seul « Antanetibe » distingue.
+    alternateName: `${data.profile.name} ${AREA.name}`,
     url: pageUrl(source, '/'),
+    inLanguage: locale,
+    parentOrganization: { '@type': 'Organization', name: PARENT_CHURCH.name, url: PARENT_CHURCH.url, sameAs: PARENT_CHURCH.sameAs },
+    containedInPlace: { '@type': 'Place', name: AREA.name, sameAs: AREA.sameAs },
+    // Le logo (carré) alimente la fiche de résultat de Google ; l'image large sert d'illustration.
+    logo: assetUrl(LOGO_PATH),
+    image: assetUrl(SHARE_IMAGE.path),
     ...(place?.address && { address: place.address }),
     ...(place && { geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lng } }),
   };
+  const website = { '@context': SCHEMA_CONTEXT, '@type': 'WebSite', name: data.profile.name, url: pageUrl(source, '/'), inLanguage: locale };
   return (
     <>
       <JsonLd data={church} />
+      <JsonLd data={website} />
       <LegacyHashRedirect locale={locale} />
       <HomeSections
         site={data}

@@ -21,6 +21,7 @@ export function PersonDetail({ person, meta, locale }: Props) {
   return (
     <DetailPage
       back={{ href: PUBLIC_PATHS.persons, label: t('back', { section: nav('olona') }) }}
+      crumbs={[{ name: nav('olona'), path: PUBLIC_PATHS.persons }, { name: person.name, path: `${PUBLIC_PATHS.persons}/${person.slug}` }]}
       when={nav('olona')}
       title={person.name}
       lang={lang}

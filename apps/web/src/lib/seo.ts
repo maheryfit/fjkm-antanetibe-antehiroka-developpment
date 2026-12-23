@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { webEnv } from '../config/env';
-import { DESCRIPTION_LENGTH } from '../config/seo';
+import { DESCRIPTION_LENGTH, SCHEMA_CONTEXT, SHARE_IMAGE } from '../config/seo';
 import { paragraphs } from './text';
+
+/** Adresse absolue d'un fichier de `public/` (les aperçus de lien et les moteurs refusent les adresses relatives). */
+export const assetUrl = (path: string): string => `${webEnv().siteUrl.replace(/[/]+$/, '')}${path}`;
 
 export const pageUrl = (locale: string, path: string): string => `${webEnv().siteUrl.replace(/[/]+$/, '')}/${locale}${path === '/' ? '' : path}`;
 
@@ -25,10 +28,13 @@ export interface PageSeo {
   source: string;
   /** La page montre une autre langue que celle demandée : non indexée, canonique vers la source. */
   fallback: boolean;
+  /** Nom du site, repris par les aperçus de partage (`og:site_name`). */
+  siteName?: string;
 }
 
-export function metadataFor({ title, description, locale, path, available, source, fallback }: PageSeo): Metadata {
+export function metadataFor({ title, description, locale, path, available, source, fallback, siteName }: PageSeo): Metadata {
   const canonical = pageUrl(fallback ? source : locale, path);
+  const image = { url: assetUrl(SHARE_IMAGE.path), width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: siteName ?? title };
   return {
     title,
     description,
@@ -38,12 +44,28 @@ export function metadataFor({ title, description, locale, path, available, sourc
       title,
       description,
       url: canonical,
+      ...(siteName && { siteName }),
+      images: [image],
       locale: openGraphLocale(locale),
       alternateLocale: available.filter((code) => code !== locale).map(openGraphLocale),
     },
+    twitter: { card: 'summary_large_image', title, description, images: [image.url] },
     ...(fallback && { robots: { index: false, follow: true } }),
   };
 }
+
+export interface Crumb {
+  name: string;
+  /** Chemin sans segment de langue. */
+  path: string;
+}
+
+/** Fil d'Ariane pour les moteurs de recherche : une adresse absolue par niveau, dans la langue de la page. */
+export const breadcrumbLd = (locale: string, crumbs: readonly Crumb[]) => ({
+  '@context': SCHEMA_CONTEXT,
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(({ name, path }, index) => ({ '@type': 'ListItem', position: index + 1, name, item: pageUrl(locale, path) })),
+});
 
 /** Premier paragraphe, coupé entre deux mots. */
 export function excerpt(text: string): string {

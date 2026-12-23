@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '../i18n/navigation';
+import { breadcrumbLd, type Crumb } from '../lib/seo';
 import { DetailMotion } from './home/HomeClient';
+import { JsonLd } from './JsonLd';
 
 interface Props {
   /** Link above the title, back to the section the page belongs to. */
@@ -14,13 +17,18 @@ interface Props {
   /** Shown above the header (fallback notice). */
   notice?: ReactNode;
   className?: string;
+  /** Rubrique puis page : le fil d'Ariane des moteurs de recherche (l'accueil est ajouté ici). */
+  crumbs?: readonly Crumb[];
   children: ReactNode;
 }
 
 /** Frame of the prototype's inner pages (fjkm-antanetibe/src/pages.js and sampana.js). */
-export function DetailPage({ back, when, title, subtitle, lang, notice, className, children }: Props) {
+export function DetailPage({ back, when, title, subtitle, lang, notice, className, crumbs, children }: Props) {
+  const locale = useLocale();
+  const common = useTranslations('common');
   return (
     <main id="contenu" className="detail">
+      {crumbs && <JsonLd data={breadcrumbLd(locale, [{ name: common('appName'), path: '/' }, ...crumbs])} />}
       <DetailMotion />
       <div id="detail">
         <div className={className ? `dwrap ${className}` : 'dwrap'}>

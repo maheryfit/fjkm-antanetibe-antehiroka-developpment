@@ -26,6 +26,7 @@ export async function pageMetadata(
 ): Promise<Metadata> {
   const { source, languages } = await siteLocales();
   const t = await getTranslations({ locale, namespace: 'landing.seo' });
+  const common = await getTranslations({ locale, namespace: 'common' });
   const known = new Set(languages.map((language) => language.code));
   return metadataFor({
     title,
@@ -36,5 +37,6 @@ export async function pageMetadata(
     available: meta.availableLocales.filter((code) => known.has(code)),
     source,
     fallback: meta.fallback,
+    siteName: common('appName'),
   });
 }
