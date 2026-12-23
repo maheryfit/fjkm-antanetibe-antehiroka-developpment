@@ -21,7 +21,6 @@ import { SkipLink } from '../../components/SkipLink';
 import { readSite } from '../../features/site';
 import { webEnv } from '../../config/env';
 import { siteLocales } from '../../lib/locales';
-import { untilNow } from '../../lib/period';
 import { RouteLoader } from '../../motion/RouteLoader';
 
 // next/font héberge les polices avec le site : aucune requête vers un tiers à l'exécution.
@@ -45,7 +44,7 @@ async function loadSendoff(locale: string) {
   try {
     const { data, meta } = await readSite(locale);
     const { sendoff, years, place } = data.profile;
-    return { sendoff, about: `${untilNow(years, new Date())} · ${place}`, thanks: data.narrative.jubilee.thanks, lang: meta.locale };
+    return { sendoff, about: `${years} · ${place}`, thanks: data.narrative.jubilee.thanks, lang: meta.locale };
   } catch {
     return null;
   }

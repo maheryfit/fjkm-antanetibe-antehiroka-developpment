@@ -12,7 +12,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { googleMapsUrl, osmPageUrl } from '../config/maps';
 import { Link } from '../i18n/navigation';
-import { untilNow } from '../lib/period';
 import { stageAt } from '../lib/stage';
 import { paragraphs } from '../lib/text';
 import { HeroScene } from '../motion/HeroScene';
@@ -89,7 +88,7 @@ export function HomeSections({ site, meta, locale, place, building, life, pastor
           <span className="hero__sub" lang={lang}>
             {profile.jubilee}
             <br />
-            {untilNow(profile.years, new Date())}
+            {profile.years}
           </span>
         </p>
         <figure className="hero__verse in in-4">
