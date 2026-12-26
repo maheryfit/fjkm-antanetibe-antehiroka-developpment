@@ -58,13 +58,22 @@ function mergeByCollation(rows: Ga4Row[]): Ga4Row[] {
 }
 
 const writeState = (db: Database, key: string, state: StoredState) =>
-  db.insert(settings).values({ key, value: state }).onDuplicateKeyUpdate({ set: { value: state } });
+  db
+    .insert(settings)
+    .values({ key, value: state })
+    .onDuplicateKeyUpdate({ set: { value: state } });
 
 export async function readSyncStatus({ config, db }: Pick<SyncDependencies, 'config' | 'db'>): Promise<SyncStatus> {
   if (!config.analytics.configured) return { configured: false, status: 'not_configured', syncedAt: null };
   const state = await readState(db, config.analytics.stateKey);
   if (!state) return { configured: true, status: 'never', syncedAt: null };
-  return { configured: true, status: state.status, syncedAt: state.syncedAt, attemptedAt: state.attemptedAt, ...(state.error && { error: state.error }) };
+  return {
+    configured: true,
+    status: state.status,
+    syncedAt: state.syncedAt,
+    attemptedAt: state.attemptedAt,
+    ...(state.error && { error: state.error }),
+  };
 }
 
 /**
@@ -79,7 +88,9 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
   const window = range ?? defaultRange(now, config);
 
   const outcome = db.transaction(async (tx) => {
-    const [granted] = (await tx.execute(sql`SELECT GET_LOCK(${config.analytics.lockName}, 0) AS got`)) as unknown as [{ got: number | string | null }[]];
+    const [granted] = (await tx.execute(sql`SELECT GET_LOCK(${config.analytics.lockName}, 0) AS got`)) as unknown as [
+      { got: number | string | null }[],
+    ];
     if (Number(granted[0]?.got) !== 1) return { status: 'busy', rows: 0 } as const;
     try {
       let fetched: Record<MetricName, Ga4Row[]>;
@@ -88,7 +99,13 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
           visitors: await source.visitors(window),
           visitors_country: await source.visitorsByCountry(window),
           page_views: await source.pageViews(window),
-          button_clicks: await source.buttonClicks(window),
+          button_clicks: await source.buttonClicks(window).catch((error: unknown) => {
+            // Les clics de boutons demandent une dimension personnalisée à déclarer dans GA4 : tant qu'elle manque, GA4 refuse ce seul
+            // rapport (400). Il ne doit pas empêcher d'enregistrer les autres mesures ; on le signale et on continue sans lui.
+            if (!(error instanceof Ga4Error) || error.code !== 'GA4_BAD_RESPONSE') throw error;
+            deps.onError?.(error);
+            return [] as Ga4Row[];
+          }),
           engagement_seconds: await source.engagement(window),
           page_engagement_seconds: await source.pageEngagement(window),
           page_users: await source.pageUsers(window),
@@ -97,24 +114,49 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
         if (!(error instanceof Ga4Error)) throw error;
         const database = tx as unknown as Database;
         const key = config.analytics.stateKey;
-        await writeState(database, key, { status: 'failed', syncedAt: (await readState(database, key))?.syncedAt ?? null, attemptedAt: now.toISOString(), error: error.code });
+        await writeState(database, key, {
+          status: 'failed',
+          syncedAt: (await readState(database, key))?.syncedAt ?? null,
+          attemptedAt: now.toISOString(),
+          error: error.code,
+        });
         return { status: 'failed', rows: 0, error: error.code } as const;
       }
       let rows = 0;
       for (const [metric, found] of Object.entries(fetched) as [MetricName, Ga4Row[]][]) {
         await tx
           .delete(analyticsMetrics)
-          .where(and(eq(analyticsMetrics.metric, metric), gte(analyticsMetrics.metricDate, window.from), lte(analyticsMetrics.metricDate, window.to)));
+          .where(
+            and(
+              eq(analyticsMetrics.metric, metric),
+              gte(analyticsMetrics.metricDate, window.from),
+              lte(analyticsMetrics.metricDate, window.to),
+            ),
+          );
         const merged = mergeByCollation(found);
         for (let at = 0; at < merged.length; at += config.analytics.insertChunk) {
           await tx
             .insert(analyticsMetrics)
-            .values(merged.slice(at, at + config.analytics.insertChunk).map((row) => ({ metric, metricDate: row.date, dimensionKey: row.key, value: row.value, syncedAt: now })))
+            .values(
+              merged
+                .slice(at, at + config.analytics.insertChunk)
+                .map((row) => ({
+                  metric,
+                  metricDate: row.date,
+                  dimensionKey: row.key,
+                  value: row.value,
+                  syncedAt: now,
+                })),
+            )
             .onDuplicateKeyUpdate({ set: { value: sql`VALUES(value)`, syncedAt: now } });
         }
         rows += merged.length;
       }
-      await writeState(tx as unknown as Database, config.analytics.stateKey, { status: 'ok', syncedAt: now.toISOString(), attemptedAt: now.toISOString() });
+      await writeState(tx as unknown as Database, config.analytics.stateKey, {
+        status: 'ok',
+        syncedAt: now.toISOString(),
+        attemptedAt: now.toISOString(),
+      });
       return { status: 'ok', rows } as const;
     } finally {
       await tx.execute(sql`SELECT RELEASE_LOCK(${config.analytics.lockName})`);
@@ -130,7 +172,12 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
   } catch (error) {
     deps.onError?.(error);
     const key = config.analytics.stateKey;
-    await writeState(db, key, { status: 'failed', syncedAt: (await readState(db, key))?.syncedAt ?? null, attemptedAt: now.toISOString(), error: UNEXPECTED_FAILURE }).catch(() => undefined);
+    await writeState(db, key, {
+      status: 'failed',
+      syncedAt: (await readState(db, key))?.syncedAt ?? null,
+      attemptedAt: now.toISOString(),
+      error: UNEXPECTED_FAILURE,
+    }).catch(() => undefined);
     return { status: 'failed', rows: 0, error: UNEXPECTED_FAILURE };
   }
 }
