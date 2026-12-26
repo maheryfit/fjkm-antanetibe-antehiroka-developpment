@@ -4,6 +4,7 @@ import type { Config } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { analyticsMetrics, settings } from '../../db/schema/index.js';
 import { dayOf, type Clock } from '../../lib/clock.js';
+import { HTTP_STATUS } from '../../lib/http-status.js';
 import { Ga4Error, createGa4Source, type DateRange, type Ga4Row } from './ga4.js';
 
 export interface SyncDependencies {
@@ -93,7 +94,7 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
     ];
     if (Number(granted[0]?.got) !== 1) return { status: 'busy', rows: 0 } as const;
     try {
-      let fetched: Record<MetricName, Ga4Row[]>;
+      let fetched: Record<MetricName, Ga4Row[] | null>;
       try {
         fetched = {
           visitors: await source.visitors(window),
@@ -101,10 +102,17 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
           page_views: await source.pageViews(window),
           button_clicks: await source.buttonClicks(window).catch((error: unknown) => {
             // Les clics de boutons demandent une dimension personnalisée à déclarer dans GA4 : tant qu'elle manque, GA4 refuse ce seul
-            // rapport (400). Il ne doit pas empêcher d'enregistrer les autres mesures ; on le signale et on continue sans lui.
-            if (!(error instanceof Ga4Error) || error.code !== 'GA4_BAD_RESPONSE') throw error;
+            // rapport (400). Il ne doit pas empêcher d'enregistrer les autres mesures. Seul ce refus-là est toléré (toute autre
+            // réponse invalide fait échouer la synchronisation) ; on le signale, et les clics déjà enregistrés restent intacts (null :
+            // ni suppression ni écriture pour cette mesure).
+            if (
+              !(error instanceof Ga4Error) ||
+              error.code !== 'GA4_BAD_RESPONSE' ||
+              error.status !== HTTP_STATUS.badRequest
+            )
+              throw error;
             deps.onError?.(error);
-            return [] as Ga4Row[];
+            return null;
           }),
           engagement_seconds: await source.engagement(window),
           page_engagement_seconds: await source.pageEngagement(window),
@@ -123,7 +131,8 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
         return { status: 'failed', rows: 0, error: error.code } as const;
       }
       let rows = 0;
-      for (const [metric, found] of Object.entries(fetched) as [MetricName, Ga4Row[]][]) {
+      for (const [metric, found] of Object.entries(fetched) as [MetricName, Ga4Row[] | null][]) {
+        if (found === null) continue;
         await tx
           .delete(analyticsMetrics)
           .where(
@@ -138,15 +147,13 @@ export async function syncAnalytics(deps: SyncDependencies, range?: DateRange): 
           await tx
             .insert(analyticsMetrics)
             .values(
-              merged
-                .slice(at, at + config.analytics.insertChunk)
-                .map((row) => ({
-                  metric,
-                  metricDate: row.date,
-                  dimensionKey: row.key,
-                  value: row.value,
-                  syncedAt: now,
-                })),
+              merged.slice(at, at + config.analytics.insertChunk).map((row) => ({
+                metric,
+                metricDate: row.date,
+                dimensionKey: row.key,
+                value: row.value,
+                syncedAt: now,
+              })),
             )
             .onDuplicateKeyUpdate({ set: { value: sql`VALUES(value)`, syncedAt: now } });
         }

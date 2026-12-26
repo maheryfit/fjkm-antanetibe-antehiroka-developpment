@@ -7,12 +7,7 @@ import { DIMENSION_KEY_MAX_LENGTH } from '../../db/schema/analytics-metrics.js';
 import { HTTP_STATUS } from '../../lib/http-status.js';
 
 export type Ga4Code =
-  | 'GA4_NOT_CONFIGURED'
-  | 'GA4_AUTH'
-  | 'GA4_QUOTA'
-  | 'GA4_TIMEOUT'
-  | 'GA4_UNAVAILABLE'
-  | 'GA4_BAD_RESPONSE';
+  'GA4_NOT_CONFIGURED' | 'GA4_AUTH' | 'GA4_QUOTA' | 'GA4_TIMEOUT' | 'GA4_UNAVAILABLE' | 'GA4_BAD_RESPONSE';
 
 const MESSAGES: Record<Ga4Code, string> = {
   GA4_NOT_CONFIGURED: 'GA4 is not configured',
@@ -25,7 +20,11 @@ const MESSAGES: Record<Ga4Code, string> = {
 
 /** Message fixe par code : jamais le corps de GA4, le jeton ni la clé. */
 export class Ga4Error extends Error {
-  constructor(readonly code: Ga4Code) {
+  /** `status` : le code HTTP de GA4 quand l'erreur vient de sa réponse (jamais son corps). */
+  constructor(
+    readonly code: Ga4Code,
+    readonly status?: number,
+  ) {
     super(MESSAGES[code]);
     this.name = 'Ga4Error';
   }
@@ -54,10 +53,14 @@ export interface AnalyticsSource {
   pageUsers(range: DateRange): Promise<Ga4Row[]>;
 }
 
-
 const reportSchema = z.object({
   rows: z
-    .array(z.object({ dimensionValues: z.array(z.object({ value: z.string() })), metricValues: z.array(z.object({ value: z.string() })).min(1) }))
+    .array(
+      z.object({
+        dimensionValues: z.array(z.object({ value: z.string() })),
+        metricValues: z.array(z.object({ value: z.string() })).min(1),
+      }),
+    )
     .optional(),
   rowCount: z.number().int().optional(),
 });
@@ -122,7 +125,10 @@ export function createGa4Source(
     if (!response.ok) throw new Ga4Error(response.status >= HTTP_STATUS.serverError ? 'GA4_UNAVAILABLE' : 'GA4_AUTH');
     const parsed = tokenSchema.safeParse(await response.json().catch(() => null));
     if (!parsed.success) throw new Ga4Error('GA4_BAD_RESPONSE');
-    token = { value: parsed.data.access_token, renewAt: now() + (parsed.data.expires_in - config.tokenRenewMarginSeconds) * MS_PER_SECOND };
+    token = {
+      value: parsed.data.access_token,
+      renewAt: now() + (parsed.data.expires_in - config.tokenRenewMarginSeconds) * MS_PER_SECOND,
+    };
     return token.value;
   };
 
@@ -148,13 +154,17 @@ export function createGa4Source(
           ...extra,
         }),
       });
-      if (!response.ok) throw new Ga4Error(failureOf(response.status));
+      if (!response.ok) throw new Ga4Error(failureOf(response.status), response.status);
       const parsed = reportSchema.safeParse(await response.json().catch(() => null));
       if (!parsed.success) throw new Ga4Error('GA4_BAD_RESPONSE');
       for (const row of parsed.data.rows ?? []) {
         const value = Number(row.metricValues[0]?.value);
         if (!Number.isFinite(value)) throw new Ga4Error('GA4_BAD_RESPONSE');
-        rows.push({ date: isoDay(row.dimensionValues[0]?.value ?? ''), key: row.dimensionValues[1]?.value ?? '', value });
+        rows.push({
+          date: isoDay(row.dimensionValues[0]?.value ?? ''),
+          key: row.dimensionValues[1]?.value ?? '',
+          value,
+        });
       }
       offset += parsed.data.rows?.length ?? 0;
       if (!parsed.data.rows?.length || offset >= (parsed.data.rowCount ?? 0)) break;
@@ -171,7 +181,9 @@ export function createGa4Source(
       totals.set(id, { date: row.date, key, value: (totals.get(id)?.value ?? 0) + row.value });
     }
     // GA4 donne les durées en secondes décimales ; la base garde des entiers (arrondi après l'addition des langues).
-    return [...totals.values()].map((row) => (round ? { ...row, value: Math.round(row.value) } : row)).sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
+    return [...totals.values()]
+      .map((row) => (round ? { ...row, value: Math.round(row.value) } : row))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
   };
 
   return {
@@ -179,13 +191,18 @@ export function createGa4Source(
     visitorsByCountry: (range) => report(range, ['date', 'countryId'], 'activeUsers'),
     pageViews: (range) => byPage(range, 'screenPageViews'),
     async engagement(range) {
-      return (await report(range, ['date'], 'userEngagementDuration')).map((row) => ({ ...row, value: Math.round(row.value) }));
+      return (await report(range, ['date'], 'userEngagementDuration')).map((row) => ({
+        ...row,
+        value: Math.round(row.value),
+      }));
     },
     pageEngagement: (range) => byPage(range, 'userEngagementDuration', true),
     pageUsers: (range) => byPage(range, 'activeUsers'),
     buttonClicks: (range) =>
       report(range, ['date', `customEvent:${config.buttonParam}`], 'eventCount', {
-        dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: config.buttonEvent } } },
+        dimensionFilter: {
+          filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: config.buttonEvent } },
+        },
       }),
   };
 }

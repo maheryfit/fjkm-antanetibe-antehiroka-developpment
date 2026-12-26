@@ -108,8 +108,10 @@ afterAll(async () => {
 });
 
 describe('première synchronisation', () => {
-  it('une dimension personnalisée absente de GA4 ne bloque que les clics de boutons : les autres mesures sont écrites, l’échec est signalé', async () => {
+  it('une dimension personnalisée absente de GA4 ne bloque que les clics de boutons : les autres mesures sont mises à jour, les clics déjà là restent, l’échec est signalé', async () => {
+    expect(await run()).toMatchObject({ status: 'ok', rows: 14 });
     ga.state.noCustomDimension = true;
+    serveAll(2);
     const errors: unknown[] = [];
     const result = await syncAnalytics({
       config: config(),
@@ -118,12 +120,13 @@ describe('première synchronisation', () => {
       onError: (error) => void errors.push(error),
     });
     expect(result).toMatchObject({ status: 'ok', rows: 13 });
-    expect(await metrics('button_clicks')).toHaveLength(0);
-    expect((await metrics('visitors')).length).toBeGreaterThan(0);
+    // Les clics enregistrés avant le refus ne sont ni supprimés ni réécrits.
+    expect((await metrics('button_clicks')).map((row) => [row.k, Number(row.value)])).toEqual([['directions', 6]]);
+    // Les autres mesures sont bien rafraîchies (valeurs doublées).
+    expect(Number((await metrics('visitors'))[0]?.value)).toBe(20);
     expect(errors).toHaveLength(1);
     expect((await readSyncStatus({ config: config(), db: t.db })).status).toBe('ok');
   });
-
   it('écrit les sept mesures avec leurs clés, durées arrondies à la seconde', async () => {
     expect(await run()).toMatchObject({ status: 'ok', rows: 14 });
     const all = await metrics();
