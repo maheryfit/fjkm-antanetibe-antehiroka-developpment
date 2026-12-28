@@ -69,8 +69,14 @@ async function keyboardProblems(page: Page, steps = 45): Promise<string[]> {
       const label = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
       const type = el instanceof HTMLInputElement ? el.type : '';
       return {
-        // Un champ date ou mois a plusieurs arrêts internes (jour, mois, année) : ce n'est pas un piège.
-        composite: ['date', 'month', 'time', 'datetime-local', 'week'].includes(type),
+        // Un champ date ou mois a plusieurs arrêts internes (jour, mois, année), et une page intégrée (la carte) a les siens : pendant
+        // qu'on y tabule, `activeElement` reste l'iframe. Ce ne sont pas des pièges, tant que le nombre d'arrêts reste borné.
+        allowed:
+          el instanceof HTMLIFrameElement
+            ? 8
+            : ['date', 'month', 'time', 'datetime-local', 'week'].includes(type)
+              ? 4
+              : 0,
         id: `${el.tagName.toLowerCase()}|${label}|${Math.round(rect.x)},${Math.round(rect.y)}`,
         visible: outline || shadow,
         label: `${el.tagName.toLowerCase()}${type ? `[${type}]` : ''} « ${label || el.id || el.getAttribute('name') || '?'} »`,
@@ -79,7 +85,7 @@ async function keyboardProblems(page: Page, steps = 45): Promise<string[]> {
     });
     if (!state) continue;
     repeats = state.id === previous ? repeats + 1 : 0;
-    if (repeats > (state.composite ? 4 : 0)) problems.push(`piège possible sur ${state.label}`);
+    if (repeats > state.allowed) problems.push(`piège possible sur ${state.label}`);
     previous = state.id;
     seen.add(state.id);
     if (!state.visible) problems.push(`focus invisible sur ${state.label}`);

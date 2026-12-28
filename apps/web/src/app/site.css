@@ -674,3 +674,4 @@ main:not(.home, .detail) { padding-block-start: calc(var(--nav-h) + var(--space-
 
 /* lien « tous les pasteurs » sous la liste : sa propre marge (hist__more remonte sous le titre, avec une marge négative) */
 .pastors__all { margin-block-start: var(--space-5); }
+.map__frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
