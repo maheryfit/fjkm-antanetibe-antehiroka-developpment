@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { LoadingMark } from '../motion/LoadingMark';
 
 const CARDS = [0, 1, 2];
 const LINES = [0, 1, 2, 3];
@@ -17,6 +18,7 @@ export function PageSkeleton({ variant }: { variant: 'home' | 'detail' }) {
       <p aria-live="polite" className="vh-current">
         {t('loading')}
       </p>
+      <LoadingMark />
       <span className="sk sk--kicker" aria-hidden="true" />
       <span className="sk sk--title" aria-hidden="true" />
       {LINES.map((line) => (

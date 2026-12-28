@@ -1,4 +1,10 @@
-import { CONTENT_TAGS, publicPastorSchema, publicPersonDetailSchema, publicPersonGroupSchema } from '@fjkm/contracts';
+import {
+  CONTENT_TAGS,
+  publicMusicianSchema,
+  publicPastorSchema,
+  publicPersonDetailSchema,
+  publicPersonGroupSchema,
+} from '@fjkm/contracts';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
@@ -15,6 +21,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SLUG = 120;
 const groupsSchema = z.array(publicPersonGroupSchema);
 const pastorsSchema = z.array(publicPastorSchema);
+const musiciansSchema = z.array(publicMusicianSchema);
 
 // Le détail d'une personne cite des entrées de frise : une frise modifiée rafraîchit aussi la fiche.
 const personTags = (locale: string) => [
@@ -23,12 +30,20 @@ const personTags = (locale: string) => [
   ...tagsOf(CONTENT_TAGS.timeline('building'), locale),
 ];
 
-export const readPersons = cache((locale: string) => load(() => publicGet('/persons', groupsSchema, { locale, tags: tagsOf(CONTENT_TAGS.persons, locale) })));
+export const readPersons = cache((locale: string) =>
+  load(() => publicGet('/persons', groupsSchema, { locale, tags: tagsOf(CONTENT_TAGS.persons, locale) })),
+);
 export const readPerson = cache((locale: string, slug: string) => {
   if (slug.length > MAX_SLUG || !SLUG.test(slug)) notFound();
   return load(() => publicGet(`/persons/${slug}`, publicPersonDetailSchema, { locale, tags: personTags(locale) }));
 });
-export const readPastors = cache((locale: string) => load(() => publicGet('/pastors', pastorsSchema, { locale, tags: tagsOf(CONTENT_TAGS.pastors, locale) })));
+export const readPastors = cache((locale: string) =>
+  load(() => publicGet('/pastors', pastorsSchema, { locale, tags: tagsOf(CONTENT_TAGS.pastors, locale) })),
+);
+
+export const readMusicians = cache((locale: string) =>
+  load(() => publicGet('/musicians', musiciansSchema, { locale, tags: tagsOf(CONTENT_TAGS.musicians, locale) })),
+);
 
 export async function PersonsView({ locale }: { locale: string }) {
   const { data, meta } = await readPersons(locale);
@@ -38,7 +53,16 @@ export async function PersonsView({ locale }: { locale: string }) {
     (site) => site.data.olona,
     () => undefined,
   );
-  return <PersonGroupList groups={data} meta={meta} locale={locale} {...(texts && { texts })} sourceLocale={source} />;
+  return (
+    <PersonGroupList
+      groups={data}
+      meta={meta}
+      locale={locale}
+      {...(texts && { texts })}
+      sourceLocale={source}
+      enhanced={locale === source}
+    />
+  );
 }
 
 export async function PersonView({ locale, slug }: { locale: string; slug: string }) {
@@ -48,5 +72,6 @@ export async function PersonView({ locale, slug }: { locale: string; slug: strin
 
 export async function PastorsView({ locale }: { locale: string }) {
   const { data, meta } = await readPastors(locale);
-  return <PastorList pastors={data} meta={meta} />;
+  const { source } = await siteLocales();
+  return <PastorList pastors={data} meta={meta} enhanced={locale === source} />;
 }

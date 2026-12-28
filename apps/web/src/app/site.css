@@ -653,3 +653,21 @@ main:not(.home, .detail) { padding-block-start: calc(var(--nav-h) + var(--space-
 .detail .dverse figure + figure { padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
 .detail .jb__photos .dphotos, .detail .jb__gal .dphotos { display: contents; }
 .detail .pastor h2 { margin: 0; }
+
+/* accès pratiques : boutons du héros, bloc « Nous rendre visite », navigation de la page, textes repliés */
+.hero__cta { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.visit { padding-block: var(--space-7); background: var(--background); border-block-end: 1px solid var(--line); }
+.visit .sec-head { margin-block-end: var(--space-5); }
+.visit .map__dl { margin-block-end: var(--space-5); }
+.visit .map__links { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.toc { padding: var(--space-4) var(--space-6); border-block-end: 1px solid var(--line); }
+.toc__list { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); list-style: none; padding: 0; }
+.toc__link { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+.toc__link:hover { color: var(--accent); border-color: var(--accent); }
+.fold { margin-block-start: var(--space-5); }
+.fold__summary { display: inline-flex; align-items: center; min-block-size: 44px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.fold__body { margin-block-start: var(--space-4); }
+@media (max-width: 767px) { .toc { padding-inline: var(--space-4); } .hero__cta .btn { flex: 1 1 100%; } }
+
+/* carte OpenStreetMap intégrée de l'accueil */
+.map__frame { display: block; inline-size: 100%; aspect-ratio: 4 / 3; min-block-size: 18rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--stone); }

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatedLabel } from './AnimatedLabel';
 import type { LoadingScene } from './loading-scene';
 import { useReducedMotion } from './useReducedMotion';
 import { hasWebGL } from './webgl';
@@ -14,7 +15,10 @@ interface Screen {
   seconds: number;
 }
 
-const SCENES: Record<SceneName, () => Promise<{ create: (canvas: HTMLCanvasElement, host: HTMLElement) => Promise<LoadingScene> }>> = {
+const SCENES: Record<
+  SceneName,
+  () => Promise<{ create: (canvas: HTMLCanvasElement, host: HTMLElement) => Promise<LoadingScene> }>
+> = {
   church: () => import('./scenes/church.js'),
   prayer: () => import('./scenes/prayer.js'),
   dove: () => import('./scenes/dove.js'),
@@ -48,7 +52,11 @@ interface Run extends Screen {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Attend la nouvelle page, puis ses photos (au plus dix secondes) : l'écran se ferme sur une page complète. */
-async function photosOf(path: string, onTick: (loaded: number, total: number) => void, cancelled: () => boolean): Promise<void> {
+async function photosOf(
+  path: string,
+  onTick: (loaded: number, total: number) => void,
+  cancelled: () => boolean,
+): Promise<void> {
   const deadline = Date.now() + PHOTOS_TIMEOUT_MS;
   while (window.location.pathname !== path && Date.now() < deadline && !cancelled()) await sleep(50);
   const images = [...document.querySelectorAll<HTMLImageElement>('main img')];
@@ -114,7 +122,13 @@ export function RouteLoader() {
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.('a');
-      if (!anchor || anchor.target === '_blank' || anchor.origin !== window.location.origin || anchor.pathname === window.location.pathname) return;
+      if (
+        !anchor ||
+        anchor.target === '_blank' ||
+        anchor.origin !== window.location.origin ||
+        anchor.pathname === window.location.pathname
+      )
+        return;
       const screen = loadingScreenFor(anchor.pathname);
       if (!screen) return;
       setPhotos(undefined);
@@ -151,7 +165,11 @@ export function RouteLoader() {
       }
       if (cancelled) return;
       await (scene ? scene.play(run.seconds, progress) : barOnly(progress));
-      await photosOf(run.path, (loaded, total) => !cancelled && setPhotos({ loaded, total }), () => cancelled);
+      await photosOf(
+        run.path,
+        (loaded, total) => !cancelled && setPhotos({ loaded, total }),
+        () => cancelled,
+      );
       await sleep(HOLD_MS);
       if (cancelled) return;
       setLeaving(true);
@@ -180,11 +198,23 @@ export function RouteLoader() {
     };
   }, []);
 
-  const label = !run ? '' : run.message === 'people' || run.message === 'jubilee' ? t(run.message) : run.title ? t(run.message, { title: run.title }) : t('generic');
+  const label = !run
+    ? ''
+    : run.message === 'people' || run.message === 'jubilee'
+      ? t(run.message)
+      : run.title
+        ? t(run.message, { title: run.title })
+        : t('generic');
 
   return (
     // Toujours monté : les scènes gardent leur zone de dessin d'une ouverture à l'autre.
-    <div className={styles.loader} data-leaving={leaving || undefined} hidden={!run} role={run ? 'status' : undefined} aria-live="polite">
+    <div
+      className={styles.loader}
+      data-leaving={leaving || undefined}
+      hidden={!run}
+      role={run ? 'status' : undefined}
+      aria-live="polite"
+    >
       <div ref={stage} className={styles.stage} aria-hidden="true">
         {(Object.keys(SCENES) as SceneName[]).map((name) => (
           <canvas
@@ -196,7 +226,10 @@ export function RouteLoader() {
           />
         ))}
       </div>
-      <p className={styles.name}>{label}</p>
+      <p className={styles.name}>
+        <span className={styles.sr}>{label}</span>
+        {label && <AnimatedLabel key={label} text={label} />}
+      </p>
       <div className={styles.track} aria-hidden="true">
         <i ref={bar} />
       </div>

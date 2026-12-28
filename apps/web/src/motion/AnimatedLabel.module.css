@@ -1,0 +1,8 @@
+.word {
+  display: inline-block;
+  white-space: pre;
+}
+
+.dot {
+  display: inline-block;
+}

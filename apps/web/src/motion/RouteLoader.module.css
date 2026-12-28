@@ -42,6 +42,7 @@
 }
 
 .name {
+  position: relative;
   margin: 0;
   padding-inline: var(--space-4);
   color: var(--color-brand);
@@ -49,6 +50,16 @@
   font-size: var(--text-xl);
   line-height: var(--leading-xl);
   text-align: center;
+}
+
+/* Le texte entier pour les lecteurs d'écran ; la version animée (AnimatedLabel) est décorative. */
+.sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .track {
