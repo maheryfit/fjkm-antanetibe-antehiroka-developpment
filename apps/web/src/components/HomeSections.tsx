@@ -372,7 +372,7 @@ export function HomeSections({
               {ordered.slice(olderCount).map((pastor, index) => pastorItem(pastor, olderCount + index))}
             </ol>
             {enhanced && (
-              <p className="hist__more">
+              <p className="pastors__all">
                 <Link className="dlink" href={PUBLIC_PATHS.pastors}>
                   {t('pastorsAll')}
                 </Link>

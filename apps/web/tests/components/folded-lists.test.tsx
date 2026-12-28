@@ -91,6 +91,9 @@ describe('listes longues repliées', () => {
     it('la liste montre le visage de la personne quand elle a une photo, sinon le repère', () => {
       const { container } = renderIn('mg', <PersonGroupList groups={groups} meta={meta} locale="mg" enhanced />);
       expect(container.querySelector('.pcard img')?.getAttribute('src')).toContain('/p/9.webp');
+      // Le visage prend la place du repère rond, sans figure ni légende : la légende doublerait le nom et déborderait sur le texte.
+      expect(container.querySelector('.pcard img')?.closest('.pcard__ph')).not.toBeNull();
+      expect(container.querySelector('.pcard figure, .pcard figcaption')).toBeNull();
     });
     it('dans les autres langues, la liste garde le repère d’avant', () => {
       const { container } = renderIn('fr', <PersonGroupList groups={groups} meta={meta} locale="fr" />);

@@ -192,6 +192,21 @@ describe('toerana', () => {
     expect(frame?.getAttribute('src')).toBe('https://map.test/embed');
     expect(frame?.getAttribute('title')).toBe('Carte des environs de FJKM Antanetibe Fitiavana');
   });
+  it('langue source : carte OpenStreetMap intégrée, sans schéma ni bouton « afficher la carte »', () => {
+    const { container } = renderIn(
+      'mg',
+      <PlaceCard place={{ ...place, locale: 'mg' }} locale="mg" mapUrl="https://map.test/embed" enhanced />,
+    );
+    const frame = container.querySelector('iframe');
+    expect(frame?.getAttribute('src')).toBe(
+      'https://www.openstreetmap.org/export/embed.html?bbox=47.462408,-18.839934,47.472408,-18.829934&layer=mapnik&marker=-18.834934,47.467408',
+    );
+    expect(frame?.getAttribute('loading')).toBe('lazy');
+    expect(frame?.getAttribute('title')).toBe('Sarintany OpenStreetMap : toeran’ny FJKM Antanetibe Fitiavana');
+    expect(container.querySelector('svg.locator')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Aseho ny sarintany' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Làlana mankany' })).toBeTruthy();
+  });
   it('mentionne une position non confirmée', () => {
     view({ coordinatesConfirmed: false });
     expect(screen.getByText('La position exacte n’est pas encore confirmée.')).toBeTruthy();
@@ -395,6 +410,24 @@ describe('accueil', () => {
       );
       expect(container.querySelector('#carte iframe')).toBeNull();
       expect(container.querySelector('#carte svg.locator')).not.toBeNull();
+    });
+
+    it('pasteurs : les plus anciens repliés, et le lien vers tous les pasteurs ne chevauche pas la liste', () => {
+      const pastors = Array.from({ length: 9 }, (_, index) => ({
+        name: `Pasteur ${index + 1}`,
+        yearsLabel: null,
+        startYear: 1900 + index,
+        endYear: null,
+        isCurrent: index === 8,
+        photos: [],
+      }));
+      const { container } = source({ pastors });
+      expect(container.querySelector('#mpitandrina summary')?.textContent).toBe('Mpitandrina teo aloha (5)');
+      expect(container.querySelectorAll('#pastors > li')).toHaveLength(4);
+      const all = screen.getByRole('link', { name: 'Hijery ny mpitandrina rehetra' });
+      expect(all.getAttribute('href')).toBe('/mg/mpitandrina');
+      // Pas de marge négative : le lien (classe « hist__more ») remonterait sous les cartes.
+      expect(all.closest('p')?.className).toBe('pastors__all');
     });
 
     it('les longs textes sont repliés mais restent dans la page ; le premier paragraphe reste visible', () => {

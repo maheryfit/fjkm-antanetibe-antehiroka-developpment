@@ -58,7 +58,13 @@ test('E15 : toutes les rubriques se parcourent, sans aucun script d’analyse', 
     'href',
     /destination=-18\.834934,47\.467408/,
   );
-  await expect(page.locator('iframe')).toHaveCount(0);
+  // En malgache, la carte OpenStreetMap libre est intégrée (chargée à l'approche de l'écran) ; aucun autre tiers n'est appelé.
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect(page.locator('iframe')).toHaveAttribute(
+    'src',
+    /^https:[/][/]www[.]openstreetmap[.]org[/]export[/]embed[.]html/,
+  );
+  await expect(page.locator('iframe')).toHaveAttribute('loading', 'lazy');
   await expect(page.locator('script[src*="googletagmanager"], script[src*="google-analytics"]')).toHaveCount(0);
   expect(failures).toEqual([]);
 });
@@ -223,7 +229,8 @@ test('la politique de contenu à nonce ne bloque rien de ce que le site utilise'
     .poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
     .toBe(true);
   await page.goto('/mg/toerana');
-  await main(page).getByRole('button', { name: 'Aseho ny sarintany' }).click();
+  // La carte est déjà dans la page : on l'amène à l'écran et la politique de contenu doit la laisser passer.
   await expect(page.locator('iframe')).toHaveCount(1);
+  await page.locator('iframe').scrollIntoViewIfNeeded();
   expect(violations).toEqual([]);
 });

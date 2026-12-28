@@ -4,7 +4,7 @@ import { LIST_PEOPLE_VISIBLE } from '../config/display';
 import { Link } from '../i18n/navigation';
 import { foldList } from '../lib/fold';
 import { DetailPage, PersonMark } from './Detail';
-import { PhotoFigure } from './PhotoFigure';
+import { PhotoImage } from './PhotoFigure';
 import { FallbackNotice } from './FallbackNotice';
 import { Fold } from './Fold';
 import { LanguageTag } from './LanguageTag';
@@ -30,7 +30,13 @@ export function PersonGroupList({ groups, meta, locale, texts, sourceLocale, enh
   const lists = texts?.filter((text) => text.kind === 'list' && text.id !== 'zava-maneno') ?? [];
   const personCard = (person: PublicPersonGroup['persons'][number]) => (
     <li key={person.slug} className="pcard" lang={langOf(person.locale)}>
-      {enhanced && person.photo ? <PhotoFigure photo={person.photo} sizes="64px" /> : <PersonMark />}
+      {enhanced && person.photo ? (
+        <span className="pcard__ph">
+          <PhotoImage photo={person.photo} sizes="72px" />
+        </span>
+      ) : (
+        <PersonMark />
+      )}
       <div>
         <h3 className="pcard__name">
           <Link href={`${PUBLIC_PATHS.persons}/${person.slug}`}>{person.name}</Link>
