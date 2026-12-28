@@ -675,3 +675,12 @@ main:not(.home, .detail) { padding-block-start: calc(var(--nav-h) + var(--space-
 /* lien « tous les pasteurs » sous la liste : sa propre marge (hist__more remonte sous le titre, avec une marge négative) */
 .pastors__all { margin-block-start: var(--space-5); }
 .map__frame:focus, .map__frame:focus-visible, .map__frame:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* listes repliées : les plus anciens en lignes compactes (pas de grandes arches), et un vrai espace avant la liste qui suit */
+.fold:not(:last-child) { margin-block-end: var(--space-5); }
+.fold .pastors { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--space-3); }
+.fold .pastor { min-height: 0; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "mark name" "mark years"; justify-items: start; align-items: center; column-gap: var(--space-4); row-gap: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); text-align: start; }
+.fold .pastor > :first-child { grid-area: mark; }
+.fold .pastor__name { grid-area: name; font-size: 16px; line-height: 22px; }
+.fold .pastor__years { grid-area: years; margin: 0; }
+.fold .pastor img { width: 48px; height: 48px; }
