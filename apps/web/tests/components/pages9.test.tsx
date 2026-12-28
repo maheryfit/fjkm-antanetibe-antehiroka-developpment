@@ -412,7 +412,7 @@ describe('accueil', () => {
       expect(container.querySelector('#carte svg.locator')).not.toBeNull();
     });
 
-    it('pasteurs : les plus anciens repliés, et le lien vers tous les pasteurs ne chevauche pas la liste', () => {
+    it('pasteurs : une seule grille, les plus anciens masqués puis montrés par un bouton, et un lien vers tous qui ne chevauche pas la liste', () => {
       const pastors = Array.from({ length: 9 }, (_, index) => ({
         name: `Pasteur ${index + 1}`,
         yearsLabel: null,
@@ -422,8 +422,18 @@ describe('accueil', () => {
         photos: [],
       }));
       const { container } = source({ pastors });
-      expect(container.querySelector('#mpitandrina summary')?.textContent).toBe('Mpitandrina teo aloha (5)');
-      expect(container.querySelectorAll('#pastors > li')).toHaveLength(4);
+      const grid = container.querySelector('ol#pastors');
+      expect(grid?.querySelectorAll(':scope > li')).toHaveLength(9); // tous dans la même grille : rangées alignées
+      expect(grid?.querySelectorAll(':scope > li[hidden][data-older]')).toHaveLength(5);
+      expect(container.querySelector('details')?.closest('#mpitandrina')).toBeNull(); // plus de second bloc replié
+      const toggle = screen.getByRole('button', { name: 'Mpitandrina teo aloha (5)' });
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.getAttribute('aria-controls')).toBe('pastors');
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(grid?.querySelectorAll(':scope > li[hidden]')).toHaveLength(0);
+      fireEvent.click(toggle);
+      expect(grid?.querySelectorAll(':scope > li[hidden]')).toHaveLength(5);
       const all = screen.getByRole('link', { name: 'Hijery ny mpitandrina rehetra' });
       expect(all.getAttribute('href')).toBe('/mg/mpitandrina');
       // Pas de marge négative : le lien (classe « hist__more ») remonterait sous les cartes.

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { PublicEntryDetail, PublicPastor, PublicPersonGroup } from '@fjkm/contracts';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { EntryDetail } from '../../src/components/EntryDetail';
 import { PastorList } from '../../src/components/PastorList';
@@ -36,24 +37,28 @@ describe('listes longues repliées', () => {
   });
 
   describe('page des pasteurs', () => {
-    it('le pasteur actuel et les plus récents d’abord ; les plus anciens repliés, comptés, et toujours dans la page', () => {
+    it('une seule grille : le pasteur actuel et les plus récents visibles, les plus anciens masqués, comptés, et montrés par un bouton', () => {
       const { container } = renderIn('mg', <PastorList pastors={pastors(9)} meta={meta} enhanced />);
-      const [open, folded] = [...container.querySelectorAll('ul.pastors')];
-      expect(open?.querySelectorAll('li')).toHaveLength(6);
-      expect(open?.querySelector('li')?.getAttribute('data-current')).toBe('true');
-      expect(container.querySelectorAll('details')).toHaveLength(1);
-      expect(container.querySelector('summary')?.textContent).toBe('Mpitandrina teo aloha (3)');
-      expect(folded?.closest('details')).not.toBeNull();
-      expect(folded?.querySelectorAll('li')).toHaveLength(3);
-    });
-    it('un seul pasteur de plus que la limite : rien n’est replié', () => {
-      const { container } = renderIn('mg', <PastorList pastors={pastors(7)} meta={meta} enhanced />);
+      const grid = container.querySelector('ol.pastors');
+      expect(grid?.querySelectorAll(':scope > li')).toHaveLength(9);
+      expect(grid?.querySelectorAll(':scope > li:not([hidden])')).toHaveLength(6);
+      expect(grid?.querySelector('li')?.getAttribute('data-current')).toBe('true');
+      expect(grid?.querySelectorAll(':scope > li[hidden][data-older]')).toHaveLength(3);
       expect(container.querySelector('details')).toBeNull();
+      const toggle = screen.getByRole('button', { name: 'Mpitandrina teo aloha (3)' });
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      fireEvent.click(toggle);
+      expect(grid?.querySelectorAll(':scope > li[hidden]')).toHaveLength(0);
+    });
+    it('un seul pasteur de plus que la limite : rien n’est masqué', () => {
+      const { container } = renderIn('mg', <PastorList pastors={pastors(7)} meta={meta} enhanced />);
+      expect(container.querySelector('button')).toBeNull();
       expect(container.querySelectorAll('li')).toHaveLength(7);
+      expect(container.querySelector('[hidden]')).toBeNull();
     });
     it('dans les autres langues, la liste complète reste comme avant', () => {
       const { container } = renderIn('fr', <PastorList pastors={pastors(9)} meta={meta} />);
-      expect(container.querySelector('details')).toBeNull();
+      expect(container.querySelector('button, details, [hidden]')).toBeNull();
       expect(container.querySelectorAll('li')).toHaveLength(9);
     });
   });

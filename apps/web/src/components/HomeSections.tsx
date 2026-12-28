@@ -24,6 +24,7 @@ import { FallbackNotice } from './FallbackNotice';
 import { Fold } from './Fold';
 import { Frise, History, HomeMotion, type HomeEntry } from './home/HomeClient';
 import { Locator } from './Locator';
+import { PastorGrid } from './PastorGrid';
 import { PhotoFigure } from './PhotoFigure';
 
 /** Photos of the churches founded from Antanetibe: fixed pictures of the prototype, in the order of the book. */
@@ -136,6 +137,7 @@ export function HomeSections({
     <li
       key={`${pastor.name}-${pastor.startYear ?? ''}`}
       className={pastor.isCurrent ? 'pastor pastor--current' : 'pastor'}
+      {...(index < olderCount && { hidden: true, 'data-older': '' })}
     >
       {pastor.photos[0] ? (
         <PhotoFigure photo={pastor.photos[0]} sizes="88px" />
@@ -363,14 +365,15 @@ export function HomeSections({
         <section className="sec" id="mpitandrina" aria-labelledby="t-mpitandrina">
           <div className="wrap">
             <Head id="t-mpitandrina" title={t('pastorsTitle')} when={t('pastorsWhen')} />
-            {olderCount > 0 && (
-              <Fold label={t('pastorsOlder', { count: olderCount })}>
-                <ol className="pastors">{ordered.slice(0, olderCount).map(pastorItem)}</ol>
-              </Fold>
+            {olderCount > 0 ? (
+              <PastorGrid id="pastors" label={t('pastorsOlder', { count: olderCount })} button="before">
+                {ordered.map(pastorItem)}
+              </PastorGrid>
+            ) : (
+              <ol className="pastors" id="pastors">
+                {ordered.map(pastorItem)}
+              </ol>
             )}
-            <ol className="pastors" id="pastors">
-              {ordered.slice(olderCount).map((pastor, index) => pastorItem(pastor, olderCount + index))}
-            </ol>
             {enhanced && (
               <p className="pastors__all">
                 <Link className="dlink" href={PUBLIC_PATHS.pastors}>
