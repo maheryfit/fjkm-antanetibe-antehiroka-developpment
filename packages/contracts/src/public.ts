@@ -113,6 +113,8 @@ export const publicPersonSchema = z.object({
   roleLabel: nullableText,
   yearsLabel: nullableText,
   note: nullableText,
+  /** Première photo de la fiche, pour les listes (le détail donne toutes les photos). */
+  photo: publicPhotoSchema.nullish(),
   ...localized,
 });
 export const publicPersonDetailSchema = publicPersonSchema.extend({
@@ -129,6 +131,13 @@ export const publicPastorSchema = z.object({
   startYear: z.number().nullable(),
   endYear: z.number().nullable(),
   isCurrent: z.boolean(),
+  photos: z.array(publicPhotoSchema),
+});
+
+export const publicMusicianSchema = z.object({
+  name: z.string(),
+  yearsLabel: nullableText,
+  startYear: z.number().nullable(),
   photos: z.array(publicPhotoSchema),
 });
 
@@ -200,6 +209,7 @@ export type PublicPerson = z.infer<typeof publicPersonSchema>;
 export type PublicPersonDetail = z.infer<typeof publicPersonDetailSchema>;
 export type PublicPersonGroup = z.infer<typeof publicPersonGroupSchema>;
 export type PublicPastor = z.infer<typeof publicPastorSchema>;
+export type PublicMusician = z.infer<typeof publicMusicianSchema>;
 export type PublicEntry = z.infer<typeof publicEntrySchema>;
 export type PublicEntryDetail = z.infer<typeof publicEntryDetailSchema>;
 export type PublicTimeline = z.infer<typeof publicTimelineSchema>;

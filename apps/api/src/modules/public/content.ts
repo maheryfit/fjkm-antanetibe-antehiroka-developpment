@@ -6,6 +6,7 @@ import {
   type PublicEntryDetail,
   type PublicJubilee,
   type PublicMeta,
+  type PublicMusician,
   type PublicPastor,
   type PublicPerson,
   type PublicPersonDetail,
@@ -24,6 +25,7 @@ import {
   departments,
   jubilees,
   media,
+  musicians,
   pastors,
   personGroups,
   persons,
@@ -162,13 +164,15 @@ export function createPublicContent({ db, config }: { db: Database; config: Conf
     const groups = await db.select().from(personGroups).orderBy(asc(personGroups.sortOrder), asc(personGroups.slug));
     const rows = await db.select().from(persons).where(published(persons)).orderBy(asc(persons.name), asc(persons.id));
     const people = await localize('person', rows.map(personOf), r);
+    // Première photo de chaque fiche, pour que les listes montrent un visage plutôt qu'un repère.
+    const faces = await photosOf('person', rows.map((row, index) => ({ id: row.id, locale: people[index]?.locale ?? r.source.code })), r);
     const titles = await localize('person_group', groups.map((group) => ({ id: group.id, slug: group.slug, title: group.title })), r);
     const out: PublicPersonGroup[] = [];
     for (const group of titles) {
       const members = rows.flatMap((row, index) => (row.groupId === group.value.id ? [people[index]] : []));
       const filled = members.filter((member): member is Composed<ReturnType<typeof personOf>> => member !== undefined);
       if (filled.length === 0) continue;
-      out.push({ slug: group.value.slug, title: group.value.title, locale: group.locale, fallback: group.fallback, persons: filled.map((member) => toPerson(member.value, member)) });
+      out.push({ slug: group.value.slug, title: group.value.title, locale: group.locale, fallback: group.fallback, persons: filled.map((member) => ({ ...toPerson(member.value, member), photo: faces.get(member.value.id)?.[0] ?? null })) });
     }
     return { data: out, meta: listMeta(r, people) };
   }
@@ -202,6 +206,14 @@ export function createPublicContent({ db, config }: { db: Database; config: Conf
       isCurrent: row.isCurrent,
       photos: photos.get(row.id) ?? [],
     }));
+    // Des noms propres : rien à traduire, donc jamais un repli.
+    return { data, meta: { requestedLocale: r.language.code, locale: r.language.code, fallback: false, availableLocales: r.all.map((language) => language.code) } };
+  }
+
+  async function musicianList(r: Resolved): Promise<Read<PublicMusician[]>> {
+    const rows = await db.select().from(musicians).where(published(musicians)).orderBy(asc(musicians.startYear), asc(musicians.name));
+    const photos = await photosOf('musician', rows.map((row) => ({ id: row.id, locale: r.source.code })), r);
+    const data = rows.map((row) => ({ name: row.name, yearsLabel: keep(row.yearsLabel), startYear: keep(row.startYear), photos: photos.get(row.id) ?? [] }));
     // Des noms propres : rien à traduire, donc jamais un repli.
     return { data, meta: { requestedLocale: r.language.code, locale: r.language.code, fallback: false, availableLocales: r.all.map((language) => language.code) } };
   }
@@ -353,6 +365,7 @@ export function createPublicContent({ db, config }: { db: Database; config: Conf
     persons: persons_,
     person,
     pastors: pastorList,
+    musicians: musicianList,
     timelines: timelineList,
     timeline,
     entry,

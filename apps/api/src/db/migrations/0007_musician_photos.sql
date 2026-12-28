@@ -1,0 +1,1 @@
+ALTER TABLE `media` MODIFY COLUMN `owner_type` enum('person','pastor','musician','timeline_entry','department','jubilee') NOT NULL;

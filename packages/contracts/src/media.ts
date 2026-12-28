@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { ModuleId } from './permissions.js';
 import { idSchema } from './users.js';
 
-export const MEDIA_OWNER_TYPES = ['person', 'pastor', 'timeline_entry', 'department', 'jubilee'] as const;
+export const MEDIA_OWNER_TYPES = ['person', 'pastor', 'musician', 'timeline_entry', 'department', 'jubilee'] as const;
 export type MediaOwnerType = (typeof MEDIA_OWNER_TYPES)[number];
 
 /** Modules dont une fiche peut porter des photos (API.md §2 : le droit est celui du propriétaire). */

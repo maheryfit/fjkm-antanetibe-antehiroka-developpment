@@ -56,6 +56,7 @@ export type PhotoDto = MediaDto;
 export const CONTENT_TAGS = {
   persons: 'persons',
   pastors: 'pastors',
+  musicians: 'musicians',
   departments: 'departments',
   jubilees: 'jubilees',
   places: 'places',

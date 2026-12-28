@@ -68,9 +68,10 @@ describe('photos dans les fiches', () => {
   it('s’appliquent à chaque type de fiche, pasteurs compris', async () => {
     const admin = await actor('admin');
     const pastor = (await admin.call('post', '/pastors', { name: 'Rainizafimanana' })).body.data;
+    const musician = (await admin.call('post', '/musicians', { name: 'RABARY André' })).body.data;
     const department = (await admin.call('post', '/departments', { code: 'SA', title: 'Sekoly Alahady' })).body.data;
     const jubilee = (await admin.call('post', '/jubilees', { n: 100, title: 'Jobily 100' })).body.data;
-    for (const [type, id, path] of [['pastor', pastor.id, '/pastors'], ['department', department.id, '/departments'], ['jubilee', jubilee.id, '/jubilees']] as const) {
+    for (const [type, id, path] of [['pastor', pastor.id, '/pastors'], ['musician', musician.id, '/musicians'], ['department', department.id, '/departments'], ['jubilee', jubilee.id, '/jubilees']] as const) {
       const photo = await admin.upload(type, id);
       expect(await photoIds(admin, `${path}/${id}`)).toEqual([photo.id]);
     }

@@ -43,6 +43,20 @@
       "when": 1798033172098,
       "tag": "0005_content_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1798459640138,
+      "tag": "0006_musicians",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1798460633144,
+      "tag": "0007_musician_photos",
+      "breakpoints": true
     }
   ]
 }

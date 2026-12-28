@@ -15,6 +15,7 @@ export * from './monitor-checks.js';
 export * from './monitor-incidents.js';
 export * from './monitor-results.js';
 export * from './password-history.js';
+export * from './musicians.js';
 export * from './pastors.js';
 export * from './permissions.js';
 export * from './person-groups.js';

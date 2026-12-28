@@ -42,6 +42,7 @@ const unknownOwner = () =>
 const TAGS_OF: Record<MediaOwnerType, string[]> = {
   person: [CONTENT_TAGS.persons],
   pastor: [CONTENT_TAGS.pastors],
+  musician: [CONTENT_TAGS.musicians],
   timeline_entry: [CONTENT_TAGS.timeline('town-church'), CONTENT_TAGS.timeline('building')],
   department: [CONTENT_TAGS.departments],
   jubilee: [CONTENT_TAGS.jubilees],

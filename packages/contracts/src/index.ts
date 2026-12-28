@@ -12,6 +12,7 @@ export * from './auth.js';
 export * from './content/common.js';
 export * from './content/departments.js';
 export * from './content/jubilees.js';
+export * from './content/musicians.js';
 export * from './content/pastors.js';
 export * from './content/places.js';
 export * from './logs.js';

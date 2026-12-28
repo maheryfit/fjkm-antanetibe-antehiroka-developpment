@@ -7,7 +7,7 @@ export const media = mysqlTable(
   'media',
   {
     id: serialId(),
-    ownerType: mysqlEnum('owner_type', ['person', 'pastor', 'timeline_entry', 'department', 'jubilee']).notNull(),
+    ownerType: mysqlEnum('owner_type', ['person', 'pastor', 'musician', 'timeline_entry', 'department', 'jubilee']).notNull(),
     ownerId: refId('owner_id').notNull(),
     storageKey: varchar('storage_key', { length: 255 }).notNull(),
     mime: varchar('mime', { length: 40 }).notNull(),

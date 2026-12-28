@@ -34,6 +34,7 @@ export function publicCoreRoutes(config: Config, db: Database): RouteDef[] {
     route({ ...base, path: '/public/persons', handler: async ({ query }) => read(await content.persons(await localeOf(query))) }),
     route({ ...base, path: '/public/persons/:slug', params: slug, handler: async ({ query, params }) => read(await content.person(await localeOf(query), params.slug)) }),
     route({ ...base, path: '/public/pastors', handler: async ({ query }) => read(await content.pastors(await localeOf(query))) }),
+    route({ ...base, path: '/public/musicians', handler: async ({ query }) => read(await content.musicians(await localeOf(query))) }),
     route({ ...base, path: '/public/timelines', handler: async ({ query }) => read(await content.timelines(await localeOf(query))) }),
     route({ ...base, path: '/public/timelines/:key', params: timelineKey, handler: async ({ query, params }) => read(await content.timeline(await localeOf(query), params.key)) }),
     route({ ...base, path: '/public/timelines/:key/entries/:id', params: entryParams, handler: async ({ query, params }) => read(await content.entry(await localeOf(query), params.key, params.id)) }),

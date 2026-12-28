@@ -1,13 +1,14 @@
 import type { MediaOwnerType, ModuleId } from '@fjkm/contracts';
 import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
-import { departments, jubilees, media, pastors, persons, timelineEntries, timelines } from '../../db/schema/index.js';
+import { departments, jubilees, media, musicians, pastors, persons, timelineEntries, timelines } from '../../db/schema/index.js';
 
 type Reader = Pick<Database, 'select'>;
 
 const SIMPLE = {
   person: { table: persons, module: 'olona' },
   pastor: { table: pastors, module: 'mpitandrina' },
+  musician: { table: musicians, module: 'olona' },
   department: { table: departments, module: 'sampana' },
   jubilee: { table: jubilees, module: 'jobily' },
 } as const;
