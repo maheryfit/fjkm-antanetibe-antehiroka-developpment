@@ -682,3 +682,5 @@ main:not(.home, .detail) { padding-block-start: calc(var(--nav-h) + var(--space-
 .pastors__toggle { display: inline-flex; align-items: center; min-block-size: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .pastors__toggle--before { margin-block-end: var(--space-4); }
 .pastors__toggle--after { margin-block-start: var(--space-4); }
+/* l'attribut hidden d'une carte de pasteur doit l'emporter sur son display: grid (sinon le bouton ne change rien à l'écran) */
+.pastors > [hidden] { display: none; }
