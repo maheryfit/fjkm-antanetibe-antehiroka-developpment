@@ -11,7 +11,16 @@ import { createApi } from '../src/api/client';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { safeNext } from '../src/auth/next-path';
 import { createSessionChannel } from '../src/auth/session-channel';
-import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, PASTORS, PERSONS, PLACES } from '../src/features/content/configs';
+import {
+  DEPARTMENTS,
+  FIAINANA,
+  FIANGONANA,
+  JUBILEES,
+  MUSICIANS,
+  PASTORS,
+  PERSONS,
+  PLACES,
+} from '../src/features/content/configs';
 import { ResourcePage } from '../src/features/content/ResourcePage';
 import type { ResourceConfig } from '../src/features/content/config';
 import { LocalizedIntl } from '../src/i18n/LocalizedIntl';
@@ -20,27 +29,77 @@ const BASE = 'http://api.test/api/v1';
 const fr = loadMessages('fr');
 const c = fr.admin.content;
 const server = setupServer();
-const ALL = Object.fromEntries(['olona', 'mpitandrina', 'fiainana', 'fiangonana', 'sampana', 'jobily'].map((m) => [m, { view: true, create: true, edit: true, delete: true, publish: true }]));
+const ALL = Object.fromEntries(
+  ['olona', 'mpitandrina', 'fiainana', 'fiangonana', 'sampana', 'jobily'].map((m) => [
+    m,
+    { view: true, create: true, edit: true, delete: true, publish: true },
+  ]),
+);
 
 let rights: object;
 let sent: { method: string; path: string; body: unknown }[];
 const empty = () => HttpResponse.json({ data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 } });
 const accept = (path: string) =>
-  server.use(http.post(`${BASE}${path}`, async ({ request }) => (sent.push({ method: 'POST', path, body: await request.json() }), HttpResponse.json({ data: { id: 'n', version: 1, status: 'draft', deletedAt: null } }, { status: 201 }))));
+  server.use(
+    http.post(
+      `${BASE}${path}`,
+      async ({ request }) => (
+        sent.push({ method: 'POST', path, body: await request.json() }),
+        HttpResponse.json({ data: { id: 'n', version: 1, status: 'draft', deletedAt: null } }, { status: 201 })
+      ),
+    ),
+  );
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
   rights = ALL;
   sent = [];
   server.use(
-    http.get(`${BASE}/auth/me`, () => HttpResponse.json({ data: { user: { id: 'me', name: 'Rasoa', email: 'r@example.test', uiLocale: null, role: { name: 'x' } }, permissions: rights, csrfToken: 'c', session: {} } })),
-    http.get(`${BASE}/groups`, () => HttpResponse.json({ data: [{ id: 'g1', slug: 'mpitantara', title: 'Mpitantara' }, { id: 'g2', slug: 'komity', title: 'Komity' }] })),
-    http.get(`${BASE}/persons`, () => HttpResponse.json({ data: [{ id: 'p1', name: 'Rakoto' }, { id: 'p2', name: 'Zafy' }, { id: 'p3', name: 'Naina' }], meta: { page: 1, pageSize: 100, total: 3, totalPages: 1 } })),
-    http.get(`${BASE}/timelines/town-church/categories`, () => HttpResponse.json({ data: [{ id: 'c1', slug: 'tanana', label: 'Tànana' }, { id: 'c2', slug: 'finoana', label: 'Finoana' }] })),
+    http.get(`${BASE}/auth/me`, () =>
+      HttpResponse.json({
+        data: {
+          user: { id: 'me', name: 'Rasoa', email: 'r@example.test', uiLocale: null, role: { name: 'x' } },
+          permissions: rights,
+          csrfToken: 'c',
+          session: {},
+        },
+      }),
+    ),
+    http.get(`${BASE}/groups`, () =>
+      HttpResponse.json({
+        data: [
+          { id: 'g1', slug: 'mpitantara', title: 'Mpitantara' },
+          { id: 'g2', slug: 'komity', title: 'Komity' },
+        ],
+      }),
+    ),
+    http.get(`${BASE}/persons`, () =>
+      HttpResponse.json({
+        data: [
+          { id: 'p1', name: 'Rakoto' },
+          { id: 'p2', name: 'Zafy' },
+          { id: 'p3', name: 'Naina' },
+        ],
+        meta: { page: 1, pageSize: 100, total: 3, totalPages: 1 },
+      }),
+    ),
+    http.get(`${BASE}/timelines/town-church/categories`, () =>
+      HttpResponse.json({
+        data: [
+          { id: 'c1', slug: 'tanana', label: 'Tànana' },
+          { id: 'c2', slug: 'finoana', label: 'Finoana' },
+        ],
+      }),
+    ),
     http.get(`${BASE}/timelines`, () =>
       HttpResponse.json({
         data: [
-          { key: 'town-church', title: 'Ny fiainan’ny tanàna', categoryLabel: 'Sokajy', categories: [{ id: 'c1', slug: 'tanana', label: 'Tànana' }] },
+          {
+            key: 'town-church',
+            title: 'Ny fiainan’ny tanàna',
+            categoryLabel: 'Sokajy',
+            categories: [{ id: 'c1', slug: 'tanana', label: 'Tànana' }],
+          },
           { key: 'building', title: 'Ny fiangonana', categoryLabel: 'Dingana', categories: [] },
         ],
       }),
@@ -48,6 +107,7 @@ beforeEach(() => {
     http.get(`${BASE}/timelines/building/entries`, empty),
     http.get(`${BASE}/timelines/town-church/entries`, empty),
     http.get(`${BASE}/pastors`, empty),
+    http.get(`${BASE}/musicians`, empty),
     http.get(`${BASE}/departments`, empty),
     http.get(`${BASE}/jubilees`, empty),
   );
@@ -87,7 +147,13 @@ describe('olona', () => {
   it('propose les groupes de l’API et les limites de la spécification', async () => {
     openPage(PERSONS);
     await addNew();
-    await waitFor(() => expect(within(dialog().getByLabelText(c.field.groupId)).getAllByRole('option').map((o) => o.textContent)).toEqual([c.noneChosen, 'Mpitantara', 'Komity']));
+    await waitFor(() =>
+      expect(
+        within(dialog().getByLabelText(c.field.groupId))
+          .getAllByRole('option')
+          .map((o) => o.textContent),
+      ).toEqual([c.noneChosen, 'Mpitantara', 'Komity']),
+    );
     expect(dialog().getByLabelText(c.field.name).getAttribute('maxlength')).toBe('80');
     expect(dialog().getByLabelText(c.field.roleLabel).getAttribute('maxlength')).toBe('255');
     expect(dialog().getByLabelText(c.field.note).getAttribute('maxlength')).toBe('300');
@@ -96,11 +162,26 @@ describe('olona', () => {
     accept('/persons');
     openPage(PERSONS);
     await addNew();
-    await waitFor(() => expect(within(dialog().getByLabelText(c.field.groupId)).getAllByRole('option')).toHaveLength(3));
+    await waitFor(() =>
+      expect(within(dialog().getByLabelText(c.field.groupId)).getAllByRole('option')).toHaveLength(3),
+    );
     fill(c.field.name, 'RAKOTOMANGA I');
     fill(c.field.groupId, 'g2');
     save();
     expect(await sentBody()).toEqual({ name: 'RAKOTOMANGA I', groupId: 'g2' });
+  });
+});
+
+describe('mpitendry zava-maneno (musiciens)', () => {
+  it('crée un musicien avec son année de début, sans aucun champ de pasteur', async () => {
+    accept('/musicians');
+    openPage(MUSICIANS);
+    await addNew();
+    fill(c.field.name, 'RABARY André');
+    fill(c.field.startYear, '1990');
+    save();
+    expect(await sentBody()).toEqual({ name: 'RABARY André', startYear: 1990 });
+    expect(screen.queryByLabelText(c.field.endYear)).toBeNull();
   });
 });
 
@@ -160,7 +241,13 @@ describe('frises', () => {
     fireEvent.click(dialog().getByRole('button', { name: c.addLine }));
     fireEvent.change(dialog().getByLabelText(c.line.replace('{n}', '1')), { target: { value: 'Zava-misy' } });
     save();
-    expect(await sentBody()).toEqual({ label: '1865', categoryId: 'c2', text: 'Teny Andranoro…', personIds: ['p2', 'p1'], facts: ['Zava-misy'] });
+    expect(await sentBody()).toEqual({
+      label: '1865',
+      categoryId: 'c2',
+      text: 'Teny Andranoro…',
+      personIds: ['p2', 'p1'],
+      facts: ['Zava-misy'],
+    });
   });
   it('fiangonana : l’étape est facultative', async () => {
     accept('/timelines/building/entries');
@@ -187,7 +274,12 @@ describe('sampana et jobily', () => {
     fill(c.verseRef.replace('{n}', '1'), 'Lioka 15:15');
     fill(c.verseText.replace('{n}', '2'), 'Andininy faharoa');
     save();
-    expect(await sentBody()).toEqual({ code: 'SA', title: 'Sekoly Alahady', foundedYear: 1877, verses: [{ text: 'Mampahery antsika', ref: 'Lioka 15:15' }, { text: 'Andininy faharoa' }] });
+    expect(await sentBody()).toEqual({
+      code: 'SA',
+      title: 'Sekoly Alahady',
+      foundedYear: 1877,
+      verses: [{ text: 'Mampahery antsika', ref: 'Lioka 15:15' }, { text: 'Andininy faharoa' }],
+    });
   });
   it('sampana : les détails de la page se saisissent en blocs (titre, paragraphe, informations, puces, suite)', async () => {
     accept('/departments');
@@ -212,7 +304,9 @@ describe('sampana et jobily', () => {
     expect(await sentBody()).toEqual({
       code: 'SA',
       title: 'Sekoly Alahady',
-      blocks: [{ h: 'Fampianarana', p: 'Isaky ny Alahady.', kv: [['Ora', '08:00']], ul: ['Zaza'], after: 'Miaraka daholo.' }],
+      blocks: [
+        { h: 'Fampianarana', p: 'Isaky ny Alahady.', kv: [['Ora', '08:00']], ul: ['Zaza'], after: 'Miaraka daholo.' },
+      ],
       verses: [],
     });
   });
@@ -247,20 +341,42 @@ describe('menu', () => {
       </QueryClientProvider>,
     );
     const menu = await screen.findByRole('navigation', { name: fr.admin.nav.label });
-    const names = within(menu).getAllByRole('link').map((link) => link.textContent);
-    expect(names).toEqual([fr.admin.nav.home, fr.admin.nav.persons, fr.admin.nav.departments]);
+    const names = within(menu)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    // Les musiciens suivent les droits du module « olona » : ils apparaissent avec les personnes.
+    expect(names).toEqual([fr.admin.nav.home, fr.admin.nav.persons, fr.admin.nav.musicians, fr.admin.nav.departments]);
   });
   it('accepte les chemins des sections comme destination après connexion', () => {
-    for (const path of ['/persons', '/pastors', '/fiainana', '/fiangonana', '/departments', '/jubilees']) expect(safeNext(path)).toBe(path);
+    for (const path of ['/persons', '/pastors', '/musicians', '/fiainana', '/fiangonana', '/departments', '/jubilees'])
+      expect(safeNext(path)).toBe(path);
     expect(safeNext('/inconnu')).toBe('/');
   });
 });
 
 describe('toerana', () => {
-  const church = { id: '1', version: 1, status: 'published', deletedAt: null, name: 'Fiangonana', type: 'church', address: 'Antanetibe', lat: -18.834934, lng: 47.467408, hours: null, notes: null, isMain: true, coordinatesConfirmed: false };
+  const church = {
+    id: '1',
+    version: 1,
+    status: 'published',
+    deletedAt: null,
+    name: 'Fiangonana',
+    type: 'church',
+    address: 'Antanetibe',
+    lat: -18.834934,
+    lng: 47.467408,
+    hours: null,
+    notes: null,
+    isMain: true,
+    coordinatesConfirmed: false,
+  };
   const rightsOn = (edit: boolean) => ({ ...ALL, toerana: { view: true, edit, publish: edit } });
   beforeEach(() => {
-    server.use(http.get(`${BASE}/places`, () => HttpResponse.json({ data: [church], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } })));
+    server.use(
+      http.get(`${BASE}/places`, () =>
+        HttpResponse.json({ data: [church], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }),
+      ),
+    );
   });
   const edit = async () => {
     fireEvent.click(await screen.findByRole('button', { name: c.actions.edit }));
@@ -284,7 +400,14 @@ describe('toerana', () => {
     fill(c.field.lat, '-18.85');
     fill(c.field.lng, '47.48');
     save();
-    expect(await sentBody()).toMatchObject({ name: 'Fiantsonana', type: 'parking', lat: -18.85, lng: 47.48, isMain: false, coordinatesConfirmed: false });
+    expect(await sentBody()).toMatchObject({
+      name: 'Fiantsonana',
+      type: 'parking',
+      lat: -18.85,
+      lng: 47.48,
+      isMain: false,
+      coordinatesConfirmed: false,
+    });
   });
   it('signale les coordonnées non confirmées et donne les liens et le code à copier', async () => {
     rights = rightsOn(true);
@@ -295,8 +418,14 @@ describe('toerana', () => {
     expect(dialog().getByText(fr.admin.places.unconfirmed)).toBeTruthy();
     const link = 'https://www.google.com/maps?q=-18.834934,47.467408';
     expect((dialog().getByLabelText(fr.admin.places.mapsLink) as HTMLInputElement).value).toBe(link);
-    expect((dialog().getByLabelText(fr.admin.places.embed) as HTMLInputElement).value).toContain('<iframe src="https://www.google.com/maps?q=-18.834934,47.467408');
-    expect(JSON.parse((dialog().getByLabelText(fr.admin.places.json) as HTMLInputElement).value)).toMatchObject({ name: 'Fiangonana', lat: -18.834934, lng: 47.467408 });
+    expect((dialog().getByLabelText(fr.admin.places.embed) as HTMLInputElement).value).toContain(
+      '<iframe src="https://www.google.com/maps?q=-18.834934,47.467408',
+    );
+    expect(JSON.parse((dialog().getByLabelText(fr.admin.places.json) as HTMLInputElement).value)).toMatchObject({
+      name: 'Fiangonana',
+      lat: -18.834934,
+      lng: 47.467408,
+    });
     fireEvent.click(dialog().getByRole('button', { name: `${fr.admin.places.copy} ${fr.admin.places.mapsLink}` }));
     await waitFor(() => expect(copied).toEqual([link]));
   });

@@ -41,6 +41,13 @@ const ICONS: Record<Section['label'], ReactNode> = {
       <path d="M4.5 17.5V12l5.5-3.5 5.5 3.5v5.5z" />
     </>
   ),
+  musicians: (
+    <>
+      <path d="M8 14.5V4l8-1.5v10" />
+      <circle cx="6" cy="14.5" r="2" />
+      <circle cx="14" cy="12.5" r="2" />
+    </>
+  ),
   fiainana: (
     <>
       <path d="M4 3v14" />
@@ -107,7 +114,7 @@ const ICONS: Record<Section['label'], ReactNode> = {
 
 const GROUPS = [
   { title: null, labels: ['home'] },
-  { title: 'groupContent', labels: ['persons', 'pastors', 'fiainana', 'fiangonana', 'departments', 'jubilees'] },
+  { title: 'groupContent', labels: ['persons', 'pastors', 'musicians', 'fiainana', 'fiangonana', 'departments', 'jubilees'] },
   { title: 'groupLanguages', labels: ['translations', 'languages', 'glossary'] },
   { title: 'groupSystem', labels: ['places', 'logs', 'users', 'roles', 'monitor'] },
 ] as const;

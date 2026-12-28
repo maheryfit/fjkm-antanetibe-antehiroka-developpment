@@ -2,7 +2,7 @@ import type { ActionId, ModuleId } from '@fjkm/contracts';
 
 export interface Section {
   path: string;
-  label: 'home' | 'persons' | 'pastors' | 'fiainana' | 'fiangonana' | 'departments' | 'jubilees' | 'places' | 'translations' | 'languages' | 'glossary' | 'logs' | 'users' | 'roles' | 'monitor';
+  label: 'home' | 'persons' | 'pastors' | 'musicians' | 'fiainana' | 'fiangonana' | 'departments' | 'jubilees' | 'places' | 'translations' | 'languages' | 'glossary' | 'logs' | 'users' | 'roles' | 'monitor';
   permission: { module: ModuleId; action: ActionId };
 }
 
@@ -11,6 +11,7 @@ export const SECTIONS: readonly Section[] = [
   { path: '/', label: 'home', permission: { module: 'dashboard', action: 'view' } },
   { path: '/persons', label: 'persons', permission: { module: 'olona', action: 'view' } },
   { path: '/pastors', label: 'pastors', permission: { module: 'mpitandrina', action: 'view' } },
+  { path: '/musicians', label: 'musicians', permission: { module: 'olona', action: 'view' } },
   { path: '/fiainana', label: 'fiainana', permission: { module: 'fiainana', action: 'view' } },
   { path: '/fiangonana', label: 'fiangonana', permission: { module: 'fiangonana', action: 'view' } },
   { path: '/departments', label: 'departments', permission: { module: 'sampana', action: 'view' } },

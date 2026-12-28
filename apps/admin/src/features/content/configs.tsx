@@ -64,6 +64,22 @@ export const PASTORS: ResourceConfig = {
   extras: photos('pastor'),
 };
 
+/** Mpitendry zava-maneno : les musiciens de la paroisse (droits du module « olona »), listés sur le landing par année de début. */
+export const MUSICIANS: ResourceConfig = {
+  path: '/musicians',
+  module: 'olona',
+  nameOf: (dto) => String(dto.name),
+  defaultSort: 'startYear',
+  columns: [{ key: 'name', sortKey: 'name' }, { key: 'yearsLabel' }, { key: 'startYear', sortKey: 'startYear' }],
+  filters: [{ param: 'filter[name]', label: 'name' }, ...YEARS],
+  fields: [
+    { key: 'name', kind: 'text', max: 80, required: true },
+    { key: 'startYear', kind: 'year' },
+    { key: 'yearsLabel', kind: 'text', max: 40 },
+  ],
+  extras: photos('musician'),
+};
+
 const entries = (timeline: 'town-church' | 'building', module: 'fiainana' | 'fiangonana', categoryRequired: boolean): ResourceConfig => ({
   path: `/timelines/${timeline}/entries`,
   module,

@@ -6,7 +6,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { ProfilePage } from './features/auth/ProfilePage';
 import { SetPasswordPage } from './features/auth/SetPasswordPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
-import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, PASTORS, PERSONS, PLACES } from './features/content/configs';
+import { DEPARTMENTS, FIAINANA, FIANGONANA, JUBILEES, MUSICIANS, PASTORS, PERSONS, PLACES } from './features/content/configs';
 import { ResourcePage } from './features/content/ResourcePage';
 import { LanguagesPage } from './features/languages/LanguagesPage';
 import { GlossaryPage } from './features/glossary/GlossaryPage';
@@ -23,6 +23,7 @@ const SCREENS = {
   home: <DashboardPage />,
   persons: <ResourcePage config={PERSONS} />,
   pastors: <ResourcePage config={PASTORS} />,
+  musicians: <ResourcePage config={MUSICIANS} />,
   fiainana: <ResourcePage config={FIAINANA} />,
   fiangonana: <ResourcePage config={FIANGONANA} />,
   departments: <ResourcePage config={DEPARTMENTS} />,
