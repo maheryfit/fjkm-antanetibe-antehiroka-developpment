@@ -3,7 +3,16 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { connectionLogs, sessions, users } from '../../src/db/schema/index.js';
 import { seedReference } from '../../src/db/seed/reference.js';
-import { ORIGIN, PASSWORD, apiServer, cookieOf, createUser, login, setCookies, type ApiServer } from '../helpers/api.js';
+import {
+  ORIGIN,
+  PASSWORD,
+  apiServer,
+  cookieOf,
+  createUser,
+  login,
+  setCookies,
+  type ApiServer,
+} from '../helpers/api.js';
 import { testConfig } from '../helpers/config.js';
 import { startTestDb, type TestDb } from '../helpers/mysql.js';
 
@@ -22,7 +31,8 @@ afterAll(async () => t?.stop());
 const me = (cookie: string) => api.get('/auth/me').set('Cookie', cookie);
 const refresh = (cookie: string) => api.post('/auth/refresh').set('Cookie', cookie);
 const wrong = (email: string) => api.post('/auth/login', { email, password: 'mauvais mot de passe' });
-const events = async () => (await t.db.select().from(connectionLogs).orderBy(connectionLogs.id)).map((row) => row.event);
+const events = async () =>
+  (await t.db.select().from(connectionLogs).orderBy(connectionLogs.id)).map((row) => row.event);
 const session = async (id: string) => (await t.db.select().from(sessions).where(eq(sessions.id, id)))[0];
 const failFive = async (email: string) => {
   for (let i = 0; i < 5; i += 1) expect((await wrong(email)).status).toBe(401);
@@ -66,7 +76,9 @@ describe('connexion', () => {
   });
   it('traite un compte invité sans mot de passe comme inconnu', async () => {
     const user = await createUser(t, api, { user: { passwordHash: null } });
-    expect((await api.post('/auth/login', { email: user.email, password: PASSWORD })).body.code).toBe('AUTH_INVALID_CREDENTIALS');
+    expect((await api.post('/auth/login', { email: user.email, password: PASSWORD })).body.code).toBe(
+      'AUTH_INVALID_CREDENTIALS',
+    );
   });
   it('ne révèle la désactivation qu’après le bon mot de passe', async () => {
     const user = await createUser(t, api, { user: { status: 'disabled' } });
@@ -208,10 +220,17 @@ describe('déconnexion et sessions', () => {
     const theirs = await login(api, stranger.email);
     const list = await api.get('/auth/sessions').set('Cookie', here.access);
     expect(list.body.data.map((s: { id: string; current: boolean }) => [s.id, s.current]).sort()).toEqual(
-      [[here.sessionId, true], [elsewhere.sessionId, false]].sort(),
+      [
+        [here.sessionId, true],
+        [elsewhere.sessionId, false],
+      ].sort(),
     );
     const remove = (id: string) =>
-      request(api.app).delete(`/api/v1/auth/sessions/${id}`).set('Origin', ORIGIN).set('Cookie', here.access).set('X-CSRF-Token', here.csrf);
+      request(api.app)
+        .delete(`/api/v1/auth/sessions/${id}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', here.access)
+        .set('X-CSRF-Token', here.csrf);
     expect((await remove(theirs.sessionId)).status).toBe(404);
     expect((await session(theirs.sessionId))?.revokedAt).toBeNull();
     expect((await remove(elsewhere.sessionId)).status).toBe(204);
@@ -223,13 +242,19 @@ describe('déconnexion et sessions', () => {
     const elsewhere = await login(api, user.email);
     const res = await api.post('/auth/logout-all').set('Cookie', here.access).set('X-CSRF-Token', here.csrf);
     expect(res.status).toBe(204);
-    for (const access of [here.access, elsewhere.access]) expect((await me(access)).body.code).toBe('AUTH_SESSION_REVOKED');
+    for (const access of [here.access, elsewhere.access])
+      expect((await me(access)).body.code).toBe('AUTH_SESSION_REVOKED');
   });
   it('enregistre la langue d’interface parmi celles livrées', async () => {
     const user = await createUser(t, api);
     const first = await login(api, user.email);
     const patch = (uiLocale: string) =>
-      request(api.app).patch('/api/v1/auth/me/preferences').set('Origin', ORIGIN).set('Cookie', first.access).set('X-CSRF-Token', first.csrf).send({ uiLocale });
+      request(api.app)
+        .patch('/api/v1/auth/me/preferences')
+        .set('Origin', ORIGIN)
+        .set('Cookie', first.access)
+        .set('X-CSRF-Token', first.csrf)
+        .send({ uiLocale });
     expect((await patch('fr')).body.data.user.uiLocale).toBe('fr');
     const refused = await patch('xx');
     expect(refused.status).toBe(422);
@@ -239,13 +264,17 @@ describe('déconnexion et sessions', () => {
 
 describe('couverture des routes', () => {
   it('seules ces routes sont publiques', () => {
-    const open = api.definitions.filter((d) => d.access === 'public').map((d) => `${d.method} ${d.path}`).sort();
+    const open = api.definitions
+      .filter((d) => d.access === 'public')
+      .map((d) => `${d.method} ${d.path}`)
+      .sort();
     expect(open).toEqual([
       'get /public/departments',
       'get /public/departments/:slug',
       'get /public/jubilees',
       'get /public/languages',
       'get /public/media/:file',
+      'get /public/musicians',
       'get /public/pastors',
       'get /public/persons',
       'get /public/persons/:slug',

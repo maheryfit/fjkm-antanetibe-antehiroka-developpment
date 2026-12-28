@@ -47,6 +47,7 @@ erDiagram
   timeline_entries }o--o{ persons : "timeline_entry_persons"
   persons ||--o{ media : "photos (owner)"
   pastors ||--o{ media : ""
+  musicians ||--o{ media : ""
   timeline_entries ||--o{ media : ""
   departments ||--o{ media : ""
   jubilees ||--o{ media : ""
@@ -54,7 +55,7 @@ erDiagram
   monitor_checks ||--o{ monitor_incidents : ""
 ```
 
-Domaines : **accès** (roles, permissions, role_permissions, users, sessions, user_tokens) · **langues et traductions** (languages, content_translations, glossary_terms, glossary_translations) · **contenu** (person_groups, persons, pastors, timelines, timeline_categories, timeline_entries, timeline_entry_persons, departments, jubilees, media, places) · **exploitation** (connection_logs, error_logs, audit_log, settings, job_runs) · **supervision** (monitor_checks, monitor_results, monitor_incidents) · **analytics** (analytics_metrics).
+Domaines : **accès** (roles, permissions, role_permissions, users, sessions, user_tokens) · **langues et traductions** (languages, content_translations, glossary_terms, glossary_translations) · **contenu** (person_groups, persons, pastors, musicians, timelines, timeline_categories, timeline_entries, timeline_entry_persons, departments, jubilees, media, places) · **exploitation** (connection_logs, error_logs, audit_log, settings, job_runs) · **supervision** (monitor_checks, monitor_results, monitor_incidents) · **analytics** (analytics_metrics).
 
 ## 3. Schéma SQL de référence
 
@@ -224,6 +225,23 @@ CREATE TABLE pastors (               -- Mpitandrina
   CONSTRAINT ck_pastors_years CHECK (end_year IS NULL OR start_year IS NULL OR end_year >= start_year)
 ) ENGINE=InnoDB;
 
+CREATE TABLE musicians (             -- Mpitendry zava-maneno : les musiciens de la paroisse (droits du module olona)
+  id INT UNSIGNED NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  years_label VARCHAR(40) NULL,                   -- « 1965–1980 »
+  start_year SMALLINT UNSIGNED NULL,              -- pour le tri chronologique
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft', published_at DATETIME(3) NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_by INT UNSIGNED NULL, updated_by INT UNSIGNED NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL,
+  PRIMARY KEY (id),
+  KEY ix_musicians_list (status, deleted_at, start_year),
+  CONSTRAINT fk_musicians_cb FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_musicians_ub FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 CREATE TABLE timelines (             -- 2 lignes seedées : town-church (module fiainana), building (module fiangonana)
   id INT UNSIGNED NOT NULL,
   `key` VARCHAR(30) NOT NULL, title VARCHAR(160) NOT NULL,
@@ -307,7 +325,7 @@ CREATE TABLE jubilees (              -- Jobily
 
 CREATE TABLE media (                 -- photos rattachées à n'importe quel contenu
   id INT UNSIGNED NOT NULL,
-  owner_type ENUM('person','pastor','timeline_entry','department','jubilee') NOT NULL,
+  owner_type ENUM('person','pastor','musician','timeline_entry','department','jubilee') NOT NULL,
   owner_id   INT UNSIGNED NOT NULL,
   storage_key VARCHAR(255) NOT NULL,              -- chemin/clé dans le stockage (jamais d'URL en dur)
   mime VARCHAR(40) NOT NULL, bytes INT UNSIGNED NOT NULL, width SMALLINT UNSIGNED NOT NULL, height SMALLINT UNSIGNED NOT NULL,
