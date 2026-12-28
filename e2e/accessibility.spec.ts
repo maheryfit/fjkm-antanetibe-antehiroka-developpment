@@ -78,7 +78,8 @@ async function keyboardProblems(page: Page, steps = 45): Promise<string[]> {
               ? 4
               : 0,
         id: `${el.tagName.toLowerCase()}|${label}|${Math.round(rect.x)},${Math.round(rect.y)}`,
-        visible: outline || shadow,
+        // Le focus à l'intérieur d'une page intégrée d'un autre site est montré par cette page, que le test ne peut pas lire.
+        visible: outline || shadow || el instanceof HTMLIFrameElement,
         label: `${el.tagName.toLowerCase()}${type ? `[${type}]` : ''} « ${label || el.id || el.getAttribute('name') || '?'} »`,
         offscreen: rect.width === 0 || rect.height === 0,
       };
