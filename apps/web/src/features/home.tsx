@@ -95,8 +95,6 @@ export async function HomeView({ locale }: { locale: string }) {
         musicians={musicians}
         departments={departments}
         jubilee={jubilees && [...jubilees].sort((a, b) => b.n - a.n)[0]}
-        // Dans la langue source seulement : les autres langues gardent l'accueil d'avant, jusqu'à décision contraire.
-        enhanced={locale === source}
       />
     </>
   );

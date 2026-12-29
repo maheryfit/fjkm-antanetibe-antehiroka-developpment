@@ -10,16 +10,15 @@ import { PhotoFigure } from './PhotoFigure';
 interface Props {
   pastors: PublicPastor[];
   meta: PublicMeta;
-  /** Les plus anciens pasteurs sont repliés (pour l'instant dans la langue source seulement). */
-  enhanced?: boolean | undefined;
 }
 
 /** Mpitandrina dans l'ordre de l'API (le pasteur actuel en tête). « Actuel » est écrit, jamais signalé par la seule couleur. */
-export function PastorList({ pastors, meta, enhanced = false }: Props) {
+export function PastorList({ pastors, meta }: Props) {
   const nav = useTranslations('landing.nav');
   const t = useTranslations('landing.pastors');
   const home = useTranslations('landing.home');
-  const hiddenFrom = enhanced ? foldList(pastors, PASTORS_PAGE_VISIBLE).shown.length : pastors.length;
+  // Les plus anciens pasteurs sont repliés (masqués dans la même grille, un bouton les montre).
+  const hiddenFrom = foldList(pastors, PASTORS_PAGE_VISIBLE).shown.length;
   const item = (pastor: PublicPastor, index: number) => (
     <li
       key={`${pastor.name}-${pastor.startYear ?? ''}`}

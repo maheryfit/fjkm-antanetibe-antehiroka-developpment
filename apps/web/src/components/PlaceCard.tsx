@@ -1,18 +1,9 @@
 import type { PublicPlace } from '@fjkm/contracts';
 import { useTranslations } from 'next-intl';
 import { directionsUrl, mapEmbedUrl } from '../config/maps';
-import { Locator } from './Locator';
-import { MapEmbed } from './MapEmbed';
 
-interface Props {
-  place: PublicPlace;
-  locale: string;
-  mapUrl: string;
-  /** Carte OpenStreetMap intégrée à la place du schéma et du bouton « afficher la carte » (pour l'instant dans la langue source seulement). */
-  enhanced?: boolean | undefined;
-}
-
-export function PlaceCard({ place, locale, mapUrl, enhanced = false }: Props) {
+/** Le lieu de la paroisse : adresse, horaires, itinéraire et la carte OpenStreetMap (gratuite, sans clé), la même dans toutes les langues. */
+export function PlaceCard({ place, locale }: { place: PublicPlace; locale: string }) {
   const t = useTranslations('landing.place');
   const map = useTranslations('landing.map');
   const directions = directionsUrl(place.lat, place.lng);
@@ -41,31 +32,18 @@ export function PlaceCard({ place, locale, mapUrl, enhanced = false }: Props) {
             {t('directions')}
           </a>
         </p>
-        {enhanced ? (
-          <p className="cap">{map('mapNote')}</p>
-        ) : (
-          <MapEmbed
-            src={mapUrl}
-            title={t('mapTitle', { name: place.name })}
-            button={t('showMap')}
-            notice={t('mapNotice')}
-          />
-        )}
+        <p className="cap">{map('mapNote')}</p>
       </div>
       <figure className="map__fig">
-        {enhanced ? (
-          // Carte OpenStreetMap (gratuite, sans clé ni dépendance) : chargée par le navigateur à l'approche de l'écran.
-          <iframe
-            className="map__frame"
-            src={mapEmbedUrl(place.lat, place.lng, undefined)}
-            title={map('frameTitle', { name: place.name })}
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            sandbox="allow-scripts allow-same-origin allow-popups"
-          />
-        ) : (
-          <Locator name={place.name} />
-        )}
+        {/* Carte OpenStreetMap (gratuite, sans clé ni dépendance) : chargée par le navigateur à l'approche de l'écran. */}
+        <iframe
+          className="map__frame"
+          src={mapEmbedUrl(place.lat, place.lng, undefined)}
+          title={map('frameTitle', { name: place.name })}
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-same-origin allow-popups"
+        />
       </figure>
     </section>
   );

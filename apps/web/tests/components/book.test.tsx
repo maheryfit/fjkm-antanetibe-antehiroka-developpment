@@ -78,7 +78,7 @@ describe('musiciens de l’histoire de l’orgue', () => {
     ]);
   });
   it('les plus récents d’abord visibles, les plus anciens repliés et comptés, tous dans la page', () => {
-    const { container } = renderIn('mg', <BookSections book={book} musicians={group(10)} sourceLocale="mg" enhanced />);
+    const { container } = renderIn('mg', <BookSections book={book} musicians={group(10)} sourceLocale="mg" />);
     const lists = [...container.querySelectorAll('dl.kv')].filter((list) => list.textContent?.includes('Musicien'));
     expect(lists).toHaveLength(2);
     expect(container.querySelector('summary')?.textContent).toBe('Hijery ny hafa (4)');
@@ -104,7 +104,7 @@ describe('musiciens de l’histoire de l’orgue', () => {
     }));
     const { container } = renderIn(
       'mg',
-      <BookSections book={book} musicians={group(2)} portraits={faces} sourceLocale="mg" enhanced />,
+      <BookSections book={book} musicians={group(2)} portraits={faces} sourceLocale="mg" />,
     );
     expect(screen.getByRole('heading', { level: 3, name: 'Sarin’ny mpitendry' })).toBeTruthy();
     const [open, folded] = [...container.querySelectorAll('ul.pastors')];
@@ -113,15 +113,13 @@ describe('musiciens de l’histoire de l’orgue', () => {
     expect(container.querySelector('summary')?.textContent).toBe('Hijery ny hafa (3)');
     expect(folded?.closest('details')?.querySelectorAll('li')).toHaveLength(3);
     const other = renderIn('fr', <BookSections book={book} musicians={group(2)} portraits={faces} sourceLocale="mg" />);
-    expect(other.container.querySelector('ul.pastors')).toBeNull();
+    expect(other.container.querySelectorAll('ul.pastors')).toHaveLength(2); // mêmes portraits en français
+    expect(screen.getByRole('heading', { level: 3, name: 'Portraits des musiciens' })).toBeTruthy();
   });
-  it('une ligne de plus que la limite, ou une autre langue : tout reste visible', () => {
-    const seven = renderIn('mg', <BookSections book={book} musicians={group(7)} sourceLocale="mg" enhanced />);
+  it('une ligne de plus que la limite : rien n’est replié', () => {
+    const seven = renderIn('mg', <BookSections book={book} musicians={group(7)} sourceLocale="mg" />);
     expect(seven.container.querySelector('details')).toBeNull();
-    seven.unmount();
-    const other = renderIn('fr', <BookSections book={book} musicians={group(10)} sourceLocale="mg" />);
-    expect(other.container.querySelector('details')).toBeNull();
-    expect(other.container.querySelectorAll('dt')).toHaveLength(10);
+    expect(seven.container.querySelectorAll('dt')).toHaveLength(7);
   });
 });
 

@@ -12,7 +12,6 @@ import { EntryDetail } from '../components/EntryDetail';
 import { TimelineList } from '../components/TimelineList';
 import { publicGet } from '../lib/api';
 import { load } from '../lib/load';
-import { siteLocales } from '../lib/locales';
 import { tagsOf } from '../lib/tags';
 import { readSite } from './site';
 
@@ -59,7 +58,6 @@ export async function TimelineView({ locale, timeline }: { locale: string; timel
 
 export async function EntryView({ locale, timeline, id }: { locale: string; timeline: TimelineKey; id: string }) {
   const { data, meta } = await readEntry(locale, timeline, id);
-  const { source } = await siteLocales();
   return (
     <EntryDetail
       entry={data as PublicEntryDetail}
@@ -67,7 +65,6 @@ export async function EntryView({ locale, timeline, id }: { locale: string; time
       base={PUBLIC_PATHS.timelines[timeline]}
       section={SECTION[timeline]}
       locale={locale}
-      enhanced={locale === source}
     />
   );
 }

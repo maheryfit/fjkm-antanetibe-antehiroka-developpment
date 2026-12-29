@@ -15,11 +15,15 @@ async function watched(page: Page) {
     if (GOOGLE.test(request.url())) requests.push(request.url());
   });
   await page.route(GOOGLE, (route) => route.fulfill({ contentType: 'application/javascript', body: '' }));
-  await page.route(/google\.com\/maps|openstreetmap\.org/, (route) => route.fulfill({ contentType: 'text/html', body: '<p></p>' }));
+  await page.route(/google\.com\/maps|openstreetmap\.org/, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<p></p>' }),
+  );
   await page.exposeFunction('reportViolation', (text: string) => violations.push(text));
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
-      void (window as unknown as { reportViolation: (text: string) => void }).reportViolation(`${event.violatedDirective} ${event.blockedURI}`);
+      void (window as unknown as { reportViolation: (text: string) => void }).reportViolation(
+        `${event.violatedDirective} ${event.blockedURI}`,
+      );
     });
   });
   return { requests, violations };
@@ -34,7 +38,10 @@ const serious = async (page: Page) =>
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
 
-test('aucune requête vers Google avant l’accord ; après, page vue et clic mesurés ; le retrait coupe tout', async ({ page, browserName }) => {
+test('aucune requête vers Google avant l’accord ; après, page vue et clic mesurés ; le retrait coupe tout', async ({
+  page,
+  browserName,
+}) => {
   test.setTimeout(90_000);
   const seen = await watched(page);
   // Comme les autres parcours d'accessibilité : sans animation, la scène 3D de l'accueil ne fait pas planter Firefox pendant l'analyse.
@@ -60,7 +67,11 @@ test('aucune requête vers Google avant l’accord ; après, page vue et clic me
   expect(seen.requests.some((url) => url.includes(`gtag/js?id=${GA4_MEASUREMENT_ID}`))).toBe(true);
   expect((await layer(page))?.some((entry) => entry[0] === 'event' && entry[1] === 'page_view')).toBe(true);
 
-  await page.getByRole('button', { name: 'Afficher la carte' }).click();
+  // Le clic sur « Itinéraire » est mesuré ; la navigation du lien est annulée pour ne pas ouvrir le vrai Google Maps.
+  await page.evaluate(() =>
+    document.querySelector('a[data-track="directions"]')?.addEventListener('click', (event) => event.preventDefault()),
+  );
+  await page.getByRole('link', { name: 'Itinéraire' }).click();
   await expect.poll(async () => (await layer(page))?.some((entry) => entry[1] === 'button_click')).toBe(true);
   expect(seen.violations).toEqual([]);
 

@@ -23,7 +23,6 @@ import { BookSections } from './BookSections';
 import { FallbackNotice } from './FallbackNotice';
 import { Fold } from './Fold';
 import { Frise, History, HomeMotion, type HomeEntry } from './home/HomeClient';
-import { Locator } from './Locator';
 import { PastorGrid } from './PastorGrid';
 import { PhotoFigure } from './PhotoFigure';
 
@@ -54,8 +53,6 @@ interface Props {
   musicians?: PublicMusician[] | undefined;
   departments?: PublicDepartment[] | undefined;
   jubilee?: PublicJubilee | undefined;
-  /** Accès pratiques, sections repliées et navigation de la page : pour l'instant dans la langue source seulement. */
-  enhanced?: boolean | undefined;
 }
 
 /**
@@ -73,7 +70,6 @@ export function HomeSections({
   musicians,
   departments,
   jubilee: latest,
-  enhanced = false,
 }: Props) {
   const t = useTranslations('landing.home');
   const map = useTranslations('landing.map');
@@ -130,9 +126,8 @@ export function HomeSections({
     pastors &&
     [...pastors].sort((a, b) => Number(a.isCurrent) - Number(b.isCurrent) || (a.startYear ?? 0) - (b.startYear ?? 0));
 
-  // Dans la langue source, les plus anciens pasteurs sont repliés : la section ne grandit pas à chaque ajout.
-  const olderCount =
-    enhanced && ordered && ordered.length - HOME_PASTORS_VISIBLE >= 2 ? ordered.length - HOME_PASTORS_VISIBLE : 0;
+  // Les plus anciens pasteurs sont repliés : la section ne grandit pas à chaque ajout.
+  const olderCount = ordered && ordered.length - HOME_PASTORS_VISIBLE >= 2 ? ordered.length - HOME_PASTORS_VISIBLE : 0;
   const pastorItem = (pastor: NonNullable<typeof ordered>[number], index: number) => (
     <li
       key={`${pastor.name}-${pastor.startYear ?? ''}`}
@@ -178,44 +173,36 @@ export function HomeSections({
           </blockquote>
           <figcaption>{profile.verse.ref}</figcaption>
         </figure>
-        {enhanced ? (
-          <p className="in in-5 hero__cta">
-            {place && (
-              <>
-                <a className="btn" href="#visite">
-                  {t('ctaVisit')}
-                </a>
-                <a
-                  className="btn btn--ghost"
-                  href={directionsUrl(place.lat, place.lng)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-track="directions"
-                >
-                  {t('ctaDirections')}
-                </a>
-              </>
-            )}
-            <a className={place ? 'btn btn--ghost' : 'btn'} href="#tanana">
-              {t('ctaHistory')}
-            </a>
-            {departments && departments.length > 0 && (
-              <a className="btn btn--ghost" href="#sampana">
-                {t('ctaDepartments')}
+        <p className="in in-5 hero__cta">
+          {place && (
+            <>
+              <a className="btn" href="#visite">
+                {t('ctaVisit')}
               </a>
-            )}
-          </p>
-        ) : (
-          <p className="in in-5">
-            <a className="btn" href="#tanana">
-              {t('read')}
+              <a
+                className="btn btn--ghost"
+                href={directionsUrl(place.lat, place.lng)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-track="directions"
+              >
+                {t('ctaDirections')}
+              </a>
+            </>
+          )}
+          <a className={place ? 'btn btn--ghost' : 'btn'} href="#tanana">
+            {t('ctaHistory')}
+          </a>
+          {departments && departments.length > 0 && (
+            <a className="btn btn--ghost" href="#sampana">
+              {t('ctaDepartments')}
             </a>
-          </p>
-        )}
+          )}
+        </p>
       </HeroScene>
       {meta.fallback && <FallbackNotice requested={meta.requestedLocale} shown={meta.locale} />}
 
-      {enhanced && place && (
+      {place && (
         <section className="sec visit" id="visite" aria-labelledby="t-visite">
           <div className="wrap">
             <Head id="t-visite" title={t('visitTitle')} />
@@ -253,39 +240,37 @@ export function HomeSections({
         </section>
       )}
 
-      {enhanced && (
-        <nav className="toc" aria-label={t('onThisPage')}>
-          <ul className="wrap toc__list">
-            {(
-              [
-                ['tanana', t('village')],
-                ['frise', t('church')],
-                ['tantara', t('life')],
-                ['chantier', t('chantier')],
-                ...(ordered && ordered.length > 0 ? [['mpitandrina', t('pastorsTitle')]] : []),
-                ...(departments && departments.length > 0 ? [['sampana', t('departmentsTitle')]] : []),
-                ['fiangonana-manodidina', t('daughters')],
-                ...(place ? [['carte', map('title')]] : []),
-                ['jobily', t('jubilee')],
-              ] as [string, string][]
-            ).map(([id, label]) => (
-              <li key={id}>
-                <a className="toc__link" href={`#${id}`}>
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <nav className="toc" aria-label={t('onThisPage')}>
+        <ul className="wrap toc__list">
+          {(
+            [
+              ['tanana', t('village')],
+              ['frise', t('church')],
+              ['tantara', t('life')],
+              ['chantier', t('chantier')],
+              ...(ordered && ordered.length > 0 ? [['mpitandrina', t('pastorsTitle')]] : []),
+              ...(departments && departments.length > 0 ? [['sampana', t('departmentsTitle')]] : []),
+              ['fiangonana-manodidina', t('daughters')],
+              ...(place ? [['carte', map('title')]] : []),
+              ['jobily', t('jubilee')],
+            ] as [string, string][]
+          ).map(([id, label]) => (
+            <li key={id}>
+              <a className="toc__link" href={`#${id}`}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <section className="sec sec--stone" id="tanana" aria-labelledby="t-tanana">
         <div className="wrap">
           <Head id="t-tanana" title={t('village')} when={t('villageWhen')} />
           <div className="village">
             <div className="prose" lang={lang}>
-              {paragraphsOf(enhanced ? villageText.slice(0, 1) : villageText)}
-              {enhanced && <Fold label={t('foldMore')}>{paragraphsOf(villageText.slice(1))}</Fold>}
+              {paragraphsOf(villageText.slice(0, 1))}
+              <Fold label={t('foldMore')}>{paragraphsOf(villageText.slice(1))}</Fold>
             </div>
             <figure className="village__fig">
               <img
@@ -352,7 +337,7 @@ export function HomeSections({
           <p className="lead" lang={lang}>
             {chantier.intro}
           </p>
-          {enhanced ? <Fold label={t('foldMore')}>{figures}</Fold> : figures}
+          <Fold label={t('foldMore')}>{figures}</Fold>
           <figure className="bell">
             <blockquote lang={lang}>
               <p>{chantier.bell}</p>
@@ -374,13 +359,11 @@ export function HomeSections({
                 {ordered.map(pastorItem)}
               </ol>
             )}
-            {enhanced && (
-              <p className="pastors__all">
-                <Link className="dlink" href={PUBLIC_PATHS.pastors}>
-                  {t('pastorsAll')}
-                </Link>
-              </p>
-            )}
+            <p className="pastors__all">
+              <Link className="dlink" href={PUBLIC_PATHS.pastors}>
+                {t('pastorsAll')}
+              </Link>
+            </p>
           </div>
         </section>
       )}
@@ -438,7 +421,7 @@ export function HomeSections({
                 ))}
               </div>
             </div>
-            {enhanced ? <Fold label={t('foldMore')}>{dlists}</Fold> : dlists}
+            <Fold label={t('foldMore')}>{dlists}</Fold>
           </div>
         </div>
       </section>
@@ -487,23 +470,19 @@ export function HomeSections({
                     {map('google')}
                   </a>
                 </p>
-                {enhanced && !place.coordinatesConfirmed && <p className="cap">{placeText('unconfirmed')}</p>}
-                <p className="cap">{enhanced ? map('mapNote') : map('note')}</p>
+                {!place.coordinatesConfirmed && <p className="cap">{placeText('unconfirmed')}</p>}
+                <p className="cap">{map('mapNote')}</p>
               </div>
               <figure className="map__fig">
-                {enhanced ? (
-                  // Carte OpenStreetMap (gratuite, sans clé ni dépendance) : chargée par le navigateur à l'approche de l'écran.
-                  <iframe
-                    className="map__frame"
-                    src={mapEmbedUrl(place.lat, place.lng, undefined)}
-                    title={map('frameTitle', { name: profile.name })}
-                    loading="lazy"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    sandbox="allow-scripts allow-same-origin allow-popups"
-                  />
-                ) : (
-                  <Locator name={profile.name} />
-                )}
+                {/* Carte OpenStreetMap (gratuite, sans clé ni dépendance) : chargée par le navigateur à l'approche de l'écran. */}
+                <iframe
+                  className="map__frame"
+                  src={mapEmbedUrl(place.lat, place.lng, undefined)}
+                  title={map('frameTitle', { name: profile.name })}
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  sandbox="allow-scripts allow-same-origin allow-popups"
+                />
               </figure>
             </div>
           </div>
@@ -551,8 +530,7 @@ export function HomeSections({
               ? { id: 'zava-maneno', title: '', kind: 'list', items: musicianRows(musicians) }
               : site.olona?.find((group) => group.id === 'zava-maneno')
           }
-          portraits={enhanced ? musicians?.filter((musician) => musician.photos.length > 0) : undefined}
-          enhanced={enhanced}
+          portraits={musicians?.filter((musician) => musician.photos.length > 0)}
           sourceLocale={meta.locale}
         />
       )}

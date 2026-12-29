@@ -53,16 +53,7 @@ export async function PersonsView({ locale }: { locale: string }) {
     (site) => site.data.olona,
     () => undefined,
   );
-  return (
-    <PersonGroupList
-      groups={data}
-      meta={meta}
-      locale={locale}
-      {...(texts && { texts })}
-      sourceLocale={source}
-      enhanced={locale === source}
-    />
-  );
+  return <PersonGroupList groups={data} meta={meta} locale={locale} {...(texts && { texts })} sourceLocale={source} />;
 }
 
 export async function PersonView({ locale, slug }: { locale: string; slug: string }) {
@@ -72,6 +63,5 @@ export async function PersonView({ locale, slug }: { locale: string; slug: strin
 
 export async function PastorsView({ locale }: { locale: string }) {
   const { data, meta } = await readPastors(locale);
-  const { source } = await siteLocales();
-  return <PastorList pastors={data} meta={meta} enhanced={locale === source} />;
+  return <PastorList pastors={data} meta={meta} />;
 }

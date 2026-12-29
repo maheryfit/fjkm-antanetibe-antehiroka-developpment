@@ -16,12 +16,10 @@ interface Props {
   /** Textes du livre sur les groupes (chapeaux, listes sans fiches), en langue source. */
   texts?: PublicSite['olona'];
   sourceLocale?: string;
-  /** Les groupes trop longs sont repliés au-delà de quelques personnes (pour l'instant dans la langue source seulement). */
-  enhanced?: boolean | undefined;
 }
 
 /** Olona par groupe, dans l'ordre de l'API. Chaque fiche porte sa propre langue : une liste peut mêler traductions et replis. */
-export function PersonGroupList({ groups, meta, locale, texts, sourceLocale, enhanced = false }: Props) {
+export function PersonGroupList({ groups, meta, locale, texts, sourceLocale }: Props) {
   const nav = useTranslations('landing.nav');
   const home = useTranslations('landing.home');
   const langOf = (own: string) => (own === locale ? undefined : own);
@@ -30,7 +28,7 @@ export function PersonGroupList({ groups, meta, locale, texts, sourceLocale, enh
   const lists = texts?.filter((text) => text.kind === 'list' && text.id !== 'zava-maneno') ?? [];
   const personCard = (person: PublicPersonGroup['persons'][number]) => (
     <li key={person.slug} className="pcard" lang={langOf(person.locale)}>
-      {enhanced && person.photo ? (
+      {person.photo ? (
         <span className="pcard__ph">
           <PhotoImage photo={person.photo} sizes="72px" />
         </span>
@@ -48,9 +46,8 @@ export function PersonGroupList({ groups, meta, locale, texts, sourceLocale, enh
     </li>
   );
   const peopleOf = (group: PublicPersonGroup) => {
-    const { shown, rest } = enhanced
-      ? foldList(group.persons, LIST_PEOPLE_VISIBLE)
-      : { shown: group.persons, rest: [] as PublicPersonGroup['persons'] };
+    // Un groupe trop long est replié au-delà de quelques personnes.
+    const { shown, rest } = foldList(group.persons, LIST_PEOPLE_VISIBLE);
     return (
       <>
         <ul className="pgrid">{shown.map(personCard)}</ul>

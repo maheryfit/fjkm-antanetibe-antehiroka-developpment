@@ -17,19 +17,16 @@ interface Props {
   /** Clé de rubrique (`landing.nav.*`) pour le lien de retour. */
   section: 'fiainana' | 'fiangonana';
   locale: string;
-  /** Les personnes de l'époque au-delà de quelques-unes sont repliées (pour l'instant dans la langue source seulement). */
-  enhanced?: boolean | undefined;
 }
 
 const PHOTO_SIZES = '(min-width: 960px) 40vw, 100vw';
 
-export function EntryDetail({ entry, meta, base, section, locale, enhanced = false }: Props) {
+export function EntryDetail({ entry, meta, base, section, locale }: Props) {
   const t = useTranslations('landing.entry');
   const nav = useTranslations('landing.nav');
   const home = useTranslations('landing.home');
-  const { shown, rest } = enhanced
-    ? foldList(entry.persons, LIST_PEOPLE_VISIBLE)
-    : { shown: entry.persons, rest: [] as typeof entry.persons };
+  // Les personnes de l'époque au-delà de quelques-unes sont repliées.
+  const { shown, rest } = foldList(entry.persons, LIST_PEOPLE_VISIBLE);
   const personItem = (person: (typeof entry.persons)[number]) => (
     <li className="pmini" key={person.slug}>
       <PersonMark />

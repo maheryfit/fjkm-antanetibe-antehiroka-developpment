@@ -174,7 +174,7 @@ describe('toerana', () => {
     fallback: false,
   };
   const view = (extra: Partial<PublicPlace> = {}) =>
-    renderIn('fr', <PlaceCard place={{ ...place, ...extra }} locale="fr" mapUrl="https://map.test/embed" />);
+    renderIn('fr', <PlaceCard place={{ ...place, ...extra }} locale="fr" />);
   it('montre adresse, horaires et un lien d’itinéraire sûr', () => {
     view();
     expect(screen.getByText('Antanetibe, Antehiroka')).toBeTruthy();
@@ -184,19 +184,16 @@ describe('toerana', () => {
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     expect(link.getAttribute('target')).toBe('_blank');
   });
-  it('ne charge la carte externe qu’à la demande', () => {
+  it('carte OpenStreetMap intégrée dans toutes les langues (ici en français), chargée à l’approche de l’écran', () => {
     const { container } = view();
-    expect(container.querySelector('iframe')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Afficher la carte' }));
     const frame = container.querySelector('iframe');
-    expect(frame?.getAttribute('src')).toBe('https://map.test/embed');
-    expect(frame?.getAttribute('title')).toBe('Carte des environs de FJKM Antanetibe Fitiavana');
+    expect(frame?.getAttribute('src')).toContain('https://www.openstreetmap.org/export/embed.html?bbox=');
+    expect(frame?.getAttribute('title')).toBe('Carte OpenStreetMap : emplacement de FJKM Antanetibe Fitiavana');
+    expect(frame?.getAttribute('loading')).toBe('lazy');
+    expect(screen.queryByRole('button', { name: 'Afficher la carte' })).toBeNull();
   });
-  it('langue source : carte OpenStreetMap intégrée, sans schéma ni bouton « afficher la carte »', () => {
-    const { container } = renderIn(
-      'mg',
-      <PlaceCard place={{ ...place, locale: 'mg' }} locale="mg" mapUrl="https://map.test/embed" enhanced />,
-    );
+  it('en malgache : la même carte, titres et notes dans la langue, sans schéma ni bouton « afficher la carte »', () => {
+    const { container } = renderIn('mg', <PlaceCard place={{ ...place, locale: 'mg' }} locale="mg" />);
     const frame = container.querySelector('iframe');
     expect(frame?.getAttribute('src')).toBe(
       'https://www.openstreetmap.org/export/embed.html?bbox=47.462408,-18.839934,47.472408,-18.829934&layer=mapnik&marker=-18.834934,47.467408',
@@ -345,7 +342,6 @@ describe('accueil', () => {
           locale="mg"
           building={timeline('building', '7')}
           life={timeline('town-church', '9')}
-          enhanced
           {...props}
         />,
       );
@@ -396,7 +392,7 @@ describe('accueil', () => {
       expect(container.querySelector('#carte svg.locator')).toBeNull();
     });
 
-    it('dans les autres langues, le schéma des environs reste, sans carte intégrée', () => {
+    it('en français aussi : la carte intégrée, sans schéma des environs', () => {
       const { container } = renderIn(
         'fr',
         <HomeSections
@@ -408,8 +404,8 @@ describe('accueil', () => {
           life={timeline('town-church', '9')}
         />,
       );
-      expect(container.querySelector('#carte iframe')).toBeNull();
-      expect(container.querySelector('#carte svg.locator')).not.toBeNull();
+      expect(container.querySelector('#carte iframe')).not.toBeNull();
+      expect(container.querySelector('#carte svg.locator')).toBeNull();
     });
 
     it('pasteurs : une seule grille, les plus anciens masqués puis montrés par un bouton, et un lien vers tous qui ne chevauche pas la liste', () => {
@@ -469,10 +465,11 @@ describe('accueil', () => {
       for (const target of targets) expect(container.querySelector(target), target).not.toBeNull();
     });
 
-    it('dans les autres langues, l’accueil reste celui d’avant : ni bloc, ni repli, ni navigation', () => {
+    it('en français : mêmes blocs et mêmes boutons, seuls les textes changent', () => {
       const { container } = view();
-      expect(container.querySelector('#visite, .toc, .fold, .hero__cta')).toBeNull();
-      expect(screen.getByRole('link', { name: 'Voir l’histoire' }).getAttribute('href')).toBe('#tanana');
+      expect(container.querySelector('.toc, .fold, .hero__cta')).not.toBeNull();
+      expect(screen.getByRole('link', { name: 'Découvrir notre histoire' }).getAttribute('href')).toBe('#tanana');
+      expect(screen.getByRole('navigation', { name: 'Sur cette page' })).toBeTruthy();
     });
   });
 });

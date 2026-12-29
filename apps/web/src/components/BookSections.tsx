@@ -35,19 +35,17 @@ export function BookSections({
   musicians,
   portraits = [],
   sourceLocale,
-  enhanced = false,
 }: {
   book: Book;
   musicians?: Group | undefined;
-  /** Les musiciens qui ont une photo : leurs portraits sous la liste (dans la langue source seulement pour l'instant). */
+  /** Les musiciens qui ont une photo : leurs portraits sous la liste. */
   portraits?: readonly PublicMusician[] | undefined;
   sourceLocale: string;
-  enhanced?: boolean | undefined;
 }) {
   const t = useTranslations('landing.home');
-  // Dans la langue source, les plus anciens musiciens sont repliés : la liste ne grandit pas à chaque ajout (au moins deux lignes repliées).
+  // Les plus anciens musiciens sont repliés : la liste ne grandit pas à chaque ajout (au moins deux lignes repliées).
   const total = musicians?.items?.length ?? 0;
-  const olderCount = enhanced && total - HOME_MUSICIANS_VISIBLE >= 2 ? total - HOME_MUSICIANS_VISIBLE : 0;
+  const olderCount = total - HOME_MUSICIANS_VISIBLE >= 2 ? total - HOME_MUSICIANS_VISIBLE : 0;
   const musicianList = (items: readonly (readonly [string, string])[]) => (
     <dl className="kv kv--wide">
       {items.map(([year, name]) => (
@@ -117,7 +115,7 @@ export function BookSections({
                 {musicianList(musicians.items.slice(olderCount))}
               </>
             )}
-            {enhanced && portraits.length > 0 && (
+            {portraits.length > 0 && (
               <>
                 <h3 className="h3">{t('musiciansPhotos')}</h3>
                 <ul className="pastors">{faces.map(portrait)}</ul>

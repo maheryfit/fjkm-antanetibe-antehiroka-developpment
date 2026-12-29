@@ -111,9 +111,6 @@
     "address": "Adresse",
     "hours": "Horaires",
     "directions": "Itinéraire",
-    "showMap": "Afficher la carte",
-    "mapTitle": "Carte des environs de {name}",
-    "mapNotice": "La carte vient d’un autre site ; elle n’est chargée que si vous le demandez.",
     "unconfirmed": "La position exacte n’est pas encore confirmée."
   },
   "seo": {

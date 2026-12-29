@@ -111,9 +111,6 @@
     "address": "Address",
     "hours": "Times",
     "directions": "Directions",
-    "showMap": "Show the map",
-    "mapTitle": "Map around {name}",
-    "mapNotice": "The map comes from another website; it is only loaded when you ask for it.",
     "unconfirmed": "The exact position is not confirmed yet."
   },
   "seo": {
