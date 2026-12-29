@@ -153,16 +153,6 @@
     "google": "Ouvrir dans Google Maps",
     "note": "La position de l’église est exacte. Les lieux voisins viennent d’OpenStreetMap et les distances sont à vol d’oiseau.",
     "frameTitle": "Carte OpenStreetMap : emplacement de {name}",
-    "mapNote": "Carte libre OpenStreetMap : déplacez-la et zoomez pour repérer l’église.",
-    "drawing": "Plan des environs de {name}",
-    "drawingText": "L’église au centre ; au nord Phô Resto et Orientis, à l’est le Club Nautique d’Ivato, à l’ouest Pause Café ; Ivato au nord et Antananarivo au sud-est.",
-    "ivato": "Ivato · 4 km",
-    "tana": "Antananarivo · 10 km",
-    "east": "400 m à l’est",
-    "west": "310 m à l’ouest",
-    "northWest": "390 m au nord-ouest",
-    "north": "610 m au nord",
-    "northMark": "N",
-    "ring": "{metres} m"
+    "mapNote": "Carte libre OpenStreetMap : déplacez-la et zoomez pour repérer l’église."
   }
 }

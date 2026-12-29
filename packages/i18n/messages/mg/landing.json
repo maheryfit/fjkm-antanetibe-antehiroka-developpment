@@ -153,16 +153,6 @@
     "google": "Sokafy ao amin’ny Google Maps",
     "note": "Tonga lafatra ny toeran’ny fiangonana. Ny toeran’ny toerana manodidina dia avy amin’ny OpenStreetMap, ary ny halavirana dia mahitsy, tsy ny lalana.",
     "frameTitle": "Sarintany OpenStreetMap : toeran’ny {name}",
-    "mapNote": "Sarintany malalaka avy amin’ny OpenStreetMap : afindrao sy ampitomboy mba hahitana ny fiangonana.",
-    "drawing": "Sarintany manodidina ny {name}",
-    "drawingText": "Ny fiangonana eo afovoany; any avaratra Phô Resto sy Orientis, atsinanana Club Nautique d’Ivato, andrefana Pause Café; Ivato any avaratra ary Antananarivo any atsimo-atsinanana.",
-    "ivato": "Ivato · 4 km",
-    "tana": "Antananarivo · 10 km",
-    "east": "400 m atsinanana",
-    "west": "310 m andrefana",
-    "northWest": "390 m avaratra-andrefana",
-    "north": "610 m avaratra",
-    "northMark": "A",
-    "ring": "{metres} m"
+    "mapNote": "Sarintany malalaka avy amin’ny OpenStreetMap : afindrao sy ampitomboy mba hahitana ny fiangonana."
   }
 }

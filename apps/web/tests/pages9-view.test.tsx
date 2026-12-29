@@ -69,11 +69,10 @@ describe('vues des dernières pages', () => {
     api.routes.set('/api/v1/public/places/main', { body: { data: place, meta: meta() } });
     expect((await PlaceView({ locale: 'mg' })).props).toMatchObject({ place: { name: 'F' }, locale: 'mg' });
   });
-  it('carte : Google quand une clé est donnée, OpenStreetMap sinon', () => {
-    expect(mapEmbedUrl(-18.5, 47.5, undefined)).toBe(
+  it('carte : adresse OpenStreetMap centrée sur le point, avec un repère', () => {
+    expect(mapEmbedUrl(-18.5, 47.5)).toBe(
       'https://www.openstreetmap.org/export/embed.html?bbox=47.495,-18.505,47.505,-18.495&layer=mapnik&marker=-18.5,47.5',
     );
-    expect(mapEmbedUrl(-18.5, 47.5, 'k&y')).toBe('https://www.google.com/maps/embed/v1/place?key=k%26y&q=-18.5,47.5');
   });
   it('accueil : lit le site ; une panne reste une erreur', async () => {
     api.routes.set('/api/v1/public/site', { status: 500, body: {} });

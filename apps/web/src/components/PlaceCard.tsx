@@ -38,7 +38,7 @@ export function PlaceCard({ place, locale }: { place: PublicPlace; locale: strin
         {/* Carte OpenStreetMap (gratuite, sans clé ni dépendance) : chargée par le navigateur à l'approche de l'écran. */}
         <iframe
           className="map__frame"
-          src={mapEmbedUrl(place.lat, place.lng, undefined)}
+          src={mapEmbedUrl(place.lat, place.lng)}
           title={map('frameTitle', { name: place.name })}
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"

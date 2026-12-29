@@ -73,7 +73,7 @@ describe('politique de sécurité du contenu (AUTHENTICATION & SECURITY §9.1)',
     expect(policy).not.toContain('unsafe-eval');
     expect(directive(policy, 'default-src')).toBe("default-src 'self'");
     expect(directive(policy, 'img-src')).toBe("img-src 'self' data: blob: media.test:4000");
-    expect(directive(policy, 'frame-src')).toBe('frame-src https://www.google.com https://www.openstreetmap.org');
+    expect(directive(policy, 'frame-src')).toBe('frame-src https://www.openstreetmap.org');
     for (const part of ["frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'", "connect-src 'self'"]) expect(policy).toContain(part);
   });
   it('transmet la politique et le nonce au rendu de la page', async () => {
