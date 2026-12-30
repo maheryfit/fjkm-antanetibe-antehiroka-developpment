@@ -10,7 +10,7 @@ import {
   type TranslationSuggestion,
   type TranslationWarning,
 } from '@fjkm/contracts';
-import { Button, ConfirmDialog, Field, useToast } from '@fjkm/ui';
+import { Button, ConfirmDialog, Field, Skeleton, useToast } from '@fjkm/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -71,6 +71,7 @@ interface Props {
 export function TranslationEditor({ entityType, entityId, title, locale, onClose }: Props) {
   const t = useTranslations('admin.translations');
   const form = useTranslations('admin.form');
+  const common = useTranslations('common');
   const errorText = useErrorText();
   const toast = useToast();
   const queries = useQueryClient();
@@ -161,7 +162,7 @@ export function TranslationEditor({ entityType, entityId, title, locale, onClose
       return t('suggestedFilled');
     });
 
-  if (detail.isPending) return <p role="status">{t('open')}…</p>;
+  if (detail.isPending) return <Skeleton variant="cards" label={common('loading')} />;
   if (detail.error || !source) return <p role="alert">{errorText(detail.error)}</p>;
 
   const label = (field: string) => t(`field.${field}`);

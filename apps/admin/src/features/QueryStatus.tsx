@@ -1,4 +1,4 @@
-import { Button } from '@fjkm/ui';
+import { Button, Skeleton } from '@fjkm/ui';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../api/error-text';
 import styles from './manage.module.css';
@@ -28,7 +28,7 @@ export function QueryStatus({ error, pending, onRetry }: Props) {
           )}
         </div>
       )}
-      {pending && <p role="status">{common('loading')}</p>}
+      {pending && <Skeleton variant="table" label={common('loading')} />}
     </>
   );
 }

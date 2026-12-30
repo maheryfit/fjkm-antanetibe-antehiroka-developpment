@@ -1,5 +1,6 @@
 import { canDo, type AuditDto } from '@fjkm/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { Skeleton } from '@fjkm/ui';
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { useErrorText } from '../../api/error-text';
@@ -41,7 +42,7 @@ export function HistoryPanel({ entity, entityId, version }: Props) {
   return (
     <details className={styles.hint} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{t('title')}</summary>
-      {history.isPending && open && <p role="status">{t('loading')}</p>}
+      {history.isPending && open && <Skeleton label={t('loading')} />}
       {history.error && <p role="alert">{errorText(history.error)}</p>}
       {history.data &&
         (history.data.data.length === 0 ? (

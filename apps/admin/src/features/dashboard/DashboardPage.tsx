@@ -1,5 +1,5 @@
 import { OTHER_COUNTRY_CODE, canDo, monthOf, type Month } from '@fjkm/contracts';
-import { Card, Checkbox, Button, useToast } from '@fjkm/ui';
+import { Card, Checkbox, Button, Skeleton, useToast } from '@fjkm/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -86,7 +86,7 @@ export function DashboardPage() {
           <Button onClick={retry}>{common('error.retry')}</Button>
         </div>
       )}
-      {overview.isPending ? <p role="status">{common('loading')}</p> : overview.data && <Scorecards data={overview.data} />}
+      {overview.isPending ? <Skeleton variant="cards" label={common('loading')} /> : overview.data && <Scorecards data={overview.data} />}
       <div className={styles.grid}>
         <Panel id="countries-title" title={t('countries')}>
           <Donut

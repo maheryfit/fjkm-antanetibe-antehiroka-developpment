@@ -1,5 +1,5 @@
 import { TRANSLATION_ENTITY_TYPES, TRANSLATION_QUEUE_STATUSES, type TranslationCoverageRow, type TranslationEntityType, type TranslationQueueRow } from '@fjkm/contracts';
-import { Button, Checkbox, Field, ResponsiveTable, Select, type Column } from '@fjkm/ui';
+import { Button, Checkbox, Field, ResponsiveTable, Select, Skeleton, type Column } from '@fjkm/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -69,7 +69,7 @@ export function TranslationsPage() {
     },
   ];
 
-  if (coverage.isPending) return <p role="status">{common('loading')}</p>;
+  if (coverage.isPending) return <Skeleton variant="table" label={common('loading')} />;
   if (coverage.error) return <p role="alert">{errorText(coverage.error)}</p>;
   if (locale === '') return <p className={styles.hint}>{t('noLocale')}</p>;
   if (open) return <TranslationEditor key={`${open.entityType}-${open.entityId}-${locale}`} {...open} locale={locale} onClose={() => setOpen(undefined)} />;

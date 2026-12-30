@@ -1,3 +1,4 @@
+import { Skeleton } from '@fjkm/ui';
 import { Route, Routes } from 'react-router';
 import { useTranslations } from 'use-intl';
 import { Guard } from './auth/guard';
@@ -48,7 +49,7 @@ export function App() {
       <Route path="/invitation" element={<SetPasswordPage purpose="invitation" />} />
       <Route
         element={
-          <Guard pending={<p role="status">{t('loading')}</p>}>
+          <Guard pending={<Skeleton variant="page" label={t('loading')} />}>
             <Shell />
           </Guard>
         }

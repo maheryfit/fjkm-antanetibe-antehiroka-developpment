@@ -6,5 +6,6 @@ export { ListEditor, type ListEditorProps } from './repeater/ListEditor';
 export { Field, type FieldProps } from './field/Field';
 export { ConfirmDialog, Sheet, SheetActions, type ConfirmDialogProps, type SheetProps } from './dialog/Dialog';
 export { Select, type SelectProps } from './select/Select';
+export { Skeleton, type SkeletonProps } from './skeleton/Skeleton';
 export { ResponsiveTable, type Column, type ResponsiveTableProps } from './table/ResponsiveTable';
 export { Toaster, useToast, type Toast } from './toast/Toaster';

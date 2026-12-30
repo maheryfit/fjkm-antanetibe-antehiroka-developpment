@@ -1,0 +1,74 @@
+.root {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+}
+
+.sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Même dégradé qui glisse que celui des photos du site public. */
+.block {
+  display: block;
+  border-radius: var(--radius-control);
+  background: linear-gradient(100deg, var(--color-surface-muted) 30%, var(--color-surface) 50%, var(--color-surface-muted) 70%) 0 0 / 220% 100%;
+  animation: shimmer calc(var(--duration-slow) * 4) ease-in-out infinite;
+}
+
+.group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lines .item {
+  block-size: var(--space-4);
+}
+
+.lines .item:nth-child(3n) {
+  inline-size: 70%;
+}
+
+.cards .group,
+.page .group {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+.cards .item,
+.page .item {
+  block-size: calc(var(--space-7) * 2);
+  border-radius: var(--radius-card);
+}
+
+.table .item {
+  block-size: var(--control-height-md);
+}
+
+.page {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.title {
+  inline-size: min(24rem, 70%);
+  block-size: var(--space-6);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}
